@@ -22,6 +22,27 @@ const api = async (a, room, x) => {
   const res = await fetchSite("/api", { a, ...room, x });
   return res.json();
 };
+test("Duo and album QR codes share a multicolour pattern and three distinct finder colours", async () => {
+  const ref = "0123456789ABCDEFGHIJKLMN";
+  for (const query of ["room=Q-950&invite=", "listen="]) {
+    const link = "https://example.com/?" + query + ref;
+    const drawing = await (
+      await fetchSite("/qr?u=" + encodeURIComponent(link))
+    ).text();
+    const pattern = drawing.match(
+      /<g clip-path="url\(#modules\)">([\s\S]*?)<\/g>/,
+    )?.[1];
+    assert.ok(pattern, "Colours must be clipped to the data cells");
+    const inks = [...pattern.matchAll(/<path fill="(#[a-f\d]{6})"/gi)].map(
+      (m) => m[1],
+    );
+    assert.equal(new Set(inks).size, 3);
+    const eyes = [
+      ...drawing.matchAll(/fill="(#[a-f\d]{6})"><rect width="7"/gi),
+    ].map((m) => m[1]);
+    assert.deepEqual(eyes, inks);
+  }
+});
 test("QR codes and invitations point to the same room, no anonymous read access", async () => {
   const host = await api("create", { name: "Mai" }, { title: "Cánh Đồng" });
   assert.match(host.id, /^[A-Z]-\d{3}$/);

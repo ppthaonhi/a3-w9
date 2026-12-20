@@ -495,7 +495,7 @@ function render() {
           mine +
           "/2</span>"
         : "";
-    $("footer").innerHTML = waiting
+    const actions = waiting
       ? btn(tr("Waiting · Cancel", "Đang chờ · Huỷ"), "act('unready')", "Undo2")
       : studioButtons() +
         count +
@@ -506,6 +506,8 @@ function render() {
         (id ? " · " + s.ready.length + "/2" : "") +
         icon("ArrowRight") +
         "</button>";
+    if (screen === 3) paintBassPanel($("footer"), actions);
+    else $("footer").innerHTML = actions;
   }
 }
 let herd = [],

@@ -194,6 +194,14 @@ function replayTake() {
   });
 }
 let isReplaying = false;
+// A fast swipe can cause several local and remote updates before pointerup.
+// Keep controls (and their focus) mounted while only the tape is changing.
+function paintBassPanel(el, markup) {
+  if (el.bassMarkup === markup) return false;
+  el.bassMarkup = markup;
+  el.innerHTML = markup;
+  return true;
+}
 function bassStage() {
   if (!$(".strings")) {
     $("section").innerHTML =
@@ -209,35 +217,41 @@ function bassStage() {
       .forEach((pic) => poseSheep(pic, 0, false));
   }
   const count = s.bass.length;
-  $(".tape").innerHTML = count
-    ? "<span>" +
-      count +
-      (s.blind ? "/16</span><div>" : "/32</span><div>") +
-      s.bass
-        .map((t) => "<b>" + esc(noteName(bassNotes[t.x]) || "♪") + "</b>")
-        .join("") +
-      "</div>"
-    : "<span>" +
-      (recording
-        ? tr("Recording · Play a note", "Đang thu · Chơi một nốt")
-        : tr("Practice · Nothing is recorded", "Chơi thử · Chưa bật thu")) +
-      "</span>";
-  if (count) $(".tape div").scrollLeft = $(".tape div").scrollWidth;
-  $(".studioTools").innerHTML =
+  const tapeChanged = paintBassPanel(
+    $(".tape"),
+    count
+      ? "<span>" +
+          count +
+          (s.blind ? "/16</span><div>" : "/32</span><div>") +
+          s.bass
+            .map((t) => "<b>" + esc(noteName(bassNotes[t.x]) || "♪") + "</b>")
+            .join("") +
+          "</div>"
+      : "<span>" +
+          (recording
+            ? tr("Recording · Play a note", "Đang thu · Chơi một nốt")
+            : tr("Practice · Nothing is recorded", "Chơi thử · Chưa bật thu")) +
+          "</span>",
+  );
+  if (tapeChanged && count)
+    $(".tape div").scrollLeft = $(".tape div").scrollWidth;
+  paintBassPanel(
+    $(".studioTools"),
     `<button class="rec" aria-pressed="${recording}" onclick="toggleRecord()"><i></i>${recording ? tr("Stop", "Dừng thu") : tr("Record", "Thu bass")}</button>` +
-    round(
-      isReplaying ? "Pause" : "Play",
-      "replayTake()",
-      isReplaying
-        ? tr("Stop playback", "Dừng phát")
-        : tr("Listen back", "Nghe lại"),
-    ) +
-    round(
-      "Undo2",
-      "stopTake();act('undo')",
-      tr("Undo last note", "Xoá nốt cuối"),
-    ) +
-    btn(tr("Clear all", "Xoá hết"), "clearBass()", "Trash2", "clearAll");
+      round(
+        isReplaying ? "Pause" : "Play",
+        "replayTake()",
+        isReplaying
+          ? tr("Stop playback", "Dừng phát")
+          : tr("Listen back", "Nghe lại"),
+      ) +
+      round(
+        "Undo2",
+        "stopTake();act('undo')",
+        tr("Undo last note", "Xoá nốt cuối"),
+      ) +
+      btn(tr("Clear all", "Xoá hết"), "clearBass()", "Trash2", "clearAll"),
+  );
   document
     .querySelectorAll(".studioTools button:not(.rec)")
     .forEach(

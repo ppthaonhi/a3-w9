@@ -182,7 +182,10 @@ function invite() {
   sharedRoomLink();
   dialog.querySelector(".close").onclick = () => leave();
   dialog.oncancel = (e) => {
-    if (!s.stage) e.preventDefault();
+    if (!s.stage) {
+      e.preventDefault();
+      if (dialog.classList.contains("scanMode")) $(".zoomCode").click();
+    }
   };
 }
 async function copyCode(el) {

@@ -228,6 +228,53 @@ async function room(a, options = null) {
     busy = false;
   }
 }
+// Artwork for the lobby button. The scannable QR keeps its standard finders.
+function inviteArtwork() {
+  const corner = (x, y) =>
+    group(
+      x,
+      y,
+      1,
+      `<rect width="3" height="3" rx=".24"/>
+       <rect x=".55" y=".55" width="1.9" height="1.9" rx=".09" fill="white"/>
+       <rect x="1" y="1" width="1" height="1" rx=".06" fill="${red}"/>`,
+    );
+  // Each row lists occupied columns on the 13 × 13 grid. The centre
+  // stays open for the sheep, and blank rows separate the clusters.
+  const rows = [
+    [4, 7],
+    [5, 8],
+    [],
+    [4, 7],
+    [],
+    [2, 11],
+    [1, 10],
+    [],
+    [2, 5, 8, 11],
+    [4, 7, 10],
+    [],
+    [5, 8, 11],
+    [4, 7, 10],
+  ];
+  const tiles = rows
+    .flatMap((columns, y) =>
+      columns.map(
+        (x) => `<rect x="${x}" y="${y}" width="1" height="1" rx=".23"/>`,
+      ),
+    )
+    .join("");
+  return svg(
+    13,
+    13,
+    corner(0, 0) +
+      corner(10, 0) +
+      corner(0, 10) +
+      tiles +
+      dot(6.5, 6.5, 1.7, "#a3dbea") +
+      group(6.5, 6.55, 0.037, sheepHead(11)),
+    `class="inviteArtwork" fill="${ink}" aria-hidden="true"`,
+  );
+}
 function sharedRoomLink() {
   const link = duoAddress(id, s.invite);
   const tile = $(".roomQR");
@@ -235,20 +282,22 @@ function sharedRoomLink() {
   const zoom = document.createElement("button");
   zoom.type = "button";
   zoom.className = "zoomCode";
-  zoom.setAttribute("aria-label", tr("Enlarge QR code", "Phóng to mã QR"));
-  zoom.setAttribute("aria-expanded", "false");
+  zoom.innerHTML = inviteArtwork();
+  const caption = document.createElement("span");
+  caption.className = "qrCaption";
   tile.replaceWith(zoom);
-  zoom.append(tile);
-  zoom.onclick = () => {
-    const large = dialog.classList.toggle("scanMode");
-    zoom.setAttribute("aria-expanded", String(large));
-    zoom.setAttribute(
-      "aria-label",
-      large
-        ? tr("Back to room", "Về phòng")
-        : tr("Enlarge QR code", "Phóng to mã QR"),
-    );
-  };
+  zoom.append(tile, caption);
+  function showCode(open) {
+    dialog.classList.toggle("scanMode", open);
+    zoom.setAttribute("aria-expanded", String(open));
+    const label = open
+      ? tr("Back to room", "Về phòng")
+      : tr("Show QR code", "Hiện mã QR");
+    zoom.setAttribute("aria-label", label);
+    caption.innerHTML = icon(open ? "ArrowLeft" : "Eye") + label;
+  }
+  showCode(false);
+  zoom.onclick = () => showCode(!dialog.classList.contains("scanMode"));
   const extra = document.createElement("div");
   extra.className = "roomExtra";
   extra.innerHTML = `<p>${icon("Music2")} ${esc(s.title || "Duo")}</p><button class="btn copyRoom">${icon("Link")}${tr("Copy invite link", "Chép liên kết mời")}</button>

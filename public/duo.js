@@ -228,33 +228,6 @@ async function room(a, options = null) {
     busy = false;
   }
 }
-// Artwork for the lobby button. The scannable QR keeps its standard finders.
-function inviteArtwork(room, invite) {
-  const corner = (x, y) =>
-    group(
-      x,
-      y,
-      1,
-      `<rect width="3" height="3" rx=".24"/>
-       <rect x=".55" y=".55" width="1.9" height="1.9" rx=".09" fill="white"/>
-       <rect x="1" y="1" width="1" height="1" rx=".06" fill="${red}"/>`,
-    );
-  const tiles = farmQRLink
-    .previewCells(room, invite)
-    .map(([x, y]) => `<rect x="${x}" y="${y}" width="1" height="1" rx=".23"/>`)
-    .join("");
-  return svg(
-    13,
-    13,
-    corner(0, 0) +
-      corner(10, 0) +
-      corner(0, 10) +
-      tiles +
-      dot(6.5, 6.5, 1.7, "#a3dbea") +
-      group(6.5, 6.55, 0.037, sheepHead(11)),
-    `class="inviteArtwork" fill="${ink}" aria-hidden="true"`,
-  );
-}
 async function renewInvite(button) {
   if (me !== 0 || s.stage || button.disabled) return;
   button.disabled = true;
@@ -274,24 +247,17 @@ async function renewInvite(button) {
 }
 function sharedRoomLink() {
   const link = duoAddress(id, s.invite);
-  const tile = $(".roomQR");
-  withQR(tile, link);
-  const zoom = document.createElement("button");
-  zoom.type = "button";
-  zoom.className = "zoomCode";
-  zoom.innerHTML = inviteArtwork(id, s.invite);
-  const caption = document.createElement("span");
-  caption.className = "qrCaption";
-  tile.replaceWith(zoom);
-  zoom.append(tile, caption);
+  const zoom = $(".zoomCode");
+  const caption = zoom.querySelector(".qrCaption");
+  withQR(zoom.querySelector(".roomQR"), link);
   function showCode(open) {
     dialog.classList.toggle("scanMode", open);
     zoom.setAttribute("aria-expanded", String(open));
     const label = open
       ? tr("Back to room", "Về phòng")
-      : tr("Show QR code", "Hiện mã QR");
+      : tr("Enlarge QR code", "Phóng to mã QR");
     zoom.setAttribute("aria-label", label);
-    caption.innerHTML = icon(open ? "ArrowLeft" : "Eye") + label;
+    caption.innerHTML = icon(open ? "ArrowLeft" : "Search") + label;
   }
   showCode(false);
   zoom.onclick = () => showCode(!dialog.classList.contains("scanMode"));

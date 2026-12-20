@@ -173,7 +173,7 @@ function invite() {
     .join("");
   modal(
     tr("Duo invite code", "Mã mời Duo"),
-    `<div class="invite"><div class="roomQR"></div><div class="pairInfo">${names}<div class="codeRow" aria-live="polite">${btn(id, "copyCode(this)", "Copy")}${roll}</div></div></div>` +
+    `<div class="invite"><button type="button" class="zoomCode"><span class="roomQR"></span><span class="qrCaption"></span></button><div class="pairInfo">${names}<div class="codeRow" aria-live="polite">${btn(id, "copyCode(this)", "Copy")}${roll}</div></div></div>` +
       '<div class="readyGroup" aria-live="polite">' +
       (s.names.length < 2
         ? loadingInline(tr("Waiting for a friend…", "Đang chờ bạn vào phòng…"))

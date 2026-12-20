@@ -775,15 +775,6 @@ dialog:has(.invite) h2 {
   scale: 1;
   filter: none;
 }
-.inviteArtwork {
-  display: block;
-  width: 74%;
-  margin: 12% auto 10%;
-}
-.zoomCode[aria-expanded="false"] .roomQR,
-.zoomCode[aria-expanded="true"] .inviteArtwork {
-  display: none;
-}
 .qrCaption {
   display: flex;
   justify-content: center;

@@ -447,7 +447,7 @@ async function server(request, env) {
   if (path === "/qr") {
     const u = url.searchParams.get("u");
     if (!u || u.length > 500) return bad("No URL");
-    return new Response(qr(qrLink.short(u)), {
+    return new Response(qr(u), {
       headers: {
         "Content-Type": "image/svg+xml",
         "Cache-Control": "private, no-store",

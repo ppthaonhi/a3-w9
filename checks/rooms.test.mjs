@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import QRCode from "qrcode";
 import qrLink from "../shared/qr-link.cjs";
 import assert from "node:assert/strict";
 import worker from "../dist/server/index.js";
@@ -22,63 +23,24 @@ const api = async (a, room, x) => {
   const res = await fetchSite("/api", { a, ...room, x });
   return res.json();
 };
-test("Duo invitation artwork changes between rooms and stays put on reconnect", () => {
+test("Room and album QR codes encode the exact shared link with a clear border", async () => {
   const ref = "0123456789ABCDEFGHIJKLMN";
-  // Compare displayed positions independently of SVG painting order.
-  const pattern = (code, invite) =>
-    qrLink
-      .previewCells(code, invite)
-      .map(([x, y]) => y * 13 + x)
-      .sort((a, b) => a - b);
-  const first = pattern("A-123", ref);
-  assert.deepEqual(pattern("A-123", ref), first);
-  assert.notDeepEqual(pattern("A-123", ref.toLowerCase()), first);
-  assert.notDeepEqual(pattern("A-124", ref), first);
-  const layouts = new Set();
-  for (let i = 100; i < 200; i++) {
-    const code = "D-" + i;
-    const points = qrLink.previewCells(code, ref);
-    assert.equal(points.length, 23);
-    for (const [j, [x, y]] of points.entries()) {
-      assert(x >= 0 && x < 13 && y >= 0 && y < 13);
-      assert(
-        !((x < 4 || x > 8) && y < 4) && !(x < 4 && y > 8),
-        "clear corners",
-      );
-      assert(Math.max(Math.abs(x - 6), Math.abs(y - 6)) >= 3, "clear centre");
-      for (const [u, v] of points.slice(0, j))
-        assert(Math.abs(x - u) + Math.abs(y - v) > 1, "no shared edges");
-    }
-    layouts.add(pattern(code, ref).join(","));
-  }
-  assert.equal(layouts.size, 100);
-});
-test("Room and album codes use distinct square tiles, coral eyes and the sheep", async () => {
-  const ref = "0123456789ABCDEFGHIJKLMN";
-  for (const query of ["room=Q-950&invite=", "listen="]) {
+  const drawings = new Set();
+  for (const query of ["room=Q-950&invite=", "room=Q-951&invite=", "listen="]) {
     const link =
       "https://doome-music-farm.ampleopossum1.chatgpt.site/?" + query + ref;
-    const drawing = await (
-      await fetchSite("/qr?u=" + encodeURIComponent(link))
-    ).text();
-    // A 33 x 33 matrix plus a four-module quiet zone on all four sides.
-    assert.match(drawing, /viewBox="0 0 41 41"/);
-    const cells = Array.from(
-      drawing.matchAll(/<rect x="\d+" y="\d+" width="(\.\d+)" height="\1"/g),
-      ([, size]) => Number(size),
-    );
-    assert.ok(cells.length < 550, "Compact matrix");
-    assert.ok(
-      cells.filter((size) => size >= 0.72 && size <= 0.8).length > 350,
-      "Data tiles leave at least a fifth of each cell as a white gap",
-    );
-    assert.equal((drawing.match(/width="7" height="7"/g) || []).length, 3);
+    const res = await fetchSite("/qr?u=" + encodeURIComponent(link));
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get("cache-control"), /no-store/);
+    const drawing = await res.text();
+    const width = (QRCode.create(link).modules.size + 8) * 10;
     assert.equal(
-      (drawing.match(/width="3" height="3"[^>]+fill="#d94b64"/g) || []).length,
-      3,
+      drawing,
+      await QRCode.toString(link, { type: "svg", margin: 4, width }),
     );
-    assert.match(drawing, /fill="#ed697d"/);
+    drawings.add(drawing);
   }
+  assert.equal(drawings.size, 3);
 });
 test("The lobby, rail and concert sign use the solid Funky Crack uppercase subset", async () => {
   const html = await (await fetchSite("/")).text();
@@ -254,7 +216,7 @@ test("Deep link parser tolerates lowercase and pasted URLs", async () => {
   });
   assert.equal(parse("c-123").code, "C-123");
   const ref = "1234567890AbCdEfGhIjKl_-";
-  const link = qrLink.short("https://example.com/?room=G-349&invite=" + ref);
+  const link = "HTTPS://EXAMPLE.COM/DG349HWXV12FUEEG1DG00U6AJ2969T88U";
   assert.deepEqual(parse(link), { code: "G-349", ref });
   assert.equal(
     parse("https://example.com/?room=d081&via=social").code,
@@ -291,19 +253,19 @@ test("Hosting handoff keeps just the suggested names, never a private room token
   assert.equal(options.get("name"), "Nắng");
 });
 
-test("Compact QR opens exactly the original Duo or album address", async () => {
-  for (const ref of [
-    "A".repeat(24),
-    "_".repeat(24),
-    "1234567890AbCdEfGhIjKl_-",
+test("Previously shared compact Duo and album URLs still work", async () => {
+  for (const [ref, suffix] of [
+    ["A".repeat(24), "0".repeat(28)],
+    ["_".repeat(24), "LAEBSI7RPGFOZ4ONCAUB1GCX0FLR"],
+    ["1234567890AbCdEfGhIjKl_-", "HWXV12FUEEG1DG00U6AJ2969T88U"],
   ]) {
-    for (const key of ["room=K-005&invite=", "listen="]) {
-      const path = "/?" + key + ref;
-      const compact = qrLink.short("https://example.com" + path);
-      assert.match(compact, /^HTTPS:\/\/EXAMPLE.COM\/[A-Z0-9]+$/);
-      const response = await fetchSite(new URL(compact).pathname);
+    for (const [prefix, query] of [
+      ["DK005", "room=K-005&invite="],
+      ["L", "listen="],
+    ]) {
+      const response = await fetchSite("/" + prefix + suffix);
       assert.equal(response.status, 302);
-      assert.equal(response.headers.get("Location"), path);
+      assert.equal(response.headers.get("Location"), "/?" + query + ref);
     }
   }
   assert.equal(qrLink.expand("/DC873" + "Z".repeat(28)), null);

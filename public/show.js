@@ -680,6 +680,7 @@ function mountWarmup() {
     renderKey,
     detail = tr("Preparing the song…", "Đang chuẩn bị nhạc…"),
     counter = 0,
+    curtainEnd = 0,
     previousLabel;
   function draw() {
     const h = sec.clientHeight;
@@ -697,7 +698,7 @@ function mountWarmup() {
     stage.innerHTML = scene.art;
     for (const prop of ["lip", "stageCenter", "warmCenter", "unit"])
       sec.style.setProperty("--" + prop, scene[prop] + "px");
-    enableSingers(stage);
+    if (!sec.classList.contains("houseClosed")) enableSingers(stage);
   }
   const observer = new ResizeObserver(draw);
   observer.observe(sec);
@@ -705,6 +706,11 @@ function mountWarmup() {
     const info = venue.state;
     if (stageNo !== 4) return;
     const t = venue.now();
+    // A resized SVG or a background tab must not replay the closing motion.
+    if (curtainEnd && Date.now() >= curtainEnd) {
+      sec.classList.remove("drawingCurtain");
+      curtainEnd = 0;
+    }
     const until = info?.until || 0;
     const at = counter || info?.starts || 0;
     const remain = Math.max(0, Math.ceil((until - t) / 1000));
@@ -759,8 +765,12 @@ function mountWarmup() {
     renderKey = key;
     const closing = stageNo === 4;
     sec.classList.toggle("houseClosed", closing);
+    curtainEnd =
+      closing && !(info.mixed || info.starts) ? Date.now() + 1000 : 0;
+    sec.classList.toggle("drawingCurtain", !!curtainEnd);
     chosen = info.picks;
     if (closing && !initial) {
+      stage.querySelector(".festival")?.setAttribute("aria-hidden", "true");
       for (const singer of stage.querySelectorAll(".chordSinger"))
         singer.setAttribute("tabindex", "-1");
     } else draw();

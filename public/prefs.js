@@ -107,6 +107,7 @@ function settings() {
  <label>${tr("Text size", "Cỡ chữ")}<input type="range" min="75" max="110" step="5" value="${prefs.size || 90}" oninput="prefs.size=+this.value;applyPrefs();this.nextElementSibling.textContent=this.value+'%'"><span>${prefs.size || 90}%</span></label>
  <label>${tr("Volume", "Âm lượng")}<input type="range" min="0" max="1" step=".01" value="${muted ? 0 : vol}" oninput="vol=+this.value;muted=!vol;volume();controls()" onchange="if(!document.querySelector('.audition [aria-pressed=true]'))chord(0)"></label>
  <label>${tr("Reduce motion", "Giảm chuyển động")}<input type="checkbox" id="still" ${prefs.still ? "checked" : ""} onchange="setMusicOption('still',this.checked)"></label>
+ <label>${tr("Ask before deleting rooms", "Hỏi trước khi xoá phòng")}<input type="checkbox" id="askBeforeDelete" ${askBeforeDeleting() ? "checked" : ""} onchange="setDeletePrompt(this.checked)"></label>
  </div>
  <div class="stringsColumn">
     ${noteEditor()}
@@ -184,6 +185,14 @@ function saves() {
     .map((k) => ({ key: k, ...JSON.parse(localStorage[k]) }))
     .sort((a, b) => b.time - a.time);
 }
+// Read at click time so changing this in a different tab takes effect immediately.
+function askBeforeDeleting() {
+  return localStorage.getItem("doome.skipRoomPrompt") !== "yes";
+}
+function setDeletePrompt(ask) {
+  if (ask) localStorage.removeItem("doome.skipRoomPrompt");
+  else localStorage.setItem("doome.skipRoomPrompt", "yes");
+}
 function chooseSave() {
   const list = saves();
   if (!list.length) {
@@ -227,7 +236,11 @@ function chooseSave() {
     );
     remove.title = tr("Delete", "Xoá");
     remove.innerHTML = icon("X");
-    remove.onclick = () => confirmRemoveSave(v, title);
+    remove.onclick = (event) => {
+      if (event.detail > 1) return;
+      if (askBeforeDeleting()) confirmRemoveSave(v, title);
+      else deleteSavedRoom(v, remove);
+    };
     wrap.append(row, remove);
     $(".saveList").append(wrap);
   }
@@ -253,52 +266,69 @@ function confirmRemoveSave(v, label) {
       ? tr("Delete room?", "Xoá phòng?")
       : tr("Delete save?", "Xoá bản lưu?"),
     `<p class="saveName"><b>${esc(label)} · ${esc(v.s.title || "DOOME")}</b></p><p>${message}</p>
+ <label class="rememberDelete"><input type="checkbox" id="skipRoomPrompt"> ${tr("Don’t ask again on this device", "Không hỏi lại trên thiết bị này")}</label>
  <div class="actions"><button class="btn cancelDelete">${tr("Cancel", "Huỷ")}</button><button class="btn primary confirmDelete">${tr("Delete", "Xoá")}</button></div>`,
   );
   const back = $(".cancelDelete"),
     remove = $(".confirmDelete");
   back.onclick = chooseSave;
   back.focus();
-  remove.onclick = async () => {
-    back.disabled = remove.disabled = true;
-    remove.innerHTML = loadingInline(tr("Deleting…", "Đang xoá…"));
-    try {
-      if (host) {
-        const response = await fetch("/api", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          signal: AbortSignal.timeout(8000),
-          body: JSON.stringify({
-            a: "closeRoom",
-            id: v.id,
-            token: v.token,
-            roomKey: v.s.roomKey || v.s.invite,
-          }),
-        });
-        const result = await response.json();
-        if (
-          !result.closed &&
-          result.error !== "Không tìm thấy phòng" &&
-          result.error !== "Phiên đã hết hạn"
-        )
-          throw Error();
-      } else if (!v.id && v.s.showKey)
-        await studioRequest("show", { a: "close", secret: v.s.showKey });
-      localStorage.removeItem(v.key);
-      if (sessionStorage.activeSong === v.key)
-        sessionStorage.removeItem("activeSong");
-      chooseSave();
-    } catch {
-      back.disabled = remove.disabled = false;
-      remove.textContent = tr("Retry", "Thử lại");
-      toast(
-        tr(
-          "Could not close the room. Check your connection.",
-          "Chưa thể đóng phòng. Kiểm tra kết nối nhé.",
-        ),
-      );
+  remove.onclick = () => deleteSavedRoom(v, remove, $("#skipRoomPrompt"));
+}
+async function deleteSavedRoom(v, remove, skip) {
+  if (remove.disabled) return;
+  const previous = remove.innerHTML;
+  const controls = dialog.querySelectorAll(
+    ".saveList button, .cancelDelete, .confirmDelete, #skipRoomPrompt",
+  );
+  for (const el of controls) el.disabled = true;
+  const pendingLabel = tr("Deleting…", "Đang xoá…");
+  remove.innerHTML = skip ? loadingInline(pendingLabel) : icon("LoaderCircle");
+  remove.setAttribute("aria-busy", "true");
+  try {
+    if (v.id && v.me === 0) {
+      const response = await fetch("/api", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(8000),
+        body: JSON.stringify({
+          a: "closeRoom",
+          id: v.id,
+          token: v.token,
+          roomKey: v.s.roomKey || v.s.invite,
+        }),
+      });
+      const result = await response.json();
+      if (
+        !result.closed &&
+        result.error !== "Không tìm thấy phòng" &&
+        result.error !== "Phiên đã hết hạn"
+      )
+        throw Error();
+    } else if (!v.id && v.s.showKey)
+      await studioRequest("show", { a: "close", secret: v.s.showKey });
+    localStorage.removeItem(v.key);
+    if (sessionStorage.activeSong === v.key)
+      sessionStorage.removeItem("activeSong");
+    if (skip?.checked) setDeletePrompt(false);
+    if (!remove.isConnected || !dialog.open) {
+      if (!screen && !saves().length) $(".resume")?.remove();
+      return;
     }
-  };
+    const scroll = dialog.scrollTop;
+    chooseSave();
+    if (!skip) dialog.scrollTop = scroll;
+  } catch {
+    for (const el of controls) el.disabled = false;
+    remove.innerHTML = previous;
+    remove.removeAttribute("aria-busy");
+    toast(
+      tr(
+        "Could not close the room. Check your connection.",
+        "Chưa thể đóng phòng. Kiểm tra kết nối nhé.",
+      ),
+    );
+  }
 }
 async function resumeGame(key) {
   if (busy || !localStorage[key]) return;

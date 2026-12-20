@@ -53,8 +53,9 @@ function syncWire() {
     typeof RTCPeerConnection === "undefined"
   )
     return stopWire();
-  if (farmWire?.room === id) return;
-  const wire = (farmWire = { room: id, active: false });
+  const room = s.roomKey || s.invite || id;
+  if (farmWire?.room === room) return;
+  const wire = (farmWire = { room, active: false });
   negotiate(wire);
 }
 

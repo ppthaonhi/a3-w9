@@ -226,7 +226,12 @@ async function resumeGame(key) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         signal: AbortSignal.timeout(10000),
-        body: JSON.stringify({ a: "poll", id: v.id, token: v.token }),
+        body: JSON.stringify({
+          a: "poll",
+          id: v.id,
+          token: v.token,
+          roomKey: v.s.roomKey || v.s.invite,
+        }),
       });
       const room = await res.json();
       if (room.error) {
@@ -258,6 +263,7 @@ async function resumeGame(key) {
         };
         return;
       }
+      v.id = room.id;
       v.s = room.s;
     } catch {
       busy = false;

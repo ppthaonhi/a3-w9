@@ -19,7 +19,7 @@
   line-height: 1.3;
   font-size: 1em;
 }
-.rollField .roll {
+:is(.rollField, .codeRow) .roll {
   width: 2.72em;
   min-width: 43px;
   min-height: 43px;
@@ -29,10 +29,10 @@
   background: var(--sky);
   box-shadow: 0 3px var(--dark);
 }
-.rollField .roll:hover {
+:is(.rollField, .codeRow) .roll:hover {
   background: #ffe995;
 }
-.rollField .roll .ico {
+:is(.rollField, .codeRow) .roll .ico {
   height: 1.4em;
   width: 1.4em;
 }
@@ -801,12 +801,10 @@ dialog:has(.invite) h2 {
   min-width: 0;
   flex: 1;
   overflow-wrap: anywhere;
-}
-.pairInfo p {
-  text-align: left;
-  margin: 0.8em 0 0.15em;
+  container-type: inline-size;
 }
 .pairInfo .btn {
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.07em;
   color: #c93554;
@@ -816,6 +814,41 @@ dialog:has(.invite) h2 {
 }
 .pairInfo .btn:enabled:hover {
   background: #feeaf0;
+}
+.codeRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.56em;
+  margin: 0.8em 0 0.15em;
+}
+.codeRow .rollInvite[aria-busy="true"] .ico {
+  animation: spin 0.8s linear infinite;
+}
+.codeRow .rollInvite:focus-visible {
+  outline: 3px solid #d94b64;
+  outline-offset: 3px;
+}
+@container (max-width: 205px) {
+  .codeRow .btn {
+    padding-inline: 0.5em;
+    gap: 0.3em;
+    font-size: min(1em, 10cqi);
+    min-height: 43px;
+  }
+}
+@container (max-width: 150px) {
+  .codeRow {
+    gap: 5px;
+  }
+  .codeRow:has(.rollInvite) .btn .ico {
+    display: none;
+  }
+  .codeRow .btn {
+    font-size: 13px;
+    padding-inline: 0.4em;
+    letter-spacing: 0;
+  }
 }
 .duoMember {
   display: flex;
@@ -928,7 +961,7 @@ dialog.scanMode .close {
     flex-basis: min(51%, 49dvh, 196px);
   }
   .invite .btn {
-    font-size: 1.1em;
+    font-size: min(1.1em, max(12px, 8.5cqi));
   }
   dialog.scanMode:has(.invite) {
     display: block;

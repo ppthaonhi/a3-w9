@@ -255,6 +255,23 @@ function inviteArtwork(room, invite) {
     `class="inviteArtwork" fill="${ink}" aria-hidden="true"`,
   );
 }
+async function renewInvite(button) {
+  if (me !== 0 || s.stage || button.disabled) return;
+  button.disabled = true;
+  button.setAttribute("aria-busy", "true");
+  button.innerHTML = icon("LoaderCircle");
+  try {
+    await act("rotateInvite", { invite: s.invite });
+  } finally {
+    if (button.isConnected) {
+      button.innerHTML = icon("Dices");
+      button.removeAttribute("aria-busy");
+      button.disabled = false;
+    } else if (!s.stage && dialog.open) {
+      $(".rollInvite")?.focus({ preventScroll: true });
+    }
+  }
+}
 function sharedRoomLink() {
   const link = duoAddress(id, s.invite);
   const tile = $(".roomQR");

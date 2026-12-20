@@ -145,13 +145,26 @@ async function api(a, x, code = id) {
       a === "song" ? 39500 : a === "hint" ? 15000 : 10000,
     ),
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ a, x, id: code, token, name: nameLocal }),
+    body: JSON.stringify({
+      a,
+      x,
+      id: code,
+      token,
+      name: nameLocal,
+      roomKey:
+        token && !s.stage && a !== "join" ? s.roomKey || s.invite : undefined,
+    }),
   });
   return r.json();
 }
 function invite() {
   syncWire();
   const waiting = s.ready.includes(me);
+  const rollLabel = tr("Generate new room code", "Tạo mã phòng mới");
+  const roll =
+    me === 0
+      ? `<button type="button" class="roll rollInvite" aria-label="${rollLabel}" title="${rollLabel}" onclick="renewInvite(this)">${icon("Dices")}</button>`
+      : "";
   const names = s.names
     .map(
       (name, i) =>
@@ -160,7 +173,7 @@ function invite() {
     .join("");
   modal(
     tr("Duo invite code", "Mã mời Duo"),
-    `<div class="invite"><div class="roomQR"></div><div class="pairInfo">${names}<p>${btn(id, "copyCode(this)", "Copy")}</p></div></div>` +
+    `<div class="invite"><div class="roomQR"></div><div class="pairInfo">${names}<div class="codeRow" aria-live="polite">${btn(id, "copyCode(this)", "Copy")}${roll}</div></div></div>` +
       '<div class="readyGroup" aria-live="polite">' +
       (s.names.length < 2
         ? loadingInline(tr("Waiting for a friend…", "Đang chờ bạn vào phòng…"))
@@ -295,6 +308,7 @@ async function readRoom() {
     }
     if (pendingWrites.length || r.s.v <= s.v) return;
     const old = s;
+    id = r.id;
     s = r.s;
     saveProgress();
     presentRoom(old);
@@ -323,6 +337,7 @@ async function writeRoom() {
             );
       if (response.error) toast(roomError(response.error));
       else {
+        id = response.id;
         confirmedRoom = response.s;
         sendWire({ v: confirmedRoom.v });
         if (
@@ -1013,6 +1028,9 @@ else if (demoConcert) {
 volume();
 
 function roomError(t) {
+  if (t === "Slow down")
+    return tr("Please try again in a minute.", "Thử lại sau một phút nhé.");
+  if (t === "Retry") return tr("Please try again.", "Thử lại nhé.");
   return lang === "vi"
     ? t
     : {

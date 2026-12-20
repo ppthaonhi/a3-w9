@@ -100,6 +100,53 @@ test("DOOME uses the uppercase display font on the lobby, rail and concert sign"
     /<text class="marqueeName"[^>]*>DOOME<\/text>/,
   );
 });
+test("Changing a Duo code replaces the invite but preserves both sessions", async () => {
+  const first = await api("create", { name: "Mai" }, { title: "Mây" });
+  const key = first.s.invite;
+  const original = { id: first.id, token: first.token, roomKey: key };
+  const rotate = (actor, invite) => api("rotateInvite", actor, { invite });
+  const [one, two] = await Promise.all([
+    rotate(original, key),
+    rotate(original, key),
+  ]);
+  assert.notEqual(one.id, first.id);
+  assert.notEqual(one.s.invite, key);
+  assert.equal(one.token, first.token);
+  assert.deepEqual(one, two, "concurrent double click only rotates once");
+  assert(
+    (await api("join", { id: first.id, roomKey: key }, { invite: key })).error,
+  );
+  assert((await api("join", { id: first.id })).error);
+  assert((await api("join", { id: one.id }, { invite: key })).error);
+  const guest = await api(
+    "join",
+    { id: one.id, name: "Linh" },
+    { invite: one.s.invite },
+  );
+  assert.equal(guest.p, 1);
+  const joined = { id: guest.id, token: guest.token, roomKey: guest.s.roomKey };
+  assert((await rotate(joined, one.s.invite)).error);
+  assert((await rotate({ id: one.id, roomKey: key }, one.s.invite)).error);
+  assert.deepEqual((await api("start", joined, { stage: 0 })).s.ready, [1]);
+  const fresh = await rotate({ ...original, id: one.id }, one.s.invite);
+  assert.notEqual(fresh.id, one.id);
+  assert.deepEqual(fresh.s.names, ["Mai", "Linh"]);
+  assert.equal(fresh.s.title, "Mây");
+  assert.deepEqual(fresh.s.ready, [1]);
+  for (const member of [original, joined]) {
+    const after = await api("poll", member);
+    assert.equal(after.id, fresh.id);
+    assert.equal(after.token, member.token);
+    assert.deepEqual(after.s, fresh.s);
+  }
+  const entering = await api("start", original, { stage: 0 });
+  assert.equal(entering.s.stage, 1);
+  assert((await rotate(entering, fresh.s.invite)).error);
+  assert.equal(
+    (await api("poll", { id: fresh.id, token: guest.token })).s.stage,
+    1,
+  );
+});
 test("QR codes and invitations point to the same room, no anonymous read access", async () => {
   const host = await api("create", { name: "Mai" }, { title: "Cánh Đồng" });
   assert.match(host.id, /^[A-Z]-\d{3}$/);

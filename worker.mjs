@@ -174,6 +174,10 @@ async function songRequest(store, id, action, request, body, ip) {
 const missing = () => bad("Không tìm thấy phòng", 404);
 const closed = () => bad("Phòng đã đủ người", 409);
 const response = (id, token, p, s) => json({ id, token, p, s });
+function randomRoomCode() {
+  const r = crypto.getRandomValues(new Uint32Array(2));
+  return String.fromCharCode(65 + (r[0] % 26)) + "-" + (100 + (r[1] % 900));
+}
 async function createRoom(store, name, title) {
   const { statement, run, batch, progress } = store;
   const now = Date.now(),
@@ -192,9 +196,7 @@ async function createRoom(store, name, title) {
     statement("DELETE FROM listeners WHERE seen<?", now - 30000),
   ]);
   for (let n = 0; n < 18; n++) {
-    const r = crypto.getRandomValues(new Uint32Array(2));
-    const id =
-      String.fromCharCode(65 + (r[0] % 26)) + "-" + (100 + (r[1] % 900));
+    const id = randomRoomCode();
     const created = await run(
       "INSERT OR IGNORE INTO rooms(code,ref,host,game,stage,version,seen) VALUES(?,?,?,?,0,1,?)",
       id,
@@ -323,23 +325,26 @@ async function gameAPI(store, body, ip) {
   }
   if (typeof id !== "string" || !/^[A-Z]-[0-9]{3}$/.test(id)) return missing();
   if (a === "join" && !limit("join" + ip, 40)) return bad("Slow down", 429);
+  // A signed-in player can poll across an invite change. A new guest must
+  // always enter through the current public code, never the room's stable key.
+  const byKey = a !== "join" && unique(token) && unique(body.roomKey);
   for (let attempt = 0; attempt < 6; attempt++) {
     const r = await store.first(
-      "SELECT * FROM rooms WHERE code=? AND seen>?",
-      id,
+      byKey
+        ? "SELECT * FROM rooms WHERE ref=? AND seen>?"
+        : "SELECT * FROM rooms WHERE code=? AND seen>?",
+      byKey ? body.roomKey : id,
       Date.now() - day,
     );
     if (!r) return missing();
     if (a === "join") {
-      if (x?.invite && x.invite !== r.ref) return missing();
+      const game = JSON.parse(r.game);
+      if (x?.invite && x.invite !== game.invite) return missing();
       const retry = unique(x?.ticket) ? x.ticket : null;
       if (r.guest)
-        return retry === r.guest
-          ? response(id, r.guest, 1, JSON.parse(r.game))
-          : closed();
+        return retry === r.guest ? response(id, r.guest, 1, game) : closed();
       const guest = retry || randomID();
       if (guest === r.host) return closed();
-      const game = JSON.parse(r.game);
       game.names.push(text(name, 18) || "DOOME");
       game.v++;
       const joined = await store.run(
@@ -361,6 +366,31 @@ async function gameAPI(store, body, ip) {
     if (["watch", "perform", "cheer", "cheers"].includes(a))
       return frame(store, r, p, body, ip);
     const game = JSON.parse(r.game);
+    if (a === "rotateInvite") {
+      if (p !== 0 || game.stage !== 0)
+        return bad("Chỉ chủ phòng có thể đổi mã ở sảnh", 403);
+      // Retrying a lost response must not invalidate the freshly issued link.
+      if (r.code !== id || x?.invite !== game.invite)
+        return response(r.code, token, p, game);
+      if (!attempt && !limit("rotate" + r.ref, 30))
+        return bad("Slow down", 429);
+      const next = randomRoomCode();
+      if (next === r.code) continue;
+      game.roomKey = r.ref;
+      game.invite = randomID();
+      game.v++;
+      const saved = await store.run(
+        "UPDATE OR IGNORE rooms SET code=?,game=?,version=?,seen=? WHERE ref=? AND version=? AND stage=0",
+        next,
+        JSON.stringify(game),
+        game.v,
+        Date.now(),
+        r.ref,
+        r.version,
+      );
+      if (saved.meta.changes) return response(next, token, p, game);
+      continue;
+    }
     if (a === "poll") {
       if (Date.now() - r.seen > 60000)
         await store.batch([
@@ -371,11 +401,11 @@ async function gameAPI(store, body, ip) {
           ),
           store.statement("DELETE FROM gestures WHERE at<?", Date.now() - 5000),
         ]);
-      return response(id, token, p, game);
+      return response(r.code, token, p, game);
     }
     // Apply a player action against the latest revision so simultaneous picks never overwrite each other.
     change(game, p, a, x);
-    if (game.v === r.version) return response(id, token, p, game);
+    if (game.v === r.version) return response(r.code, token, p, game);
     const updated = await store.run(
       "UPDATE rooms SET game=?,stage=?,version=?,seen=? WHERE ref=? AND version=?",
       JSON.stringify(game),
@@ -396,7 +426,7 @@ async function gameAPI(store, body, ip) {
         ),
       ]);
     }
-    return response(id, token, p, game);
+    return response(r.code, token, p, game);
   }
   return bad("Retry", 409);
 }

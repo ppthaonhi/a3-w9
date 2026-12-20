@@ -1,0 +1,589 @@
+/* Stage 1. The little shed is a four-slot chord progression. */
+.stalls {
+  grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+  gap: 4% 5%;
+  padding: 5% 4%;
+}
+.stalls:is([data-slots="5"], [data-slots="6"]) {
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+}
+.stalls button {
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  overflow: visible;
+  touch-action: none;
+  cursor: grab;
+  border-radius: 11px;
+}
+.stalls .theirSheep {
+  cursor: pointer;
+}
+.stalls button svg {
+  height: auto;
+  width: 100%;
+  max-height: calc(100% - 2em);
+  min-height: 0;
+  flex: 0 1 auto;
+  overflow: visible;
+}
+.stalls .pickLabel {
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  color: var(--dark);
+  font-size: clamp(10px, min(1.09vw, 1.85vh), 16px);
+  line-height: 1.16;
+  gap: 0.35em;
+  background: var(--cream);
+  box-shadow: 0 2px #152b43;
+  border-radius: 0.85em;
+  padding: 0.3em 0.58em;
+}
+.stalls .pickLabel b {
+  font-weight: 900;
+}
+.stalls .pickLabel:has(span) {
+  background: #a9e3f2;
+}
+.stalls .theirSheep .pickLabel {
+  background: #ffb5c0;
+}
+.stalls .pickLabel span {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  font-size: 0.89em;
+}
+.stalls .emptyStall {
+  max-width: 82%;
+  height: auto;
+  align-self: center;
+}
+.stalls .theirSheep:after,
+.carrying .stalls button:after {
+  display: none;
+}
+.stalls button:after {
+  z-index: 1;
+  font-size: 13px;
+  line-height: 1.32;
+}
+[data-stage="1"] .stalls button:active {
+  scale: 1;
+}
+.stalls .overSlot {
+  outline: 3px dashed #fffced;
+  background: #a3dbea36;
+}
+.pen:has(.landing) {
+  overflow: visible;
+}
+.carrying .pen button:hover svg {
+  filter: drop-shadow(0 4px 0 #496e813a);
+}
+.carrying,
+.carrying .pen button,
+.carrying .stalls button {
+  cursor: grabbing;
+}
+[data-stage="1"] .carried {
+  visibility: hidden;
+}
+[data-stage="1"] .landing {
+  z-index: 5;
+  transform-origin: center bottom;
+}
+.ghost.flyingSheep {
+  pointer-events: none;
+  rotate: -6deg;
+  scale: 1.12;
+  translate: -50% -78%;
+}
+.ghost.flyingSheep svg {
+  filter: drop-shadow(1px 11px 3px #32546d5c);
+  overflow: visible;
+}
+[data-stage="1"] .partnerStatus {
+  background: #ffbac4;
+}
+@media (max-aspect-ratio: 1/1) {
+  [data-stage="1"] .target {
+    width: 21.5%;
+    border-width: 4px;
+  }
+  .stalls {
+    grid-template: repeat(4, minmax(0, 1fr)) / minmax(0, 1fr);
+    padding: 4% 2%;
+    gap: 1.5%;
+  }
+  .stalls[data-slots="5"] {
+    grid-template-rows: repeat(5, minmax(0, 1fr));
+  }
+  .stalls[data-slots="6"] {
+    grid-template-rows: repeat(6, minmax(0, 1fr));
+  }
+  .stalls .pickLabel {
+    font-size: clamp(10px, 2.8vw, 15px);
+    padding: 0.3em 0.41em;
+    gap: 0.24em;
+  }
+  .stalls button svg {
+    max-height: calc(100% - 1.35em);
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .stalls {
+    gap: 3%;
+    padding: 3%;
+  }
+  .stalls .pickLabel {
+    padding: 0.21em 0.45em;
+  }
+  .stalls button svg {
+    max-height: calc(100% - 1.36em);
+  }
+}
+@media (max-width: 350px) {
+  .stalls .pickLabel {
+    padding: 0.2em 0.29em;
+  }
+  .stalls .pickLabel span {
+    max-width: 29px;
+  }
+  .stalls button:after {
+    display: none !important;
+  }
+}
+
+/* Stage 2. Leave a clear band of wall for the notes and floor for the flock. */
+.loft,
+.loft .barnBoards,
+.farmLight {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.loft {
+  overflow: hidden;
+}
+.loft .right {
+  left: auto;
+  right: 0;
+}
+.farmLight {
+  background: linear-gradient(
+    119deg,
+    transparent 20%,
+    #fff8bb40 20%,
+    #fff8bb17 37%,
+    transparent 37%,
+    transparent 40%,
+    #fff8ca22 40%,
+    #fff8ca0a 47%,
+    transparent 47%
+  );
+}
+.loftWindow,
+.flags,
+.barnProps {
+  position: absolute;
+  left: 0;
+}
+.loftWindow {
+  top: 24%;
+  width: min(21vw, 33vh);
+  left: 6%;
+  filter: drop-shadow(0 8px #3f778322);
+}
+.loftWindow.right {
+  right: 6%;
+}
+.flags {
+  width: 36%;
+  height: 17%;
+  top: -1%;
+  left: -1%;
+}
+.flags.right {
+  transform: scaleX(-1);
+  right: -1%;
+}
+.loft svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.barnProps {
+  width: min(24vw, 42vh);
+  bottom: 22.5%;
+  left: 0;
+}
+.barnProps.rightProps {
+  left: auto;
+  right: -1%;
+}
+[data-stage="2"] section:not(:has(.editor)) {
+  bottom: 42%;
+}
+[data-stage="2"] .wall {
+  padding: 1.7vh 0 1.2vh;
+}
+[data-stage="2"] .firstPage {
+  height: min(32.5vh, 337px);
+  max-height: 98%;
+  width: min(49vh, 65vw, 460px);
+  gap: 1vh;
+}
+[data-stage="2"] .firstPage svg:not(.ico) {
+  height: 40%;
+  max-width: 90%;
+}
+[data-stage="2"] .firstPage i {
+  height: 0.95em;
+}
+[data-stage="2"] .paper {
+  max-height: 100%;
+  min-height: 0;
+}
+[data-stage="2"] .wall.hasNotes {
+  gap: 2.6vh 2vw;
+}
+[data-stage="2"] .wall.hasNotes[data-size="small"] {
+  gap: 3vw;
+  width: min(64%, 800px);
+}
+[data-stage="2"] .wall.hasNotes[data-size="small"] .paper {
+  width: min(45%, 32vh);
+  height: min(29vh, 240px);
+}
+[data-stage="2"] section:has(.wall.hasNotes:not([data-size="small"])) {
+  bottom: 35.5%;
+}
+[data-stage="2"] .wall[data-size="large"] .paper {
+  padding: 0.65em 0.8em 0.3em;
+  gap: 0;
+  font-size: clamp(12px, 2vh, 18px);
+}
+[data-stage="2"] .wall[data-size="large"] .paper:before {
+  height: 0.65em;
+  top: -0.33em;
+}
+[data-stage="2"] .wall[data-size="large"] .paper span {
+  line-height: 1.3;
+}
+.circleTime {
+  position: fixed;
+  pointer-events: none;
+  left: 50%;
+  bottom: 12vh;
+  transform: translateX(-50%);
+  width: min(78vh, 83vw);
+}
+.circleTime svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+section:has(.wall.hasNotes:not([data-size="small"])) .circleTime {
+  width: min(60vh, 76vw);
+}
+.thinker {
+  transform-origin: 77px 55px;
+  animation: ponder 4.8s var(--delay) ease-in-out infinite;
+}
+@keyframes ponder {
+  0%,
+  100$ {
+    transform: rotate(-4deg);
+  }
+  45%,
+  70$ {
+    transform: rotate(6deg) translateY(-3px);
+  }
+}
+.ideaA {
+  animation: turnIdea 6.6s infinite both;
+}
+.ideaB {
+  opacity: 0;
+  animation: turnIdea 6.6s -3.3s infinite both;
+}
+@keyframes turnIdea {
+  0%,
+  41$ {
+    opacity: 1;
+  }
+  49%,
+  94$ {
+    opacity: 0;
+  }
+  100$ {
+    opacity: 1;
+  }
+}
+.still .ideaA {
+  opacity: 1;
+}
+[data-stage="2"] .bin,
+[data-stage="2"] .stack {
+  width: min(12vw, 150px);
+  height: auto;
+  bottom: 3%;
+  text-shadow: 0 1px #fffced;
+}
+[data-stage="2"] .bin svg,
+[data-stage="2"] .stack svg {
+  height: clamp(56px, 12vh, 125px);
+}
+[data-stage="2"]:has(.editor) .loft {
+  filter: brightness(0.91) saturate(0.86);
+}
+@media (max-aspect-ratio: 1/1) {
+  .loftWindow {
+    width: 26vw;
+    left: 2%;
+    top: 28%;
+  }
+  .loftWindow.right {
+    right: 2%;
+  }
+  .flags {
+    top: 14%;
+    width: 32%;
+    height: 9%;
+  }
+  .barnProps {
+    width: 31vw;
+    bottom: 26%;
+    left: -6%;
+  }
+  .barnProps.rightProps {
+    right: -4%;
+  }
+  .circleTime {
+    width: min(96vw, 72vh);
+    bottom: 16%;
+  }
+  [data-stage="2"] section:not(:has(.editor)) {
+    bottom: 41%;
+  }
+  [data-stage="2"] .firstPage {
+    width: 64vw;
+    max-width: 430px;
+    height: min(27vh, 60vw);
+  }
+  [data-stage="2"] .wall.hasNotes[data-size="small"] {
+    width: 100%;
+    gap: 4%;
+  }
+  [data-stage="2"] .wall.hasNotes[data-size="small"] .paper {
+    width: 44%;
+    height: min(23vh, 47vw);
+  }
+  [data-stage="2"] .wall.hasNotes {
+    width: 96%;
+  }
+  [data-stage="2"] .bin,
+  [data-stage="2"] .stack {
+    width: 20vw;
+  }
+  [data-stage="2"] .bin svg,
+  [data-stage="2"] .stack svg {
+    height: min(9vh, 19vw);
+  }
+  [data-stage="2"] .wall .paper span {
+    line-height: 1.35;
+  }
+}
+@media (max-aspect-ratio: 2/3) {
+  .loftWindow {
+    width: 31vw;
+    top: 29%;
+    left: -2%;
+  }
+  .loftWindow.right {
+    right: -2%;
+  }
+  .barnProps {
+    width: 41vw;
+    bottom: 30%;
+    left: -5%;
+  }
+  .barnProps.rightProps {
+    right: -3%;
+  }
+  [data-stage="2"] .circleTime {
+    bottom: 16.5%;
+    width: 99vw;
+  }
+  [data-stage="2"] section:not(:has(.editor)) {
+    bottom: 39%;
+  }
+  [data-stage="2"] section:has(.wall.hasNotes:not([data-size="small"])) {
+    bottom: 35%;
+  }
+  [data-stage="2"] .wall .paper {
+    padding: 0.82em 0.63em 0.35em;
+  }
+  [data-stage="2"] .wall.hasNotes {
+    gap: 1.9vh 3vw;
+  }
+  [data-stage="2"] .wall[data-size="large"] .paper {
+    font-size: clamp(11px, 3.1vw, 14px);
+  }
+  [data-stage="2"] .stack {
+    width: 23vw;
+  }
+}
+@media (max-height: 580px) and (orientation: landscape) {
+  [data-stage="2"] header h1 {
+    font-size: 20px;
+  }
+  [data-stage="2"] .circleTime {
+    width: 62vh;
+    bottom: 14.5%;
+  }
+  [data-stage="2"] section:not(:has(.editor)) {
+    bottom: 39%;
+    top: max(23%, 90px);
+  }
+  [data-stage="2"] .firstPage {
+    width: 55vh;
+    gap: 2px;
+    height: 100%;
+    font-size: 14px;
+  }
+  [data-stage="2"] .firstPage b {
+    font-size: 16px;
+  }
+  [data-stage="2"] .firstPage span {
+    padding: 0.3em 0.8em;
+  }
+  [data-stage="2"] .firstPage svg:not(.ico) {
+    height: 31%;
+  }
+  [data-stage="2"] section:has(.wall.hasNotes:not([data-size="small"])) {
+    bottom: 33%;
+  }
+  [data-stage="2"]
+    section:has(.wall.hasNotes:not([data-size="small"]))
+    .circleTime {
+    width: 48vh;
+    bottom: 13%;
+  }
+  [data-stage="2"] .wall.hasNotes .paper {
+    padding: 0.5em;
+    gap: 0;
+    font-size: 12px;
+  }
+  [data-stage="2"] .wall.hasNotes .paper:before {
+    height: 0.65em;
+    top: -0.3em;
+  }
+  [data-stage="2"] .wall.hasNotes .paper small {
+    display: none;
+  }
+}
+
+/* Stage 3. Clear the skyline, with hooves planted on the grass in all poses. */
+[data-stage="3"] .field {
+  display: none;
+}
+[data-stage="3"] #land {
+  background:
+    radial-gradient(
+      circle at 78% 24%,
+      #fff8c1 0 min(6.2vw, 10vh),
+      #fff2c144 min(6.4vw, 10.2vh),
+      transparent 17vw
+    ),
+    linear-gradient(#9fc2df, #ffc5b4 22%, #ffecac 41%);
+}
+[data-stage="3"] .sky {
+  top: -1%;
+  height: 43%;
+  opacity: 0.55;
+}
+.bassLand {
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  --horizon: 42%;
+}
+.bassLand .hills {
+  position: absolute;
+  bottom: calc(100% - var(--horizon) - 1px);
+  height: 29%;
+  width: 100%;
+  left: 0;
+}
+.bassLand .meadow {
+  position: absolute;
+  inset: var(--horizon) 0 0;
+  background: linear-gradient(#99d591, #bfe596 40%, #87d19b 77%, #65bf92);
+}
+.bassLand .meadow svg {
+  width: 100%;
+  height: 100%;
+}
+[data-stage="3"] .strings {
+  align-items: center;
+}
+[data-stage="3"] .strings button {
+  height: 100%;
+  gap: 1.25vh;
+}
+[data-stage="3"] .strings .bassSheep {
+  filter: none;
+  min-height: 0;
+}
+[data-stage="3"] .strings b {
+  flex: none;
+}
+[data-stage="3"] .strings button.active .stringBand {
+  filter: brightness(1.12);
+}
+@media (max-aspect-ratio: 1/1) {
+  .bassLand {
+    --horizon: 34%;
+  }
+  .bassLand .hills {
+    height: 17%;
+    width: 130%;
+    left: -15%;
+  }
+  [data-stage="3"] .strings button {
+    gap: 0.7vh;
+  }
+  [data-stage="3"] .strings {
+    align-items: stretch;
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .bassLand {
+    --horizon: 40%;
+  }
+}
+@media (max-width: 560px) and (min-height: 600px),
+  (min-height: 610px) and (min-width: 800px) {
+  .stalls .pickLabel:has(span) {
+    flex-direction: column;
+    gap: 0;
+    padding: 0.15em 0.5em;
+    border-radius: 0.59em;
+  }
+  .stalls .pickLabel span {
+    width: 100%;
+    max-width: 100%;
+    font-weight: 500;
+  }
+  .stalls button:has(.pickLabel span) svg {
+    max-height: calc(100% - 2em);
+  }
+}

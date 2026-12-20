@@ -1,0 +1,9 @@
+{
+  "name":"doome-music-farm",
+  "version":"1.0.0",
+  "private":true,
+  "type":"module",
+  "scripts":{"dev":"node dev.mjs","build":"node build.mjs","test":"node --test checks/*.test.mjs"},
+  "dependencies":{"qrcode":"1.5.4"},
+  "devDependencies":{"esbuild":"0.25.12","jsqr":"1.4.0","pngjs":"7.0.0"}
+}

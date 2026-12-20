@@ -1,0 +1,641 @@
+/* The pasture gets the space left after the translated instructions and key. */
+[data-stage="1"] main {
+  display: flex;
+  flex-direction: column;
+  padding-top: calc(var(--stepTop) + var(--stepSize) + clamp(5px, 1vh, 14px));
+  padding-bottom: 15.5vh;
+}
+[data-stage="1"] header {
+  position: relative;
+  top: auto;
+  line-height: 1.32;
+  padding: 0 1%;
+  flex: none;
+}
+[data-stage="1"] section {
+  inset: auto;
+  position: relative;
+  margin: clamp(30px, 5.1vh, 62px) 4vw 0;
+  min-height: 0;
+  flex: 1;
+}
+.chordKey {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(2px, 0.4vw, 8px);
+  margin-top: clamp(5px, 1vh, 11px);
+  font-size: clamp(11px, calc(min(2.05vh, 2.9vw) * var(--size)), 17px);
+}
+.chordKey button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.36em;
+  padding: 0.32em 0.73em;
+  white-space: nowrap;
+  font-size: inherit;
+  line-height: 1.18;
+  font-weight: 700;
+  border: 1.5px solid #38536a;
+  background: var(--cream);
+  border-radius: 2em;
+  box-shadow: 0 2px #38536a50;
+}
+.chordKey button::before,
+.familyDot {
+  content: "";
+  display: inline-block;
+  width: 1em;
+  aspect-ratio: 1;
+  background: var(--swatch);
+  border: 1.6px solid var(--dark);
+  box-sizing: border-box;
+  border-radius: 50%;
+}
+.chordKey button:hover {
+  transform: translateY(-1px);
+}
+.chordKey button[aria-pressed="true"] {
+  background: var(--dark);
+  color: var(--cream);
+}
+.chordKey button[aria-pressed="true"]::before {
+  border-color: #fffced;
+}
+.pen button {
+  transition: opacity 0.18s;
+}
+.pen .mutedFamily:not(:hover, :focus-visible) {
+  opacity: 0.32;
+}
+.nowPicking {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.44em;
+}
+@media (max-width: 780px) {
+  [data-stage="1"] section {
+    margin-inline: 3vw;
+  }
+  .chordKey button {
+    padding: 0.42em 0.43em;
+    gap: 0.25em;
+  }
+}
+@media (max-width: 490px) {
+  .chordKey {
+    font-size: clamp(10px, 2.95vw, 13px);
+    gap: 0.6vw;
+  }
+  .chordKey button {
+    padding: 0.48em 0.38em;
+    border-width: 1px;
+  }
+  .chordKey button:before {
+    width: 0.9em;
+    border-width: 1px;
+  }
+  [data-stage="1"] section {
+    margin-top: clamp(28px, 4.2vh, 36px);
+  }
+  [data-stage="1"] main {
+    padding-bottom: 16vh;
+  }
+}
+@media (max-height: 550px) and (min-width: 540px),
+  (max-height: 620px) and (max-width: 539px) {
+  [data-stage="1"] header h1 {
+    display: none;
+  }
+  [data-stage="1"] section {
+    margin-top: 24px;
+  }
+  [data-stage="1"] main {
+    padding-bottom: 17vh;
+  }
+  .chordKey button {
+    padding-block: 0.3em;
+  }
+}
+
+.bassSeat:has(.singing) .bassBadge rect {
+  fill: #8debc9;
+  stroke: #131638;
+}
+.bassSeat:has(.singing) .bassBadge text {
+  fill: #171936;
+}
+.live .bassPlayer.singing .bassGuitar {
+  transform-box: fill-box;
+  transform-origin: 75% 75%;
+  animation: bassBeat calc(var(--beat) * 0.5) ease-in-out alternate infinite;
+}
+@keyframes bassBeat {
+  to {
+    transform: rotate(7deg) translateY(-2px);
+  }
+}
+
+/* Public Studio stays in the lobby and uses the admin panel's palette. */
+#backendButton {
+  position: absolute;
+  z-index: 4;
+  top: 3.5vh;
+  left: 2.6vw;
+  min-height: clamp(40px, 6.2vh, 58px);
+  font-size: clamp(14px, calc(2.38vh * var(--size)), 22px);
+  font-weight: 700;
+  padding: 0 1em;
+  background: var(--cream);
+  border-radius: 99px;
+  border: 3px solid var(--dark);
+  box-shadow: 0 3px var(--dark);
+}
+[data-stage] #backendButton,
+.go #backendButton {
+  display: none;
+}
+#studioBackend {
+  --violet: #bcadff;
+  --muted: #b8c2dc;
+  --line: #333e5c;
+  --surface: #192138;
+  width: min(1100px, 94vw);
+  height: min(754px, 90dvh);
+  max-width: none;
+  max-height: none;
+  border: 2px solid #4a527b;
+  text-align: left;
+  color: #f7f8ff;
+  background: #0f1426;
+  box-shadow: 0 20px 60px #1b21424d;
+  padding: 0;
+  overflow: hidden;
+  font-size: clamp(14px, calc(16px * var(--size)), 18px);
+  border-radius: 24px;
+}
+#studioBackend[open] {
+  display: flex;
+  flex-direction: column;
+}
+#studioBackend button {
+  color: inherit;
+  font-weight: 500;
+  border-radius: 0.64em;
+  padding: 0.68em 0.87em;
+  white-space: nowrap;
+  min-height: 38px;
+}
+#studioBackend button[hidden] {
+  display: none;
+}
+#studioBackend button:hover,
+#studioBackend button[aria-pressed="true"] {
+  background: #39345e;
+  color: #ded4ff;
+  scale: 1;
+}
+#studioBackend button:focus-visible {
+  outline: 2px solid #a3dbea;
+}
+#studioBackend .ico {
+  stroke-width: 2.1;
+}
+.backHead,
+#backMenu,
+.backFilter,
+.backHeading,
+.backLegend,
+.backEndpoint {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}
+.backHead {
+  padding: 1em 1.4em;
+  border-bottom: 1px solid var(--line);
+  background: #161d32;
+}
+#backTitle {
+  font-size: 1.27em;
+  font-weight: 900;
+  margin: 0 auto 0 0;
+  white-space: nowrap;
+}
+#backTitle span {
+  font-weight: 500;
+  color: var(--muted);
+}
+#backMark {
+  background: #a490ff;
+  color: #1b1830;
+  padding: 0.55em;
+  display: flex;
+  border-radius: 13px;
+}
+#backMark .ico {
+  width: 1.55em;
+  height: 1.55em;
+}
+#backStatus {
+  font-size: 0.84em;
+  color: #ff95b4;
+}
+#backStatus.online {
+  color: #83e7c9;
+}
+#backStatus.online:before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+  border-radius: 50%;
+  margin-right: 7px;
+}
+#studioBackend .backHead button {
+  border: 1px solid var(--line);
+  width: 39px;
+  height: 39px;
+  padding: 0;
+}
+#backMenu {
+  overflow-x: auto;
+  flex: none;
+  padding: 1em 1.4em;
+  color: var(--muted);
+  gap: 0.35em;
+  font-size: 0.94em;
+  scrollbar-width: thin;
+}
+#studioBackend #backMenu button:last-child {
+  margin-left: auto;
+  color: var(--violet);
+  border: 1px solid #7164a9;
+}
+#backArea {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0.25em 1.4em 1.45em;
+  scrollbar-width: thin;
+  scrollbar-color: #7482a6 #1b2341;
+  overscroll-behavior: contain;
+}
+#backArea.withAdmin {
+  position: relative;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  overflow: hidden;
+}
+#backArea iframe {
+  display: block;
+  border: 0;
+  width: 100%;
+  height: 100%;
+}
+.withAdmin .backLoad {
+  position: absolute;
+  inset: 0;
+  background: #0f1426;
+}
+.backLoad {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 1em;
+  min-height: 220px;
+}
+.backLoad .hopSheep {
+  width: 78px;
+}
+.backLoad .smallLoad {
+  color: var(--muted);
+}
+.backKpis,
+.backSplit,
+.backList,
+.backCheers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1em;
+}
+.backSplit {
+  grid-template-columns: 1.55fr 1fr;
+}
+.backKpis {
+  margin-bottom: 1em;
+}
+.backMetric,
+.backPanel {
+  border-radius: 17px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 1.28em;
+  min-width: 0;
+}
+.backMetric {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.3em;
+  align-items: center;
+}
+.backMetric .ico {
+  grid-column: 2;
+  grid-row: 1;
+  color: var(--accent);
+  width: 1.6em;
+  height: 1.6em;
+}
+.backMetric b {
+  grid-row: 1;
+  font-size: 2.1em;
+  line-height: 1.1;
+}
+.backMetric span {
+  grid-column: 1/-1;
+  color: var(--muted);
+  font-size: 0.9em;
+}
+.backHeading {
+  justify-content: space-between;
+  margin-bottom: 1em;
+  flex-wrap: wrap;
+}
+.backHeading h3 {
+  font-size: 1.1em;
+  margin: 0;
+}
+.backFilter {
+  width: max-content;
+  padding: 3px;
+  background: #10172a;
+  border-radius: 0.7em;
+  gap: 0;
+  font-size: 0.84em;
+}
+#studioBackend .backFilter button {
+  min-height: 30px;
+  padding: 0.37em 0.7em;
+}
+#studioBackend .backFilter [aria-pressed="true"] {
+  background: #494078;
+  color: white;
+}
+.backBar {
+  display: grid;
+  grid-template-columns: 6em 1fr minmax(1.7em, auto);
+  gap: 0.88em;
+  align-items: center;
+  margin: 1.72em 0;
+  color: var(--muted);
+  font-size: 0.97em;
+}
+.backBar:last-child {
+  margin-bottom: 0.6em;
+}
+.backBar i,
+.backBar b {
+  display: block;
+  height: 0.84em;
+  background: #303955;
+  border-radius: 0.3em;
+}
+.backBar strong {
+  text-align: right;
+  color: #fff;
+}
+.backRing {
+  width: 10em;
+  aspect-ratio: 1;
+  background: conic-gradient(#ab9afa var(--arc), #70d7e2 0);
+  border-radius: 50%;
+  padding: 1em;
+  margin: 1.2em auto;
+}
+.backRing div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  border-radius: 50%;
+  height: 100%;
+}
+.backRing b {
+  font-size: 1.9em;
+}
+.backRing span,
+.backLegend,
+.backPanel p {
+  color: var(--muted);
+  font-size: 0.9em;
+}
+.backLegend {
+  justify-content: space-evenly;
+}
+.backLegend span:before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  background: #ab9afa;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+.backLegend span + span:before {
+  background: #70d7e2;
+}
+.backLegend b {
+  margin-left: 5px;
+  color: #fff;
+}
+.backFlock {
+  display: flex;
+  margin: 1.6em 0;
+}
+.backFlock svg {
+  width: 39%;
+  max-width: 110px;
+}
+.backFlock svg + svg {
+  scale: -1 1;
+}
+.backCheers {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.backCheers div {
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.94em;
+}
+.backCheers b {
+  display: block;
+  color: #fff;
+  font-size: 1.5em;
+}
+.backCheers svg {
+  width: 4.5em;
+}
+.backList {
+  margin-top: 1.4em;
+  grid-template-columns: 1fr 1fr;
+}
+.backList div {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  border-radius: 13px;
+  background: #232e49;
+  padding: 1em;
+  color: #d5ddf1;
+}
+.backList strong {
+  display: block;
+  margin-bottom: 0.4em;
+  color: #b9aeff;
+}
+.backEndpoint {
+  border-bottom: 1px solid var(--line);
+  gap: 1.3em;
+  padding: 0.5em 0;
+  font-size: 0.93em;
+}
+.backEndpoint b {
+  font-size: 0.86em;
+  color: #83e7c9;
+}
+#studioBackend .backEndpoint button,
+.backLoad button {
+  margin-left: auto;
+  background: #39345e;
+  color: #ded4ff;
+  padding: 0.42em 0.86em;
+}
+#studioBackend .backLoad button {
+  margin: 0;
+}
+#backResult {
+  background: #11182b;
+  cursor: text;
+  user-select: text;
+  overflow: auto;
+  color: #8ce9c7;
+  padding: 1.2em;
+  border-radius: 14px;
+  max-height: 32vh;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 840px) {
+  .backSplit {
+    grid-template-columns: 1fr;
+  }
+  .backKpis {
+    grid-template-columns: 1fr 1fr;
+  }
+  .backCheers {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .backList {
+    grid-template-columns: 1fr;
+  }
+  #backMenu {
+    flex-wrap: wrap;
+    padding: 0.7em 1em;
+  }
+  #studioBackend #backMenu button:last-child {
+    margin-left: 0;
+  }
+}
+@media (max-width: 600px) {
+  #backendButton {
+    top: 2.5vh;
+    padding: 0 0.82em;
+    left: 3.4vw;
+  }
+  #studioBackend {
+    width: 100%;
+    height: 100dvh;
+    border: none;
+    border-radius: 0;
+  }
+  .backHead {
+    padding: 0.8em;
+    gap: 0.4em;
+  }
+  #backMark {
+    padding: 0.4em;
+  }
+  #backTitle {
+    font-size: 1.06em;
+  }
+  #backStatus {
+    font-size: 0;
+  }
+  #backMenu {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    font-size: clamp(11px, 3.14vw, 14px);
+    gap: 0.4em;
+    padding: 0.95em;
+  }
+  #studioBackend #backMenu button {
+    padding: 0.48em 0.1em;
+    gap: 0.36em;
+  }
+  #backArea {
+    padding: 0.15em 0.78em 1.2em;
+  }
+  .backKpis,
+  .backSplit {
+    gap: 0.65em;
+  }
+  .backKpis {
+    margin-bottom: 0.65em;
+  }
+  .backMetric,
+  .backPanel {
+    padding: 1em;
+  }
+  .backMetric b {
+    font-size: 1.7em;
+  }
+  .backMetric .ico {
+    width: 1.36em;
+    height: 1.36em;
+  }
+  .backBar {
+    margin: 1.2em 0;
+  }
+  .backBar:last-child {
+    margin-bottom: 0.2em;
+  }
+  .backHeading h3 {
+    font-size: 1.03em;
+  }
+  .backFilter {
+    font-size: 0.8em;
+  }
+  .backEndpoint {
+    gap: 0.5em;
+    font-size: 0.85em;
+  }
+}
+@media (max-height: 540px) {
+  #studioBackend {
+    width: 100%;
+    height: 100dvh;
+    border-radius: 0;
+  }
+  .backHead {
+    padding: 0.3em 0.7em;
+  }
+  #backMenu {
+    flex-wrap: nowrap;
+    padding: 0.4em;
+  }
+}

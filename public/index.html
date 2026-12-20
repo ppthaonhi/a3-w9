@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>DOOME • Music Farm</title>
+  <style>
+    #boot {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-content: center;
+      text-align: center;
+      justify-items: center;
+      gap: 12px;
+      z-index: 100;
+      background: #a3dbea;
+      color: #202e42;
+      font:
+        700 17px "Be Vietnam Pro",
+        sans-serif;
+    }
+    #boot svg {
+      width: 104px;
+      overflow: visible;
+      animation: hopBoot 0.86s ease-in-out infinite alternate;
+    }
+    @keyframes hopBoot {
+      to {
+        transform: translateY(-15px) rotate(-7deg);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #boot svg {
+        animation: none;
+      }
+    }
+  </style>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="concert.css" />
+  <link rel="stylesheet" href="farm.css" />
+  <link rel="stylesheet" href="progress.css" />
+  <link rel="stylesheet" href="studio.css" />
+  <link rel="stylesheet" href="band.css" />
+  <link rel="stylesheet" href="exports.css" />
+  <link rel="stylesheet" href="scenes.css" />
+  <link rel="stylesheet" href="play-tools.css" />
+  <link
+    rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle fill='%23ed697d' cx='16' cy='16' r='16'/%3E%3Cpath fill='%23fffced' d='M8 5H16A11 11 0 0 1 16 27H8ZM14 11V21H16A5 5 0 0 0 16 11Z'/%3E%3C/svg%3E"
+  />
+  <body>
+    <div id="boot" role="status">
+      <svg aria-hidden="true" viewBox="0 0 120 84">
+        <path
+          d="M36 51v23m37-23v23"
+          stroke="#202e42"
+          stroke-width="9"
+          stroke-linecap="round"
+        />
+        <path
+          d="M19 29Q21 7 43 13Q56-1 70 12Q95 8 96 28Q111 46 91 58Q80 73 63 65Q45 75 35 63Q10 65 13 47Q0 37 19 29"
+          fill="#fffced"
+        />
+        <path
+          d="M65 23Q66 8 85 9Q104 8 106 24L103 44Q87 61 70 45Z"
+          fill="#273a54"
+        />
+        <path
+          d="M60 25Q62 5 85 7T110 25"
+          stroke="#ed697d"
+          stroke-width="6"
+          fill="none"
+        />
+        <g fill="#ed697d">
+          <circle cx="60" cy="30" r="9" />
+          <circle cx="110" cy="30" r="9" />
+        </g>
+        <g fill="#fffced">
+          <circle cx="77" cy="28" r="3" />
+          <circle cx="94" cy="28" r="3" />
+        </g>
+        <path
+          d="M80 39q6 7 12 0"
+          fill="none"
+          stroke="#fffced"
+          stroke-width="3"
+        />
+      </svg>
+      <span>Loading DOOME…</span>
+    </div>
+    <div id="land"></div>
+    <main></main>
+    <nav></nav>
+    <aside></aside>
+    <dialog></dialog>
+    <button
+      id="backendButton"
+      aria-haspopup="dialog"
+      aria-controls="studioBackend"
+    >
+      Backend
+    </button>
+    <dialog id="studioBackend" aria-labelledby="backTitle">
+      <div class="backHead">
+        <span id="backMark"></span>
+        <h2 id="backTitle">DOOME <span>Backend</span></h2>
+        <span id="backStatus" role="status"></span>
+        <button id="backRefresh"></button>
+        <button id="backClose" autofocus></button>
+      </div>
+      <div id="backMenu" role="group"></div>
+      <div id="backArea"></div>
+    </dialog>
+    <output></output>
+    <script src="icons.js"></script>
+    <script src="art.js"></script>
+    <script src="game.js"></script>
+    <script src="local.js"></script>
+    <script src="prefs.js"></script>
+    <script src="loading.js"></script>
+    <script src="instruments.js"></script>
+    <script src="strings.js"></script>
+    <script src="score.js"></script>
+    <script src="reactions.js"></script>
+    <script src="concert.js"></script>
+    <script src="music.js"></script>
+    <script src="notation.js"></script>
+    <script src="exports.js"></script>
+    <script src="farm.js"></script>
+    <script src="studio.js"></script>
+    <script src="flock.js"></script>
+    <script src="scenes.js"></script>
+    <script src="play-tools.js"></script>
+    <script src="together.js"></script>
+    <script src="duo.js"></script>
+    <script src="app.js"></script>
+    <script src="backstage.js"></script>
+  </body>
+</html>

@@ -1,0 +1,79 @@
+DOOME
+
+Nylon guitar • Spanish classical guitar, FreePats, Roberto (roberto@zenvoid.org).
+Recorded in 2008 with an AKG Perception 120. Source bank dated 2019-06-18.
+https://freepats.zenvoid.org/Guitar/acoustic-guitar.html
+DOOME uses 31 notes from E2 to E5.
+
+Bass • Karoryfer Samples, Black And Blue Basses — Darkblack.
+Finger-plucked Washburn AB-95, neck pickup. Regular and release samples.
+https://github.com/sfzinstruments/karoryfer.black-and-blue-basses
+Source revision 6e7d674cdb41be7a54dbccb15472401ad01099b9
+DOOME uses 15 plucks and 4 releases. The original file names use octave
+numbers one higher than scientific pitch notation.
+
+Both sample libraries are dedicated to the public domain under CC0 1.0.
+https://creativecommons.org/publicdomain/zero/1.0/
+DOOME trims and levels the recordings, filters subsonic noise, crossfades
+bass sustain loops, groups them into MP3 banks and adjusts tuning at playback.
+
+Font — Be Vietnam Pro via Fontsource (see be-vietnam-pro.txt)
+Icons — Lucide (see lucide.txt)
+
+ABCJS 6.7.3 • Music engraving • https://abcjs.net/
+/**!
+Copyright (c) 2009-2026 Paul Rosen and Gregory Dyke
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+ **This text is from: http://opensource.org/licenses/MIT**
+!**/
+
+PDF-Lib 1.17.1 • PDF export • https://pdf-lib.js.org/
+MIT License
+
+Copyright (c) 2019 Andrew Dillon
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Audience • applause.mp3 • Applause.ogg, edited by Sven Manguard (2011).
+Original recording at a Fulda Symphonic Orchestra concert in Fulda, 10 March
+2002, conducted by Simon Schindler. The clip contains audience applause.
+https://commons.wikimedia.org/wiki/File:Applause.ogg
+https://commons.wikimedia.org/wiki/File:Pietro_Mascagni_-_Cavalleria_Rusticana_-_Intermezzo_Sinfonico.ogg
+DOOME short edit, crossfaded beginning and end, EQ, fades and MP3 conversion.
+Source and adapted sound clip licensed under CC BY-SA 3.0 Unported.
+https://creativecommons.org/licenses/by-sa/3.0/
+

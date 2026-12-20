@@ -1,0 +1,103 @@
+{
+  "vi": {
+    "templates": [
+      "Hôm nay đi [địa điểm], gặp một [nhân vật], bỗng thấy [cảm xúc].",
+      "Deadline ơi xin hãy [hành động], vì tim tôi đang [cảm xúc] dưới [bầu trời].",
+      "Nếu ngày mai trời [thời tiết], mình cùng nhau [uống gì] và [hát câu gì]."
+    ],
+    "lines": [
+      "Đàn cừu nhỏ ngân nga trên đồi xanh,\nGió hát theo từng nốt nhạc mong manh.",
+      "Chẳng cần lo âu chuyện ngày mai nữa,\nChỉ cần ta vui dưới ánh nắng ban trưa.",
+      "Trà sữa ngọt ngào cùng giai điệu êm,\nHát vang khúc ca cho lòng dịu mềm."
+    ],
+    "topics": {
+      "Tình yêu": [
+        "nụ cười",
+        "ánh mắt",
+        "ôm nhẹ",
+        "mơ màng",
+        "dịu dàng",
+        "thương quá"
+      ],
+      "Deadline": [
+        "cà phê",
+        "thức khuya",
+        "bài tập",
+        "bug ơi",
+        "chạy kịp",
+        "xả hơi"
+      ],
+      "Trà sữa": [
+        "trân châu",
+        "ít đường",
+        "full topping",
+        "kem cheese",
+        "mát lạnh",
+        "chốt đơn"
+      ],
+      "Mùa mưa": [
+        "giọt mưa",
+        "chiếc ô",
+        "trời se lạnh",
+        "nghe nhạc",
+        "lặng yên",
+        "ấm áp"
+      ],
+      "Đồng cỏ": [
+        "đom đóm",
+        "hoàng hôn",
+        "đồi cừu",
+        "gió mát",
+        "cười vang",
+        "sao băng"
+      ]
+    }
+  },
+  "en": {
+    "templates": [
+      "I walked to [place] and met [a friend],\nWe kept [a secret] till the end.",
+      "When the sky turns [colour], I hear [a sound],\nAnd [someone] spins the world around.",
+      "If tomorrow brings [weather], let’s share [a drink] and sing [a song]."
+    ],
+    "lines": [
+      "On the hill the lambs hum low,\nCounting stars in the meadow below.",
+      "I left a little note for you,\nBetween the sky and the morning dew.",
+      "The last bus leaves at half past three,\nSave the window seat for me."
+    ],
+    "topics": {
+      "First love": [
+        "your smile",
+        "eyes",
+        "whisper",
+        "dreaming",
+        "tender",
+        "heartbeat"
+      ],
+      "Deadline": [
+        "midnight",
+        "homework",
+        "Monday",
+        "coffee",
+        "weak Wi-Fi",
+        "escape"
+      ],
+      "Milk tea": [
+        "pearls",
+        "sweet",
+        "ice",
+        "cheese foam",
+        "toppings",
+        "one more sip"
+      ],
+      "Rain": ["raindrops", "umbrella", "chilly", "music", "silence", "warmth"],
+      "Meadows": [
+        "fireflies",
+        "sunset",
+        "little lamb",
+        "a breeze",
+        "laughter",
+        "shooting star"
+      ]
+    }
+  }
+}

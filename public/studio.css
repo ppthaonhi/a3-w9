@@ -1,0 +1,640 @@
+/* A little headphones-wearing sheep helps players spot long operations. */
+.loadToast,
+.smallLoad,
+.loadBars,
+.soundBars {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55em;
+}
+.loadToast {
+  position: fixed;
+  z-index: 80;
+  bottom: clamp(24px, 12vh, 125px);
+  left: 50%;
+  translate: -50%;
+  background: #fffced;
+  border: 2px solid #202e42;
+  box-shadow: 0 4px #202e42;
+  border-radius: 54px;
+  padding: 0.48em 1.1em 0.48em 0.7em;
+  color: #202e42;
+  font-size: clamp(13px, 2vh, 18px);
+  font-weight: 700;
+  width: max-content;
+  max-width: 95vw;
+  pointer-events: none;
+}
+.loadToast .hopSheep {
+  width: 3em;
+  flex: none;
+}
+.hopSheep {
+  display: block;
+  transform-origin: 50% 100%;
+  animation: sheepHop 1.1s ease-in-out infinite;
+}
+.hopSheep svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+@keyframes sheepHop {
+  0%,
+  100% {
+    transform: scale(1.06, 0.92);
+  }
+  24% {
+    transform: translateY(-19%) rotate(-6deg);
+  }
+  54% {
+    transform: scale(1.06, 0.94);
+  }
+  77% {
+    transform: translateY(-9%) rotate(4deg);
+  }
+}
+.loadBars,
+.soundBars {
+  gap: 4px;
+  height: 23px;
+}
+.loadBars i,
+.soundBars i {
+  display: block;
+  width: 5px;
+  height: 100%;
+  border-radius: 3px;
+  animation: loadBeat 0.61s var(--d, 0s) infinite alternate ease-in-out;
+  background: var(--coral);
+}
+.loadBars i:nth-child(2) {
+  --d: -0.3s;
+}
+.loadBars i:last-child {
+  --d: -0.5s;
+}
+.soundBars i:nth-child(3n) {
+  background: var(--sky);
+}
+.soundBars i:nth-child(3n + 1) {
+  background: var(--cream);
+}
+@keyframes loadBeat {
+  from {
+    transform: scaleY(0.24);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+.smallLoad .ico {
+  animation: spin 0.95s linear infinite;
+  flex: none;
+}
+[data-stage="4"] section:has(.recordLoad) {
+  inset: 0;
+  display: block;
+}
+.recordLoad {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  --vinyl: min(54dvh, 74vw);
+  background: radial-gradient(ellipse at 50% 48%, #423877, #131638 70%);
+}
+.recordLoad .disc {
+  width: var(--vinyl);
+  grid-area: 1/1;
+  animation: spin 5s linear infinite;
+  box-shadow:
+    0 0 0 5px #171a30,
+    0 0 45px #a597ff4d;
+}
+.recordLoad .disc svg {
+  width: 54%;
+}
+.loadMascot {
+  width: calc(var(--vinyl) * 0.35);
+  grid-area: 1/1;
+  position: relative;
+}
+.loadMascot b {
+  position: absolute;
+  color: var(--cream);
+  font-size: calc(var(--vinyl) * 0.115);
+  top: -14%;
+  right: -16%;
+  animation: loadNote 1.8s infinite;
+}
+.loadMascot b:last-child {
+  left: -17%;
+  right: auto;
+  animation-delay: -0.9s;
+}
+@keyframes loadNote {
+  0% {
+    opacity: 0;
+    transform: translateY(0.7em) rotate(-12deg);
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-1.3em) rotate(17deg);
+  }
+}
+.loadStatus {
+  position: absolute;
+  top: calc(50% + var(--vinyl) * 0.5 + 3.5vh);
+  display: grid;
+  justify-items: center;
+  gap: 1.6vh;
+  width: 92%;
+  font-size: clamp(15px, calc(2.6vh * var(--size)), 24px);
+  line-height: 1.35;
+}
+@media (max-height: 500px) {
+  .loadStatus {
+    gap: 0.6vh;
+  }
+  .soundBars {
+    height: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .recordLoad *,
+  .hopSheep,
+  .loadBars i,
+  .smallLoad .ico {
+    animation: none !important;
+  }
+}
+
+.setup,
+.voiceBox,
+.linkArea,
+.album {
+  display: grid;
+  gap: 0.9em;
+}
+.setup {
+  margin-top: 1.1em;
+  text-align: left;
+}
+.setup label {
+  display: grid;
+  font-weight: 700;
+  gap: 0.4em;
+}
+.setup .modeButtons,
+.actions,
+.toolActions {
+  display: flex;
+  gap: 0.65em;
+  align-items: center;
+}
+.modeButtons .btn,
+.actions .btn {
+  flex: 1;
+}
+.actions .btn,
+.modeButtons .btn,
+.linkArea .btn {
+  padding: 0.6em 0.65em;
+  font-size: 1em;
+}
+.feedback {
+  color: #98304e;
+  font-size: 0.95em;
+  font-weight: 600;
+}
+.roomQR {
+  display: grid;
+  place-items: center;
+  max-width: 40%;
+  min-height: 5em;
+}
+.roomQR img {
+  width: 100%;
+  border-radius: 8px;
+}
+.invite {
+  gap: 0.7em;
+}
+.invite p {
+  margin: 0.5em 0;
+}
+.roomExtra .ico,
+.partnerStatus .ico {
+  vertical-align: middle;
+  margin-right: 0.3em;
+}
+.roomExtra p {
+  font-size: 0.9em;
+}
+.roomExtra button {
+  font-size: 0.93em;
+}
+.prevStage,
+.partnerStatus {
+  position: absolute;
+  z-index: 2;
+  top: var(--topSpace);
+  left: 2vw;
+  height: var(--stepSize);
+  background: var(--cream);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 2px solid var(--dark);
+  border-radius: 30px;
+  box-shadow: 0 3px var(--dark);
+}
+.prevStage {
+  width: var(--stepSize);
+}
+.partnerStatus {
+  font-size: clamp(11px, 1.5vh, 15px);
+  padding: 0 0.8em;
+  gap: 0.25em;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.partnerStatus span {
+  max-width: min(8vw, 110px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+body:has(.editor) .prevStage {
+  display: none;
+}
+footer .btn.previewChords,
+footer .btn.openChoir {
+  background: var(--sky);
+}
+footer .btn {
+  white-space: nowrap;
+}
+footer .btn[aria-pressed="true"] {
+  background: #8fdfb6;
+}
+footer:has(.previewChords),
+footer:has(.openChoir) {
+  gap: 0.65em;
+}
+.masked .ico {
+  width: 40%;
+  height: 40%;
+  color: #b6dfec;
+}
+.stalls .audible {
+  filter: drop-shadow(0 0 8px #fff9ac);
+  scale: 1.11;
+}
+.part {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  padding: 0.4em 0.75em;
+  border-radius: 14px;
+  background: #d8f0f4;
+}
+.voiceBox .part button {
+  font-weight: 700;
+  display: grid;
+  justify-items: center;
+  gap: 0;
+  font-size: 0.86em;
+}
+.part button svg {
+  width: 4.2em;
+  height: 3.4em;
+}
+.part strong {
+  width: 2.5em;
+}
+.part button[aria-pressed="false"] {
+  opacity: 0.52;
+  filter: grayscale(100%);
+}
+.voiceBox .part input {
+  flex: 1;
+  min-width: 0;
+  accent-color: #c53959;
+  padding: 0;
+}
+.voiceBox .part.sung {
+  background: #ffe18b;
+}
+.voiceBox .part.sung button svg {
+  animation: sheepHop 0.6s infinite;
+}
+.voiceBox {
+  gap: 0.6em;
+}
+.voiceBox .actions {
+  margin: 0.2em 0 0.35em;
+}
+.ideaTabs {
+  display: flex;
+  background: #d4ecf1;
+  align-items: stretch;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+}
+.ideaTabs button {
+  padding: 0.6em 0.56em;
+  flex: auto;
+  border-radius: 9px;
+  font-size: 0.84em;
+  font-weight: 700;
+  line-height: 1.18;
+}
+.ideaTabs button[aria-pressed="true"] {
+  background: white;
+  box-shadow: 0 2px #38546450;
+}
+.ideas [hidden] {
+  display: none;
+}
+.ideas #suggest:has(.wordList) {
+  justify-content: flex-start;
+  overflow: auto;
+}
+.ideas .wordList button {
+  font-size: 0.95em !important;
+  color: var(--dark) !important;
+  padding: 0.55em 0.75em;
+}
+.ideas .wordList {
+  gap: 0.6em;
+}
+.toolActions {
+  width: 100%;
+  justify-content: space-between;
+}
+.ideas #suggest {
+  white-space: pre-line;
+}
+#suggest .toolActions button {
+  font-size: 0.86em;
+}
+.ideas #suggest .smallLoad {
+  margin: auto;
+  font-size: 0.92em;
+}
+.albumTitle,
+.listenLink,
+.countRow {
+  display: flex;
+  gap: 0.75em;
+  align-items: center;
+  text-align: left;
+}
+.albumTitle > div:first-child {
+  flex: none;
+  width: 24%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: repeating-radial-gradient(#202337 0 6px, #40425a 7px 8px);
+  display: grid;
+  place-items: center;
+}
+.albumTitle svg {
+  width: 63%;
+  border-radius: 50%;
+}
+.albumTitle > div:last-child {
+  display: grid;
+  gap: 3px;
+  overflow-wrap: anywhere;
+}
+.albumTitle strong {
+  font-size: 1.3em;
+  line-height: 1.22;
+}
+.album small,
+.voiceBox small {
+  font-weight: 500;
+  color: #415568;
+}
+.albumParts {
+  display: grid;
+  gap: 0.6em;
+  text-align: left;
+  max-height: 28dvh;
+  overflow: auto;
+}
+.albumParts > div {
+  padding: 0.9em;
+  background: #deeff0;
+  border-radius: 15px;
+  overflow-wrap: anywhere;
+}
+.albumParts > div:nth-child(2) {
+  background: #fbdce1;
+}
+.albumParts p {
+  margin: 0.2em 0;
+  white-space: pre-wrap;
+  font-size: 0.94em;
+}
+.albumParts p:first-of-type {
+  font-weight: 700;
+  color: #325f76;
+}
+.countRow {
+  justify-content: space-between;
+  background: #262c50;
+  border-radius: 17px;
+  color: white;
+  padding: 0.4em 0.8em;
+  gap: 4px;
+}
+.countRow span {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  font-size: 0.8em;
+}
+.countRow svg {
+  width: 2.2em;
+  aspect-ratio: 1;
+}
+.listenLink .roomQR {
+  max-width: 34%;
+}
+.listenLink > div:last-child {
+  min-width: 0;
+  display: grid;
+  gap: 0.6em;
+  flex: 1;
+}
+.listenLink input {
+  background: white;
+  width: 100%;
+  font-size: 0.88em;
+}
+.album .editTake {
+  font-weight: 700;
+  margin-top: 0.42em;
+}
+#track button {
+  overflow: hidden;
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  width: 100%;
+  font-weight: 700;
+}
+.showtime .transport .round {
+  width: clamp(29px, 3.2vw, 44px);
+}
+.showtime .transport {
+  gap: clamp(5px, 1vw, 16px);
+}
+.emote[data-total]:before {
+  content: attr(data-total);
+  position: absolute;
+  right: -2px;
+  bottom: -5px;
+  font-size: clamp(10px, 1.3vh, 13px);
+  min-width: 1.55em;
+  background: var(--cream);
+  color: var(--dark);
+  padding: 0.05em 0.2em;
+  border-radius: 20px;
+  font-weight: 700;
+}
+.recordLoad > div:not(.disc, .loadStatus) > svg {
+  width: 120px;
+}
+@media (max-width: 760px) {
+  .partnerStatus span {
+    max-width: 55px;
+  }
+  .partnerStatus {
+    padding: 0 0.55em;
+    max-width: 42vw;
+    font-size: 11px;
+  }
+  .studioTools .round {
+    width: 30px;
+  }
+  .setup,
+  .voiceBox,
+  .album {
+    font-size: min(4vw, 16px);
+  }
+  .voiceBox .btn {
+    font-size: 1em;
+  }
+  .ideaTabs button {
+    padding: 0.65em 0.35em;
+  }
+  .concertDock .cheers {
+    gap: clamp(4px, 1.2vw, 9px);
+  }
+  .cheers .emote {
+    width: clamp(35px, 13vw, 52px);
+  }
+  .showtime .transport .round {
+    font-size: 16px;
+  }
+}
+@media (max-width: 540px), (max-height: 500px) {
+  footer:has(.previewChords) .btn,
+  footer:has(.openChoir) .btn {
+    font-size: clamp(13px, calc(4.3vw * var(--size)), 16px);
+    padding: 0.63em 0.78em;
+    border-radius: 16px;
+    border-width: 2px;
+  }
+  .myCount {
+    font-size: 12px;
+  }
+}
+@media (max-width: 525px) {
+  footer:has(.myCount) .previewChords span {
+    display: none;
+  }
+  footer:has(.myCount) {
+    gap: 0.4em;
+  }
+  footer:has(.myCount) .btn {
+    padding: 0.63em 0.65em;
+  }
+  .trackTime {
+    gap: 4px;
+  }
+  .cheers {
+    max-width: 96vw;
+  }
+}
+@media (max-height: 550px) and (min-width: 540px) {
+  .cheers .emote {
+    width: clamp(32px, 5vw, 44px);
+  }
+  .cheers {
+    gap: 4px !important;
+  }
+}
+@media (max-width: 900px) and (min-width: 781px) {
+  .cheers .emote {
+    width: 45px;
+  }
+  .concertDock .transport .toggle {
+    width: 46px;
+  }
+}
+@media (max-height: 500px) and (min-width: 540px) {
+  footer:has(.previewChords) .btn,
+  footer:has(.openChoir) .btn {
+    font-size: 14px;
+    padding: 0.38em 0.8em;
+  }
+  .partnerStatus span {
+    max-width: 36px;
+  }
+}
+@media (min-width: 761px) and (min-height: 666px) and (max-height: 810px) {
+  .ideas {
+    padding: 1em 1.3em 1em 2.5em;
+    gap: 0.65em;
+  }
+}
+
+.guestMix {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  line-height: 1;
+}
+dialog .smallLoad {
+  margin-top: 0.6em;
+}
+@media (max-width: 360px) {
+  .setup,
+  .voiceBox,
+  .album {
+    font-size: 14px;
+  }
+  .partnerStatus span {
+    max-width: 42px;
+  }
+  .linkArea .btn {
+    font-size: 0.89em;
+  }
+  .previewChords .ico {
+    flex: none;
+  }
+  .voiceBox .actions .btn {
+    padding: 0.6em 0.4em;
+  }
+}

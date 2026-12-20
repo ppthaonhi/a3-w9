@@ -1,0 +1,113 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import worker from "../dist/server/index.js";
+import { testDatabase } from "./database.mjs";
+const DB = testDatabase();
+const fetchSite = (path, body) =>
+  worker.fetch(
+    new Request(
+      "https://example.com" + path,
+      body
+        ? {
+            method: "POST",
+            body: JSON.stringify(body),
+            headers: { "content-type": "application/json" },
+          }
+        : {},
+    ),
+    { DB },
+  );
+const api = async (a, room, x) => {
+  const res = await fetchSite("/api", { a, ...room, x });
+  return res.json();
+};
+test("QR codes and invitations point to the same room, no anonymous read access", async () => {
+  const host = await api("create", { name: "Mai" }, { title: "Cánh Đồng" });
+  assert.match(host.id, /^[A-Z]-\d{3}$/);
+  const link =
+    "https://example.com/?room=" + host.id + "&invite=" + host.s.invite;
+  const qr = await fetchSite("/qr?u=" + encodeURIComponent(link));
+  assert.equal(qr.headers.get("content-type"), "image/svg+xml");
+  assert.match(await qr.text(), /^<svg/);
+  assert.match(await (await fetchSite(link.slice(19))).text(), /duo.js/);
+  assert((await api("poll", { id: host.id })).error);
+  const wrong = await api(
+    "join",
+    { id: host.id, name: "P" },
+    { invite: "lost" },
+  );
+  assert(wrong.error);
+  const room = { id: host.id, name: "Linh" };
+  const tries = ["a".repeat(24), "b".repeat(24)];
+  const pair = await Promise.all(
+    tries.map((ticket) => api("join", room, { ticket, invite: host.s.invite })),
+  );
+  assert.equal(pair.filter((r) => r.p === 1).length, 1);
+  const player = pair.find((r) => r.p === 1);
+  assert.notEqual(player.token, host.token);
+  assert.deepEqual(
+    (await api("join", room, { ticket: player.token })).s.names,
+    ["Mai", "Linh"],
+  );
+  const a = { id: host.id, token: host.token },
+    b = { id: host.id, token: player.token };
+  assert.equal((await api("start", a)).s.stage, 1);
+  await api("perform", a, {
+    stage: 1,
+    items: [
+      { held: { i: 1, x: 0.5, y: 0.6, zone: "pen" }, draft: "never shared" },
+    ],
+  });
+  const view = await api("watch", b, { stage: 1, after: null });
+  assert.equal(view.items[0].held.i, 1);
+  assert(!JSON.stringify(view).includes("never shared"));
+  const pick = await Promise.all([api("place", a, 0), api("place", b, 1)]);
+  const picked = (await api("poll", a)).s;
+  assert.deepEqual(picked.picks.map((p) => p.x).sort(), [0, 1]);
+  for (let i = 1; i <= 3; i++) {
+    if (i === 2) await api("save", b, { text: "Hát cùng nhau" });
+    if (i === 3) await api("bass", b, 1);
+    await Promise.all([api("next", a), api("next", b)]);
+    assert.equal((await api("poll", b)).s.stage, i + 1);
+  }
+  await api("cheer", b, "rose");
+  const cheers = await api("cheers", a, {});
+  assert.deepEqual(cheers.items, ["rose"]);
+  assert.deepEqual((await api("cheers", a, { after: cheers.after })).items, []);
+  const game = (await api("poll", a)).s;
+  assert.equal(game.bass.length, 1);
+  const shared = await (
+    await fetchSite("/api/songs", { game, title: "Hi" })
+  ).json();
+  assert(shared.id);
+  const path = "/api/songs/" + shared.id;
+  const item = await (await fetchSite(path)).json();
+  assert.equal(item.game.notes[0].text, "Hát cùng nhau");
+  assert(!JSON.stringify(item).includes(host.s.invite));
+  const reacts = await (
+    await fetchSite(path + "/reactions", {
+      type: "rose",
+      from: "abc".repeat(8),
+    })
+  ).json();
+  assert.equal(reacts.counts.rose, 1);
+  const publicStats = await (await fetchSite("/api/dashboard")).json();
+  assert.equal(publicStats.reached.Duo[4], 1);
+  assert(!JSON.stringify(publicStats).includes("Linh"));
+  assert.equal((await fetchSite("/api/admin", {})).status, 404);
+  DB.db.prepare("UPDATE rooms SET seen=0").run();
+  assert((await api("join", room, { ticket: player.token })).error);
+});
+test("Deep link parser tolerates lowercase and pasted URLs", async () => {
+  const code = await (await fetchSite("/duo.js")).text();
+  const parse = new Function("location", code + ";return parseInvite")({
+    origin: "https://example.com",
+  });
+  assert.equal(parse("c-123").code, "C-123");
+  assert.equal(
+    parse("https://example.com/?room=d081&via=social").code,
+    "D-081",
+  );
+  assert.equal(parse("https://example.com/"), null);
+  assert.equal(parse("https://example.com/?room=E-183&invite=typo"), null);
+});

@@ -1,0 +1,865 @@
+// E A D G B E, x = muted. Each sheep has its own eight-pulse picking figure.
+// Capitals are accents, a dot leaves space for the previous note to ring.
+// Accessory shape identifies the picking style, colour identifies the chord family.
+const openStrings = [40, 45, 50, 55, 59, 64];
+const parts = [
+  ["C", "x32010", "Rlmthmtl"],
+  ["D♭maj7", "x43111", "K.ku.K.k"],
+  ["Dsus2", "xx0230", "H..tom.h"],
+  ["E♭7", "x68686", "D..uDku."],
+  ["E", "022100", "P..u.pU."],
+  ["F", "133211", "B.d.L.du"],
+  ["F♯", "244322", "Rtttlttt"],
+  ["G", "320003", "U..k..pu"],
+  ["A♭add9", "466546", "Utmlrmth"],
+  ["Asus4", "x02230", "Kk.kUk.."],
+  ["B♭6", "x13333", "O.hm.t.h"],
+  ["B7", "x21202", "Dukud.uK"],
+  ["Cm9", "x31333", "P.um.P.u"],
+  ["C♯m7", "x46454", "B.p.lup."],
+  ["Dm", "xx0231", "Ummmtmmm"],
+  ["E♭m7", "x68676", "P..ku..k"],
+  ["Em", "022000", "Rhtm.lth"],
+  ["Fm6", "1x0111", "K.uKk.k."],
+  ["F♯m9", "242224", "H.o.h.to"],
+  ["Gm7", "3x3333", "Duk.KuDu"],
+  ["A♭m7", "464444", "U.p.mu.p"],
+  ["Am", "x02210", "B.udL.u."],
+  ["B♭m", "x13321", "Rttmhttm"],
+  ["Bm9", "x20222", "U.k.p..u"],
+];
+const chords = parts.map((p) => p[0]);
+const chordFamilies = [
+  {
+    key: "major",
+    label: ["Major", "Trưởng"],
+    color: "#ff637c",
+    qualities: [""],
+  },
+  { key: "minor", label: ["Minor", "Thứ"], color: "#4f9dff", qualities: ["m"] },
+  {
+    key: "seventh",
+    label: ["7ths", "Hợp âm 7"],
+    color: "#ffce44",
+    qualities: ["maj7", "7", "m7"],
+  },
+  {
+    key: "sixNine",
+    label: ["6 / 9", "6 / 9"],
+    color: "#bd84ff",
+    qualities: ["6", "m6", "m9"],
+  },
+  {
+    key: "suspended",
+    label: ["Sus / Add", "Sus / Add"],
+    color: "#36ce9b",
+    qualities: ["sus2", "sus4", "add9"],
+  },
+];
+function chordFamily(i) {
+  const quality = chords[i].replace(/^[A-G][♯♭]?/, "");
+  return chordFamilies.find((f) => f.qualities.includes(quality));
+}
+function concertCast(picks) {
+  const chosen = picks.map((t) => t.x);
+  const audience = parts.map((_, i) => i).filter((i) => !chosen.includes(i));
+  return { chosen, audience };
+}
+function voicing(i) {
+  return [...parts[i][1]].flatMap((f, string) =>
+    f === "x" ? [] : [{ midi: openStrings[string] + Number(f), string }],
+  );
+}
+function styleName(i) {
+  return tr(
+    [
+      "Ripple",
+      "Muted chops",
+      "Chimes",
+      "Flamenco",
+      "Bossa nova",
+      "Travis picking",
+      "Tremolo",
+      "Swing",
+    ],
+    [
+      "Rải sóng",
+      "Chặn dây",
+      "Tiếng chuông",
+      "Flamenco",
+      "Bossa nova",
+      "Đổi bass",
+      "Vê dây",
+      "Swing",
+    ],
+  )[i % 8];
+}
+function pickPattern(ctx, out, i, shape, start, step, power, rng) {
+  power *= [1.1, 0.93, 1.13, 0.76, 0.78, 0.9, 1.14, 0.84][i % 8];
+  const high = shape.slice(-3),
+    root = shape[0],
+    top = high[2];
+  const bell = (n) => ({
+    ...n,
+    midi: n.midi + 12 <= 76 ? n.midi + 12 : n.midi,
+  });
+  const notes = {
+    b: [root],
+    l: [shape[1]],
+    m: [high[0]],
+    h: [high[1]],
+    t: [top],
+    o: [bell(high[0]), bell(top)],
+    r: [root, high[1], top],
+    p: shape,
+    k: [...high, ...shape.slice(0, -3)],
+  };
+  for (const [j, char] of [...parts[i][2]].entries()) {
+    if (char === ".") continue;
+    const key = char.toLowerCase(),
+      strong = key !== char;
+    const swing = i % 8 === 7 && j % 2 ? 0.29 : 0;
+    const t = start + (j + swing) * step + rng() * 0.006;
+    const vel = (strong ? 0.64 : 0.43) * power * (0.96 + 0.08 * rng());
+    const ring = Math.min(
+      (8 - j) * step + 0.04,
+      step * (i % 8 === 2 ? 7 : i % 8 === 6 ? 1.1 : 3.6),
+    );
+    if (key === "d" || key === "u") {
+      brush(
+        ctx,
+        out,
+        shape,
+        t,
+        vel,
+        Math.min(ring, step * (i % 8 === 3 ? 1.45 : 2.5)),
+        key === "u",
+        rng,
+      );
+    } else {
+      const picked = notes[key].slice();
+      if (key === "b") picked.push(high[0], high[1]);
+      if (i % 8 === 2 && j === 0) {
+        picked.unshift(root, high[0], key === "o" ? high[1] : top);
+      }
+      if (i % 8 === 6 && j === 0 && key === "r") picked.push(high[0]);
+      picked.forEach((n, k) => {
+        const len = key === "k" ? 0.091 : key === "p" ? step * 1.24 : ring;
+        pluckGuitar(
+          ctx,
+          out,
+          n.midi,
+          n.string,
+          t + k * (key === "k" ? 0.008 : 0.004),
+          vel * (key === "b" && k > 0 ? 0.44 : picked.length > 1 ? 0.83 : 1),
+          len,
+          rng() * 3 - 1.5,
+        );
+      });
+    }
+  }
+}
+
+const pc = (n) => ((n % 12) + 12) % 12;
+const distance12 = (a, b) => Math.min(pc(a - b), pc(b - a));
+function closestTone(tones, center, low, high, previous = center) {
+  let best = low,
+    cost = Infinity;
+  for (let n = low; n <= high; n++) {
+    if (!tones.includes(pc(n))) continue;
+    const delta =
+      Math.abs(n - center) + 0.68 * Math.max(0, Math.abs(n - previous) - 3);
+    if (delta < cost) {
+      best = n;
+      cost = delta;
+    }
+  }
+  return best;
+}
+// Search all major and relative minor keys. Keep the selected figures in order.
+// Dynamic programming lets an awkward chord borrow a nearby scale degree
+// without collapsing it and its neighbours onto the same chord.
+function harmonize(picks) {
+  let winner = { score: Infinity };
+  for (let key = 0; key < 12; key++)
+    for (const minor of [false, true]) {
+      const scale = (
+        minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11]
+      ).map((x) => pc(x + key));
+      const options = scale.flatMap((root, d) => {
+        const third = pc(scale[(d + 2) % 7] - root);
+        return pc(scale[(d + 4) % 7] - root) === 7 ? [{ root, third, d }] : [];
+      });
+      let states = [{ score: 0, progression: [] }];
+      for (const [index, { x }] of picks.entries()) {
+        const colors = voicing(x).map((n) => pc(n.midi - x));
+        states = options.map((opt) => {
+          const { root, third, d } = opt;
+          const cost =
+            distance12(root, x) * 2.1 +
+            (colors.includes(3) || colors.includes(4)
+              ? third === (x < 12 ? 4 : 3)
+                ? 0
+                : 1.68
+              : 0) +
+            (index === 0 && d !== 0 ? 1.3 : 0) +
+            (d === 0 ? -0.36 : 0);
+          let best = { score: Infinity };
+          for (const state of states) {
+            const prev = state.progression.at(-1);
+            const jump = prev ? pc(root - prev.root) : -1;
+            const score =
+              state.score +
+              cost +
+              (jump === 0 ? 3.3 : jump === 5 ? -0.5 : jump === 7 ? -0.25 : 0);
+            if (score < best.score)
+              best = {
+                score,
+                progression: [...state.progression, { ...opt, x, colors }],
+              };
+          }
+          return best;
+        });
+      }
+      for (const state of states)
+        if (state.score < winner.score)
+          winner = { ...state, scale, key, minor };
+    }
+  const { key, minor, scale, progression } = winner;
+  progression.push(
+    { root: pc(key + 7), third: 4, x: 3, colors: [10] },
+    { root: key, third: minor ? 3 : 4, x: 0, colors: [] },
+  );
+  let last = [46, 53, 57, 62, 66];
+  for (const chord of progression) {
+    let { root, third, colors } = chord;
+    const sus = colors.find(
+      (c) =>
+        (c === 5 || c === 2) &&
+        !colors.includes(3) &&
+        !colors.includes(4) &&
+        scale.includes(pc(root + c)),
+    );
+    const triad = [root, pc(root + (sus || third)), pc(root + 7)];
+    const extra = colors.find(
+      (c) =>
+        [2, 9, 10, 11].includes(c) &&
+        scale.includes(pc(root + c)) &&
+        !triad.includes(pc(root + c)),
+    );
+    const tones = extra ? [...triad, pc(root + extra)] : triad;
+    // Lead adjacent voices by short intervals and include every chord colour.
+    const bass = closestTone([root], 46, 40, 51);
+    const stack = [bass];
+    for (let j = 1; j <= 4; j++) {
+      const unused = tones.filter((t) => !stack.some((n) => pc(n) === t));
+      const n = closestTone(
+        unused.length ? unused : tones,
+        last[j] * 0.55 + [0, 53, 57, 62, 66][j] * 0.45,
+        stack.at(-1) + 2,
+        78,
+      );
+      stack.push(n);
+    }
+    last = stack;
+    Object.assign(chord, {
+      triad,
+      tones,
+      shape: stack.map((midi, j) => ({ midi, string: j + 1 })),
+    });
+  }
+  return winner;
+}
+
+function bassPart(ctx, out, entry, chord, t, beat, step, final, span, power) {
+  const target = entry ? bassNotes[entry.x] : 34;
+  const root = closestTone([chord.root], target, 28, 43);
+  // Anchor downbeats. Let the recorded string choose an inversion off the beat.
+  const midi =
+    step % 2 && !final ? closestTone(chord.triad, target, 28, 45) : root;
+  const variant = bassNotes.includes(midi) && step % 2 ? "alt" : "normal";
+  const hold = entry?.ms ? Math.min(1, Math.sqrt(entry.ms / 930)) : 0.7;
+  const length = span * (final ? 0.9 : 0.45 + hold * 0.46);
+  const voice = bassVoice(
+    ctx,
+    out,
+    midi,
+    t,
+    variant,
+    power * (step % 2 ? 0.35 : 0.43),
+  );
+  if (entry?.curve) {
+    let last = 0;
+    entry.curve.forEach((n, j) => {
+      const fraction = j / (entry.curve.length - 1);
+      // Follow the gesture with a brief slide and settle back into tune.
+      last = last * 0.52 + n * 0.0048;
+      const slide =
+        last * Math.sin(Math.PI * fraction) * (step % 2 ? 1.8 : 0.93);
+      voice.tune(slide / (slide > 0 ? 19 : 8), t + fraction * length * 0.82);
+    });
+  }
+  voice.release(t + length);
+  // Reuse the exact onset, duration and gesture heard on the rendered track.
+  // With no take, show the nearest playable open string beneath the bass note.
+  const x =
+    entry?.x ??
+    Math.max(
+      0,
+      bassNotes.findLastIndex((note) => note <= midi),
+    );
+  return { at: t, len: length, x, midi, curve: entry?.curve };
+}
+
+// Build a compact, repeatable percussion kit once per render.
+function kit(ctx, out, rng) {
+  const samples = ["kick", "clap", "shake"].map((kind, i) => {
+    const b = ctx.createBuffer(
+      1,
+      Math.ceil(ctx.sampleRate * [0.37, 0.22, 0.11][i]),
+      ctx.sampleRate,
+    );
+    const data = b.getChannelData(0);
+    let last = 0,
+      phase = 0;
+    for (let j = 0; j < data.length; j++) {
+      const t = j / ctx.sampleRate,
+        noise = rng() * 2 - 1;
+      phase += (2 * Math.PI * (56 + 96 * Math.exp(-t * 43))) / ctx.sampleRate;
+      const snap =
+        Math.exp(-Math.max(0, t - 0.028) * 27) *
+        (t < 0.028 ? Math.exp(-(t % 0.011) * 165) : 1);
+      data[j] =
+        i === 0
+          ? Math.sin(phase) * Math.exp(-t * 14)
+          : i === 1
+            ? (0.67 * noise -
+                0.28 * last +
+                0.2 * Math.sin(2 * Math.PI * 190 * t)) *
+              snap
+            : (noise - last) * Math.min(1, t * 260) * Math.exp(-t * 48);
+      last = noise;
+    }
+    return b;
+  });
+  return (index, time, amp) => {
+    const src = ctx.createBufferSource();
+    src.buffer = samples[index];
+    src.playbackRate.value = 0.974 + rng() * 0.052;
+    src.connect(gain(ctx, out, amp));
+    src.start(time);
+  };
+}
+
+// Sustained sung vowels. Two formants tint a harmonic voice; slight differences
+// in pitch, onset and vibrato let the answering voices open up in the chorus.
+function choir(ctx, out) {
+  const waves = new Map();
+  return (midi, word, t, len, level, pan) => {
+    const vowel =
+      word
+        .normalize("NFD")
+        .toLowerCase()
+        .match(/[aeiouy]/)?.[0] || "o";
+    const hz = 440 * 2 ** ((midi - 69) / 12);
+    const key = midi + vowel;
+    if (!waves.has(key)) {
+      const [a, b] = {
+        a: [790, 1180],
+        e: [550, 1880],
+        i: [360, 2160],
+        o: [530, 940],
+        u: [390, 850],
+        y: [360, 2160],
+      }[vowel];
+      const imag = new Float32Array(22);
+      for (let h = 1; h < imag.length; h++) {
+        const f = h * hz;
+        imag[h] =
+          (0.68 +
+            2.25 * Math.exp(-(((f - a) / 215) ** 2)) +
+            1.45 * Math.exp(-(((f - b) / 270) ** 2))) /
+          h ** 1.34;
+      }
+      waves.set(
+        key,
+        ctx.createPeriodicWave(new Float32Array(imag.length), imag),
+      );
+    }
+    const src = ctx.createOscillator(),
+      amp = ctx.createGain(),
+      stereo = ctx.createStereoPanner();
+    src.setPeriodicWave(waves.get(key));
+    src.frequency.value = hz;
+    stereo.pan.value = pan;
+    src.connect(amp).connect(stereo).connect(out);
+    const pitch = src.detune;
+    pitch.setValueAtTime(-45 + pan * 10, t);
+    for (let n = 0.04; n < len; n += 0.025) {
+      pitch.linearRampToValueAtTime(
+        pan * 10 + Math.min(15, n * 42) * Math.sin(n * (31 + pan * 2)),
+        t + n,
+      );
+    }
+    amp.gain.setValueAtTime(0, t);
+    amp.gain.linearRampToValueAtTime(level, t + 0.068);
+    amp.gain.linearRampToValueAtTime(level * 0.78, t + len * 0.67);
+    amp.gain.linearRampToValueAtTime(0, t + len);
+    src.start(t);
+    src.stop(t + len + 0.01);
+  };
+}
+
+// Rhythms use eighth-note positions within a bar. Each arrangement has an
+// independent meter, bass rhythm, vocal phrasing and instrumentation.
+const styles = [
+  {
+    id: "folk",
+    name: "Folk waltz",
+    bpm: 91,
+    steps: 6,
+    range: 65,
+    bass: [0, 4],
+    melody: [
+      [0, 2, 3],
+      [0, 1, 2, 4],
+      [0, 3, 4],
+      [0, 2],
+    ],
+    contour: [0, 4, 7, 2, 5, 2, -2, -5],
+    level: 0.085,
+  },
+  {
+    id: "bossa",
+    name: "Bossa nova",
+    bpm: 108,
+    steps: 8,
+    range: 63,
+    bass: [0, 3, 4, 7],
+    melody: [
+      [0, 2, 3, 6],
+      [1, 3, 4, 7],
+      [0, 1, 3, 5, 6],
+      [1, 2, 4],
+    ],
+    contour: [3, 0, 2, -2, 5, 3, 2, 0],
+    level: 0.086,
+  },
+  {
+    id: "lofi",
+    name: "Lo-fi soul",
+    bpm: 75,
+    steps: 8,
+    range: 60,
+    bass: [0, 5],
+    melody: [
+      [1, 3, 4],
+      [0, 3, 6],
+      [0, 2, 5],
+      [1, 4],
+    ],
+    contour: [0, -3, 0, 4, 2, -2, -5, 0],
+    level: 0.08,
+  },
+  {
+    id: "pop",
+    name: "Disco pop",
+    bpm: 124,
+    steps: 8,
+    range: 66,
+    bass: [0, 2, 3, 4, 6, 7],
+    melody: [
+      [0, 1, 2, 4, 5, 6],
+      [0, 2, 3, 5, 7],
+      [0, 1, 3, 4, 6],
+      [0, 2, 4, 5],
+    ],
+    contour: [0, 0, 7, 5, 0, 5, 2, 4],
+    level: 0.1,
+  },
+  {
+    id: "dream",
+    name: "Dreamscape",
+    bpm: 69,
+    steps: 6,
+    range: 67,
+    bass: [0, 3],
+    melody: [[0, 4], [0, 2, 3], [1, 3], [0]],
+    contour: [5, 0, 7, 4, 2, 5, -2, -5],
+    level: 0.072,
+  },
+];
+function automaticMix(picks) {
+  // A player's accessory choices influence the backing band. Give the first
+  // selection a little extra weight when the ensemble is evenly split.
+  const weights = styles.map(() => 0);
+  picks.forEach(({ x }, i) => {
+    const base = [0, 2, 4, 3, 1, 0, 3, 2][x % 8];
+    weights[base] += i === 0 ? 1.6 : 1;
+    if ([1, 8, 10, 12, 13, 15, 18, 23].includes(x)) weights[1] += 0.48;
+    if (x >= 12) weights[4] += 0.26;
+  });
+  return styles[weights.indexOf(Math.max(...weights))];
+}
+function composition(picks, choice, planBpm, lines, bass) {
+  const style = styles.find((v) => v.id === choice) || automaticMix(picks);
+  const signature = picks.reduce(
+    (h, p, i) => (h * 31 + (p.x + 1) * (i + 7)) >>> 0,
+    15,
+  );
+  const bpm =
+    style.bpm +
+    (signature % 11) -
+    5 +
+    (Number.isFinite(planBpm)
+      ? Math.max(-4, Math.min(4, Math.round((planBpm - 98) * 0.19)))
+      : 0);
+  const beat = 60 / bpm,
+    barSec = (beat * style.steps) / 2;
+  // Whole cycles of the selected chords, followed by a two-bar cadence.
+  const rounds = Math.min(
+    Math.floor(46 / picks.length),
+    Math.max(
+      2,
+      Math.ceil(Math.max(lines, bass / 2, 31 / barSec) / picks.length),
+    ),
+  );
+  const bars = rounds * picks.length + 2;
+  return {
+    style,
+    bpm,
+    beat,
+    bars,
+    barSec,
+    signature,
+    rounds,
+    duration: bars * barSec + 1.28,
+  };
+}
+
+// Bell partials are inharmonic. The electric piano has a short bright tine
+// over a longer fundamental. The pad fades in with two gently detuned voices.
+function keys(ctx, out) {
+  const pan = [-0.31, 0.29, 0].map((value) => {
+    const p = ctx.createStereoPanner();
+    p.pan.value = value;
+    p.connect(out);
+    return p;
+  });
+  const sounds = {
+    bell: [
+      [1, 1, 1],
+      [2.006, 0.36, 0.63],
+      [3.98, 0.18, 0.32],
+      [5.409, 0.08, 0.23],
+    ],
+    piano: [
+      [1, 1, 1],
+      [2, 0.28, 0.52],
+      [3, 0.12, 0.32],
+      [7.03, 0.17, 0.17],
+    ],
+    pad: [
+      [0.998, 0.51, 1],
+      [1.002, 0.51, 1],
+      [2, 0.24, 1],
+      [3, 0.085, 0.92],
+    ],
+    synth: [
+      [1, 0.72, 1],
+      [2, 0.35, 0.8],
+      [3, 0.29, 0.6],
+      [4, 0.2, 0.47],
+      [5, 0.11, 0.4],
+    ],
+  };
+  return (kind, note, t, duration, velocity, side = 2) => {
+    const hz = 440 * 2 ** ((note - 69) / 12);
+    for (const [k, [multiple, level, length]] of sounds[kind].entries()) {
+      const o = ctx.createOscillator(),
+        a = ctx.createGain(),
+        len = duration * length;
+      o.frequency.value = hz * multiple;
+      const hold = kind === "pad";
+      const peak = level * velocity;
+      a.gain.setValueAtTime(0, t);
+      a.gain.linearRampToValueAtTime(
+        peak,
+        t + Math.min(hold ? 0.23 : 0.009, len * 0.23),
+      );
+      if (hold) {
+        a.gain.linearRampToValueAtTime(0.82 * peak, t + len * 0.75);
+        a.gain.linearRampToValueAtTime(0, t + len);
+      } else a.gain.exponentialRampToValueAtTime(0.00007, t + len);
+      o.connect(a).connect(pan[hold ? k % 2 : side]);
+      o.start(t);
+      o.stop(t + len + 0.002);
+    }
+  };
+}
+function arrange(
+  ctx,
+  mix,
+  picks,
+  pattern,
+  melody,
+  lines,
+  form,
+  seed,
+  voices = [],
+) {
+  const { style, beat, barSec, bars, signature, rounds } = form;
+  const { steps, id } = style;
+  const { progression, minor, key } = harmonize(picks);
+  const length = picks.length;
+  const fallback = melodyModel(signature, minor);
+  const rng = () =>
+    (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const drum = kit(ctx, mix.bass, rng);
+  const sing = choir(ctx, mix.guitar),
+    tone = keys(ctx, mix.guitar);
+  const cues = [],
+    bassCues = [];
+  // Record the final harmony and nominal eighth-note grid before playback
+  // humanisation, so the printable score follows even a reharmonised remix.
+  const sheet = { key, minor, measures: [] };
+  let previous = style.range,
+    wordIndex = 0,
+    lastLine = -1,
+    bassIndex = 0;
+  for (let bar = 0; bar < bars; bar++) {
+    const ending = bar >= bars - 2,
+      end = bar === bars - 1;
+    const j = ending ? length + bar - (bars - 2) : bar % length;
+    const round = Math.floor(bar / length);
+    const { shape, triad, x, tones } = progression[j];
+    const measure = { root: progression[j].root, tones, melody: [], bass: [] };
+    sheet.measures.push(measure);
+    const chorus = !end && (round === rounds - 1 || round % 2 === 1);
+    const t = bar * barSec,
+      unit = beat / 2;
+    const at = (p) =>
+      t + unit * (p + (id === "lofi" && p % 2 === 1 ? 0.29 : 0));
+    const lineIndex = Math.floor((bar * lines.length) / bars);
+    const words = lines[lineIndex].trim().split(/\s+/);
+    if (lastLine !== lineIndex) {
+      wordIndex = 0;
+      lastLine = lineIndex;
+    }
+    const intensity = chorus ? 1 : 0.83;
+    const pick = (p, k, amp, ring) => {
+      const n = shape[k];
+      pluckGuitar(
+        ctx,
+        mix.guitar,
+        n.midi,
+        n.string,
+        at(p) + rng() * 0.008,
+        amp,
+        Math.min(steps - p + 0.17, ring) * unit,
+        rng() * 3 - 1.5,
+      );
+    };
+    const strum = (p, v, ring, up = false) =>
+      brush(ctx, mix.guitar, shape, at(p), v, ring * unit, up, rng);
+    const chordKeys = (kind, p, ring, v) =>
+      shape
+        .slice(1)
+        .forEach((n, k) =>
+          tone(kind, n.midi, at(p) + k * 0.009, unit * ring, v, k % 2),
+        );
+    const drums = (index, times, v) =>
+      times.forEach((p, i) =>
+        drum(index, at(p) + rng() * 0.007, v * intensity * (i % 2 ? 0.83 : 1)),
+      );
+    // Carry the pen performance into the song as a recurring guitar answer.
+    if (
+      !ending &&
+      (bar === 0 || j === 1 || (round === rounds - 1 && j % 2 === 0))
+    )
+      pickPattern(
+        ctx,
+        mix.guitar,
+        x,
+        shape,
+        t,
+        barSec / 8,
+        id === "folk" ? 0.42 : id === "dream" ? 0.26 : 0.31,
+        rng,
+      );
+    if (end) {
+      strum(0, 0.48, steps + 1);
+      chordKeys(id === "lofi" ? "piano" : "pad", 0, steps + 0.65, 0.051);
+      tone("bell", closestTone([key], 73, 66, 78), at(1), barSec, 0.092);
+    } else if (id === "folk") {
+      const figure = (j + x) % 2 ? [0, 2, 3, 4, 3, 2] : [0, 3, 4, 1, 2, 3];
+      figure.forEach((n, p) => pick(p, n, p % 2 ? 0.32 : 0.42, 3.1));
+      if (chorus) {
+        strum(2, 0.26, 1.6, true);
+        strum(4, 0.25, 1.7, true);
+        drums(2, [2, 4], 0.07);
+      }
+      if (bar % 2 === 0 || chorus) chordKeys("pad", 0, 6, 0.039);
+      if (bar > 0) drums(0, [0], 0.14);
+    } else if (id === "bossa") {
+      for (const p of bar % 2 ? [1, 3, 6] : [0, 3, 5, 7]) {
+        [2, 3, 4].forEach((k) => pick(p, k, 0.36, p === 0 ? 1.55 : 1.06));
+      }
+      pick(0, 0, 0.49, 2.5);
+      pick(4, 1, 0.39, 2);
+      if (chorus) chordKeys("piano", 3, 4, 0.064);
+      drums(0, [0, 3, 4, 7], 0.146);
+      drums(1, bar % 2 ? [2, 4] : [0, 3, 6], 0.066);
+      drums(2, [0, 1, 2, 3, 4, 5, 6, 7], 0.067);
+    } else if (id === "lofi") {
+      chordKeys("piano", 0, 7, 0.135);
+      chordKeys("piano", 5, 3, 0.097);
+      if (chorus) strum(3, 0.27, 3.9, true);
+      else [2, 4].forEach((k) => pick(6, k, 0.26, 1.86));
+      drums(0, bar % 2 ? [0, 3, 5.5] : [0, 4, 5], 0.242);
+      drums(1, [2, 6], 0.154);
+      drums(2, chorus ? [0, 1, 2, 3, 4, 5, 6, 7] : [1, 3, 5, 7], 0.048);
+    } else if (id === "pop") {
+      for (const p of [1, 3, 5, 7]) strum(p, 0.32, 0.61, true);
+      if (chorus) {
+        chordKeys("synth", 0, 3, 0.064);
+        chordKeys("synth", 4, 3, 0.064);
+      }
+      [0, 1, 2, 3, 4, 5, 6, 7].forEach((p) =>
+        tone(
+          "synth",
+          shape[[2, 3, 4, 3][p % 4]].midi + (chorus ? 12 : 0),
+          at(p),
+          unit * 1.22,
+          0.09,
+          p % 2,
+        ),
+      );
+      drums(0, [0, 2, 4, 6], 0.26);
+      drums(1, [2, 6], 0.18);
+      drums(2, [1, 3, 5, 7], 0.088);
+    } else {
+      chordKeys("pad", 0, 6.7, 0.074);
+      const motif = [3, 4, 2, 4];
+      [0, 1, 3, 5].forEach((p, k) =>
+        tone(
+          "bell",
+          shape[motif[(k + x) % 4]].midi + 12,
+          at(p),
+          unit * 4,
+          0.092,
+          k % 2,
+        ),
+      );
+      if (chorus) {
+        drums(0, [0, 3], 0.153);
+        drums(2, [2, 5], 0.052);
+        strum(3, 0.22, 2.95, true);
+      } else pick(0, 0, 0.39, 5);
+    }
+    const hits = end ? [0] : style.bass;
+    for (const [i, p] of hits.entries()) {
+      const span = (i + 1 < hits.length ? at(hits[i + 1]) : t + barSec) - at(p);
+      const entry = pattern.length ? pattern[bassIndex % pattern.length] : null;
+      bassCues.push(
+        bassPart(
+          ctx,
+          mix.bass,
+          entry,
+          progression[j],
+          at(p),
+          beat,
+          bassIndex,
+          end,
+          span,
+          id === "dream" ? 0.73 : id === "pop" ? 1.05 : 0.91,
+        ),
+      );
+      measure.bass.push({ pulse: p, midi: bassCues.at(-1).midi });
+      bassIndex++;
+    }
+    // Each saved quartet answers the melody in turn, tuned to the current chord.
+    const partsByPlayer = voices.filter((v) => Array.isArray(v));
+    const quartet = partsByPlayer[bar % partsByPlayer.length];
+    if (quartet && !ending)
+      quartet.forEach((offset, i) => {
+        if (offset < 0) return;
+        const pitch = closestTone(triad, 52 + offset + i * 2, 49, 76);
+        const pulse = Math.floor((i * steps) / 4);
+        sing(
+          pitch,
+          "o",
+          at(pulse),
+          beat * (chorus ? 1.55 : 1.08),
+          0.065,
+          (i - 1.5) * 0.41,
+        );
+      });
+    const variation = (j + signature + (chorus ? 2 : 0)) % 4;
+    const rhythm = end ? [0] : style.melody[variation];
+    for (const [k, pulse] of rhythm.entries()) {
+      const slot = (j % length) * 8 + pulse;
+      const m = melody?.[slot];
+      const guide = Number.isInteger(m) && m >= 0 && m < 6 ? m : fallback[slot];
+      const line =
+        style.contour[(k + j * 2 + (signature % 3)) % style.contour.length];
+      const center =
+        style.range + line + (guide - 2.5) * 1.38 + (chorus ? 2 : 0);
+      const midi = end
+        ? closestTone([key], 65, 58, 71)
+        : closestTone(k && pulse % 2 ? tones : triad, center, 55, 76, previous);
+      previous = midi;
+      const onset = at(pulse) + 0.024;
+      const len = end
+        ? barSec * 0.92
+        : ((k + 1 < rhythm.length ? at(rhythm[k + 1]) : t + barSec) -
+            at(pulse)) *
+          (id === "pop" ? 0.74 : 0.96);
+      const word = words[wordIndex++ % words.length];
+      const answer = chorus && (k === 0 || len > beat * 0.67);
+      const backing = closestTone(triad, midi - 5, midi - 9, midi - 2);
+      sing(midi, word, onset, len, style.level, 0);
+      if (answer) {
+        sing(backing, "o", onset + 0.018, len, 0.052, -0.42);
+        sing(midi, "a", onset + 0.029, len, 0.034, 0.48);
+      }
+      if (["folk", "bossa"].includes(id)) {
+        pluckGuitar(
+          ctx,
+          mix.guitar,
+          midi,
+          midi >= 64 ? 5 : 4,
+          onset + 0.007,
+          0.42,
+          len + 0.025,
+          rng() * 2 - 1,
+        );
+      } else if (!chorus || k === 0) {
+        tone(
+          id === "lofi" ? "piano" : id === "pop" ? "synth" : "bell",
+          midi,
+          onset,
+          len * 1.16,
+          0.112,
+          1,
+        );
+      }
+      measure.melody.push({ pulse, midi });
+      cues.push({ at: onset, len, answer, chorus, bar });
+    }
+  }
+  return { cues, bassCues, sheet };
+}
+
+if (typeof module !== "undefined")
+  module.exports = {
+    concertCast,
+    chordFamilies,
+    chordFamily,
+    harmonize,
+    parts,
+    voicing,
+    pc,
+    composition,
+    styles,
+  };

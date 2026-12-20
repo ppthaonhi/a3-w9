@@ -1,0 +1,319 @@
+// The lobby keeps its own public, read-only view. Admin credentials and private
+// results are handled only by the existing authenticated admin application.
+(() => {
+  const open = $("#backendButton"),
+    view = $("#studioBackend"),
+    area = $("#backArea"),
+    menu = $("#backMenu"),
+    reload = $("#backRefresh"),
+    status = $("#backStatus");
+  let timer,
+    page,
+    generation = 0,
+    data,
+    mode,
+    libraryLang,
+    facet;
+  open.insertAdjacentHTML("afterbegin", icon("LayoutDashboard"));
+  $("#backMark").innerHTML = icon("AudioLines");
+  $("#backClose").innerHTML = icon("X");
+  $("#backClose").onclick = () => view.close();
+  reload.innerHTML = icon("RefreshCw");
+  const format = (n) => n.toLocaleString(lang);
+  const scale = ["#ab9afa", "#70d7e2", "#ff91b4", "#ffd36e", "#76e5bc"];
+  const total = (arr) => arr.reduce((a, b) => a + b, 0);
+  const stages = () =>
+    tr(
+      ["Lobby", "Chords", "Lyrics", "Bass", "Concert"],
+      ["Sảnh", "Hợp âm", "Viết lời", "Bass", "Biểu diễn"],
+    );
+  function panel(title, body, actions = "") {
+    return `<div class="backPanel"><div class="backHeading"><h3>${title}</h3>${actions}</div>${body}</div>`;
+  }
+  function metric(label, n, glyph, j) {
+    return `<div class="backMetric" style="--accent:${scale[j]}">${icon(glyph)}<b>${format(n)}</b><span>${label}</span></div>`;
+  }
+  function bars(values, labels, base = Math.max(...values, 1)) {
+    return values
+      .map(
+        (n, i) =>
+          `<div class="backBar"><span>${labels[i]}</span><i><b style="width:${(100 * n) / (base || 1)}%;background:${scale[i % 5]}"></b></i><strong>${format(n)}</strong></div>`,
+      )
+      .join("");
+  }
+  function overview() {
+    const { songs, reached, byStage, reactions, listeners } = data;
+    const totals = reached.Solo.map((n, i) => n + reached.Duo[i]);
+    const pct = (100 * reached.Solo[0]) / (totals[0] || 1);
+    const split = `<div class="backRing" style="--arc:${pct}%;${!totals[0] ? "background:#35405b" : ""}"><div><b>${format(totals[0])}</b><span>${tr("Games", "Ván chơi")}</span></div></div>
+    <div class="backLegend"><span>Solo <b>${format(reached.Solo[0])}</b></span><span>Duo <b>${format(reached.Duo[0])}</b></span></div>`;
+    const filter = `<div class="backFilter">${[tr("All", "Tất cả"), "Solo", "Duo"].map((k, i) => `<button data-mode="${i}" aria-pressed="${mode === i}">${k}</button>`).join("")}</div>`;
+    const selected = [totals, reached.Solo, reached.Duo][mode];
+    return (
+      `<div class="backKpis">` +
+      metric(tr("Duo rooms", "Phòng Duo"), total(byStage), "Users", 0) +
+      metric(
+        tr("Shared songs", "Bài đã chia sẻ"),
+        songs.total,
+        "DiscAlbum",
+        1,
+      ) +
+      metric(
+        tr("Cheers", "Lượt cổ vũ"),
+        total(Object.values(reactions)),
+        "Heart",
+        2,
+      ) +
+      metric(
+        tr("Live listeners", "Đang nghe trực tiếp"),
+        listeners,
+        "Radio",
+        4,
+      ) +
+      `</div><div class="backSplit">` +
+      panel(
+        tr("Games by stage reached", "Số ván đã đến từng chặng"),
+        bars(selected.slice(1), stages().slice(1), selected[0]),
+        filter,
+      ) +
+      panel(tr("Game modes", "Chế độ chơi"), split) +
+      `</div>`
+    );
+  }
+  function rooms() {
+    const { byStage, reached } = data;
+    return (
+      `<div class="backSplit">` +
+      panel(
+        tr("Open Duo rooms by stage", "Phòng Duo theo chặng hiện tại"),
+        bars(byStage, stages(), total(byStage)),
+      ) +
+      panel(
+        tr("Duo activity", "Hoạt động Duo"),
+        `<div class="backFlock">${dressed(2)}${dressed(4)}</div><strong>${format(reached.Duo[0])} ${tr("rooms created", "phòng đã tạo")}</strong><p>${tr("Rooms expire after 24 hours of inactivity. Room codes and player names are private.", "Phòng hết hạn sau 24 giờ không hoạt động. Mã phòng và tên người chơi được giữ riêng.")}</p>`,
+      ) +
+      `</div>`
+    );
+  }
+  function concerts() {
+    const { songs, listeners, reactions } = data;
+    const stickers = cheerStickers();
+    return (
+      `<div class="backKpis">` +
+      metric(tr("Songs", "Bài hát"), songs.total, "Music2", 0) +
+      metric(tr("Plays", "Lượt phát"), songs.plays, "Play", 1) +
+      metric(
+        tr("Live listeners", "Đang nghe trực tiếp"),
+        listeners,
+        "Headphones",
+        4,
+      ) +
+      metric(
+        tr("Cheers", "Lượt cổ vũ"),
+        total(Object.values(reactions)),
+        "Heart",
+        2,
+      ) +
+      `</div>` +
+      panel(
+        tr(
+          "Cheers in Duo and shared concerts",
+          "Cổ vũ trong Duo và qua liên kết nghe",
+        ),
+        `<div class="backCheers">${cheerTypes.map((key) => `<div>${svg(64, 64, stickers[key][1])}<b>${format(reactions[key])}</b><span>${stickers[key][0]}</span></div>`).join("")}</div>`,
+      )
+    );
+  }
+  function library() {
+    const opts = [
+      tr("Topics", "Chủ đề"),
+      tr("Lines", "Câu hát"),
+      tr("Fill-in lyrics", "Lời điền khuyết"),
+    ];
+    const filters = `<div class="backFilter">${["en", "vi"].map((k) => `<button data-language="${k}" aria-pressed="${libraryLang === k}">${k.toUpperCase()}</button>`).join("")}</div>`;
+    const list =
+      facet === 0
+        ? Object.entries(data.topics).map(
+            ([key, words]) =>
+              `<div><strong>${esc(key)}</strong>${esc(words.join(" · "))}</div>`,
+          )
+        : (facet === 1 ? data.lines : data.templates).map(
+            (line) => `<div>${esc(line)}</div>`,
+          );
+    return panel(
+      tr("Lyric library", "Kho gợi ý viết lời"),
+      `<div class="backFilter">${opts.map((k, i) => `<button data-facet="${i}" aria-pressed="${facet === i}">${k}</button>`).join("")}</div><div class="backList">${list.join("")}</div>`,
+      filters,
+    );
+  }
+  const endpoints = ["health", "dashboard", "ideas?lang=en", "ideas?lang=vi"];
+  function apiPanel() {
+    return panel(
+      tr("Test the public API", "Kiểm tra API công khai"),
+      endpoints
+        .map(
+          (key, i) =>
+            `<div class="backEndpoint"><b>GET</b><code>/api/${key}</code><button data-run="${i}">${icon("Play")}${tr("Run", "Thử")}</button></div>`,
+        )
+        .join("") +
+        `<pre id="backResult">${tr("Run a request to see the response.", "Chọn một yêu cầu để xem kết quả.")}</pre>`,
+    );
+  }
+  function render() {
+    const active = area.contains(document.activeElement)
+      ? document.activeElement
+      : null;
+    const selector =
+      active?.dataset.mode != null
+        ? `[data-mode="${active.dataset.mode}"]`
+        : null;
+    area.innerHTML = [overview, rooms, concerts, library, apiPanel][page]();
+    if (selector) area.querySelector(selector)?.focus({ preventScroll: true });
+  }
+  function waiting() {
+    return `<div class="backLoad"><span class="hopSheep">${dressed(6)}</span>${loadingInline(tr("Opening the studio…", "Đang mở studio…"))}</div>`;
+  }
+  async function load(background = false) {
+    clearTimeout(timer);
+    const version = ++generation;
+    if (!background) area.innerHTML = waiting();
+    reload.disabled = true;
+    try {
+      const response = await studioRequest(
+        page === 3 ? "ideas?lang=" + libraryLang : "dashboard",
+      );
+      if (!view.open || version !== generation) return;
+      data = response;
+      render();
+      status.textContent =
+        tr("Updated ", "Đã cập nhật ") + new Date().toLocaleTimeString(lang);
+      status.className = "online";
+    } catch {
+      if (version !== generation) return;
+      status.className = "";
+      status.textContent = tr("Offline", "Mất kết nối");
+      if (!background)
+        area.innerHTML = `<div class="backLoad">${icon("CircleAlert")}${tr("Could not connect to the studio.", "Chưa kết nối được với studio.")}<button data-retry>${tr("Retry", "Thử lại")}</button></div>`;
+    } finally {
+      if (version === generation) {
+        reload.disabled = false;
+        if (page < 3)
+          timer = setTimeout(() => {
+            if (view.open && !document.hidden) load(true);
+          }, 6000);
+      }
+    }
+  }
+  function go(i) {
+    clearTimeout(timer);
+    ++generation;
+    page = i;
+    status.textContent = "";
+    status.className = "";
+    area.scrollTop = 0;
+    area.classList.toggle("withAdmin", page === 5);
+    reload.hidden = page > 3;
+    for (const child of menu.children)
+      child.setAttribute("aria-pressed", +child.dataset.tab === page);
+    if (i === 5) {
+      area.innerHTML =
+        waiting() + `<iframe src="/admin?embed" title="DOOME Admin"></iframe>`;
+      area.querySelector("iframe").onload = () =>
+        area.querySelector(".backLoad")?.remove();
+    } else if (i === 4) render();
+    else load();
+  }
+  menu.onclick = (e) => {
+    const item = e.target.closest("button");
+    if (item && +item.dataset.tab !== page) go(+item.dataset.tab);
+  };
+  area.onclick = async (e) => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    const { mode: selected, language, facet: tab, run, retry } = btn.dataset;
+    if (selected != null) {
+      mode = +selected;
+      render();
+    }
+    if (language) {
+      libraryLang = language;
+      load();
+    }
+    if (tab != null) {
+      facet = +tab;
+      render();
+    }
+    if (retry != null) load();
+    if (run != null) {
+      const target = $("#backResult");
+      target.innerHTML = loadingInline(tr("Sending…", "Đang gửi…"));
+      const start = performance.now(),
+        version = ++generation;
+      try {
+        const response = await studioRequest(endpoints[+run]);
+        if (version === generation)
+          target.textContent =
+            "HTTP 200 · " +
+            Math.round(performance.now() - start) +
+            " ms\n" +
+            JSON.stringify(response, null, 2);
+      } catch {
+        if (version === generation)
+          target.textContent = tr(
+            "Connection failed. Try again.",
+            "Lỗi kết nối. Hãy thử lại.",
+          );
+      }
+    }
+  };
+  reload.onclick = () => load();
+  open.onclick = () => {
+    if (screen || dialog.open || view.open) return;
+    mode = 0;
+    facet = 0;
+    libraryLang = lang;
+    menu.innerHTML = [
+      ["LayoutDashboard", "Overview", "Tổng quan"],
+      ["Users", "Duo rooms", "Phòng Duo"],
+      ["DiscAlbum", "Concerts", "Buổi diễn"],
+      ["BookOpen", "Lyric library", "Kho gợi ý"],
+      ["Cable", "API", "API"],
+
+    ]
+      .map(
+        ([glyph, en, vi], i) =>
+          `<button data-tab="${i}">${icon(glyph)}${tr(en, vi)}</button>`,
+      )
+      .join("");
+    $("#backClose").ariaLabel = tr("Back to lobby", "Về sảnh");
+    reload.ariaLabel = tr("Refresh", "Làm mới");
+    menu.ariaLabel = tr("Studio views", "Các mục trong studio");
+    view.showModal();
+    go(0);
+  };
+  view.onclose = () => {
+    clearTimeout(timer);
+    ++generation;
+    area.replaceChildren();
+    if (new URLSearchParams(location.search).has("backend"))
+      history.replaceState(null, "", location.pathname);
+  };
+  window.addEventListener("message", (e) => {
+    if (
+      e.origin === location.origin &&
+      e.data === "doome:close-backend" &&
+      e.source === area.querySelector("iframe")?.contentWindow
+    )
+      view.close();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (view.open && page < 3 && !document.hidden) load(true);
+  });
+  if (
+    new URLSearchParams(location.search).has("backend") &&
+    !code &&
+    !guestId &&
+    !demoConcert
+  )
+    open.click();
+})();

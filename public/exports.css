@@ -1,0 +1,332 @@
+/* Keep the transport buttons easy to hit above the animated audience. */
+.showtime .concertDock .transport .round {
+  color: #fffced;
+  border: 1px solid #707dac;
+  background: #343c68;
+  width: clamp(42px, 5.9vh, 54px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: manipulation;
+}
+.showtime .concertDock .transport .round:hover,
+.showtime .concertDock .transport .round:focus-visible {
+  color: #172245;
+  border-color: #fffced;
+  background: var(--sky);
+}
+.showtime .transport .round .ico {
+  pointer-events: none;
+}
+.showtime .transport .downloadButton {
+  margin-left: -0.24em;
+}
+.showtime .transport #track {
+  margin: 0.1em 0;
+}
+dialog:has(.fileMenu),
+dialog:has(.album) {
+  padding: clamp(18px, 3.4vh, 32px) clamp(16px, 3vw, 30px);
+  width: min(94vw, 495px);
+  scrollbar-width: thin;
+  scrollbar-color: #496e81 transparent;
+}
+dialog[open]:is(:has(.fileMenu), :has(.album)) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+dialog:is(:has(.fileMenu), :has(.album)) > :is(.fileMenu, .album) {
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 2px 5px 6px;
+  margin: 0 -5px -6px;
+  grid-auto-rows: max-content;
+  overscroll-behavior: contain;
+}
+dialog:has(.fileMenu) h2,
+dialog:has(.album) h2 {
+  margin: 0 32px 0.64em;
+  line-height: 1.22;
+  font-size: clamp(20px, calc(1.5em * var(--size)), 29px);
+}
+dialog:has(.fileMenu) .close,
+dialog:has(.album) .close {
+  width: 36px;
+  height: 36px;
+  top: 12px;
+  right: 12px;
+  background: #ecebdd;
+  border-radius: 50%;
+}
+.album,
+.fileMenu {
+  font-size: clamp(14px, calc(16px * var(--size)), 18px);
+}
+.album,
+.fileMenu,
+.linkArea {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.87em;
+}
+.albumTitle > div:last-child,
+.exportHead > div:last-child {
+  min-width: 0;
+}
+.album .albumTitle > div:first-child {
+  width: 19%;
+  max-width: 82px;
+}
+.album .albumTitle strong,
+.exportHead strong {
+  overflow-wrap: anywhere;
+  font-size: 1.12em;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.album .getFiles,
+.album .sendSong,
+.fileResult a,
+.fileResult button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.38em;
+  color: #234b64;
+  font-weight: 700;
+  border-radius: 16px;
+  background: #dbeef1;
+  text-decoration: none;
+  padding: 0.58em 0.85em;
+  min-height: 40px;
+}
+.album .linkArea {
+  gap: 0.72em;
+}
+.album .linkArea button {
+  font-size: 1em;
+}
+.album .shareError {
+  color: #a12944;
+}
+.album .copySong {
+  padding-inline: 0.55em;
+}
+.album .listenLink > div:last-child {
+  flex: 1;
+}
+.album .roomQR {
+  width: 28%;
+  height: auto;
+  aspect-ratio: 1;
+}
+.album .roomQR img {
+  display: block;
+  width: 100%;
+}
+.album .listenLink input {
+  font-size: 0.84em;
+  user-select: text;
+}
+.album .linkArea:has(.listenLink) {
+  gap: 0.6em;
+}
+.album .getFiles:hover,
+.album .sendSong:hover,
+.fileResult :is(a, button):hover {
+  background: #a3dbea;
+}
+.album .editTake {
+  margin: 0;
+}
+.fileMenu {
+  gap: 0.78em;
+}
+.exportHead {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  background: #deeff0;
+  border-radius: 16px;
+  padding: 0.6em 0.85em;
+  text-align: left;
+}
+.exportHead > div:first-child {
+  width: 3.7em;
+  flex: none;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: repeating-radial-gradient(#202337 0 6px, #40425a 7px 8px);
+}
+.exportHead svg {
+  width: 66%;
+  border-radius: 50%;
+}
+.exportHead small,
+.fileResult small {
+  color: #415568;
+  font-weight: 500;
+}
+.exportList {
+  display: grid;
+  gap: 0.48em;
+}
+.exportList button {
+  min-height: clamp(45px, 6.8vh, 59px);
+  padding: 0.4em 0.88em;
+  border: 2px solid #253849;
+  border-radius: 15px;
+  box-shadow: 0 2px 0 #253849;
+  background: #fffef7;
+  gap: 0.72em;
+  font-size: 0.95em;
+}
+.exportList button:hover:enabled {
+  scale: 1.015;
+  background: #fcf4b6;
+}
+.exportList button > :where(span:first-child:not(.smallLoad)) {
+  background: #b5e6ef;
+  width: 2.15em;
+  height: 2.15em;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  flex: none;
+}
+.exportList button:nth-child(2) > span {
+  background: #91dbbd;
+}
+.exportList button:nth-child(3) > span {
+  background: #f7e98f;
+}
+.exportList button:nth-child(4) > span {
+  background: #ffa5b2;
+}
+.exportList button:nth-child(5) > span {
+  background: #c6b5f3;
+}
+.exportList button:nth-child(6) > span {
+  background: #e1e5ef;
+}
+.exportList button.exporting .smallLoad {
+  background: none;
+}
+.exportList button.exporting {
+  opacity: 1;
+  background: #f9f5b6;
+}
+.exportList strong {
+  flex: 1;
+  text-align: left;
+  line-height: 1.2;
+}
+.exportList small {
+  font-weight: 700;
+  color: #476273;
+  font-size: 0.77em;
+}
+.fileResult:empty {
+  display: none;
+}
+.fileResult > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.45em;
+  margin-top: 0.44em;
+}
+.fileResult a,
+.fileResult button {
+  font-size: 0.86em;
+}
+@media (max-height: 550px) {
+  .showtime .concertDock .transport .round {
+    width: 36px;
+  }
+  .shareAlbum .albumTitle > div:first-child,
+  .exportHead > div:first-child {
+    width: 3em;
+  }
+  .showtime .concertDock .transport {
+    gap: 5px;
+  }
+  .shareAlbum {
+    gap: 0.55em;
+  }
+  dialog[open]:is(:has(.album), :has(.fileMenu)) {
+    padding-block: 13px;
+  }
+  dialog:has(.fileMenu) h2,
+  dialog:has(.album) h2 {
+    font-size: 20px;
+    margin-bottom: 10px;
+  }
+  .exportHead {
+    display: none;
+  }
+  .album .albumParts {
+    max-height: unset;
+  }
+}
+@media (max-width: 420px) {
+  .showtime .concertDock .transport {
+    padding: 7px;
+    gap: 6px;
+  }
+  .concertDock .transport .toggle {
+    width: 43px;
+  }
+  .showtime .trackTime {
+    gap: 0.36em;
+    font-size: 11px;
+  }
+  .exportList button {
+    padding: 0.46em 0.68em;
+    gap: 0.5em;
+  }
+}
+@media (max-width: 348px) {
+  .showtime .concertDock .transport .round {
+    width: 38px;
+  }
+  .exportList button {
+    font-size: 0.87em;
+  }
+  .album .listenLink {
+    gap: 0.55em;
+  }
+  .album .copySong {
+    font-size: 0.9em;
+  }
+}
+
+@media (max-height: 675px) and (min-height: 551px) {
+  .fileMenu {
+    gap: 0.62em;
+  }
+  .exportHead > div:first-child {
+    width: 2.65em;
+  }
+  .exportHead strong {
+    -webkit-line-clamp: 1;
+  }
+  .exportList {
+    gap: 0.42em;
+  }
+  .exportList button {
+    min-height: 44px;
+    padding-block: 0.24em;
+  }
+  dialog:has(.fileMenu) h2,
+  dialog:has(.album) h2 {
+    font-size: 22px;
+    margin-bottom: 10px;
+  }
+}

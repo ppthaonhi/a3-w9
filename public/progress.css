@@ -1,0 +1,301 @@
+/* Song progress stays outside the editor and the concert player. */
+[data-stage] {
+  --topSpace: clamp(10px, 2.1vh, 26px);
+  --stepSize: clamp(34px, 5.25vh, 49px);
+  --stepTop: var(--topSpace);
+}
+.progress {
+  --rail: #a5c2c6;
+  --marker: #dcebee;
+  --label: #3f5d6c;
+  display: flex;
+  position: absolute;
+  left: 50%;
+  translate: -50%;
+  top: var(--stepTop);
+  height: var(--stepSize);
+  z-index: 3;
+  margin: 0;
+  padding: 3px;
+  list-style: none;
+  border-radius: 40px;
+  border: 2px solid var(--dark);
+  background: var(--cream);
+  box-shadow: 0 3px 0 #213c5555;
+  align-items: center;
+  font-size: clamp(12px, calc(1.95vh * var(--size)), 17px);
+  line-height: 1;
+  color: var(--label);
+  white-space: nowrap;
+}
+.progress li,
+.progress li span,
+.progress li b {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.progress li,
+.progress li span {
+  height: 100%;
+}
+.progress li span {
+  gap: 0.44em;
+  padding: 0 0.76em 0 0.42em;
+  border-radius: 40px;
+}
+.progress li b {
+  width: 1.63em;
+  aspect-ratio: 1;
+  color: #29465b;
+  background: var(--marker);
+  border-radius: 50%;
+  font-size: 0.93em;
+}
+.progress .ico {
+  width: 1.09em;
+  height: 1.09em;
+  stroke-width: 3;
+}
+.progress li:not(:first-child):before {
+  content: "";
+  width: clamp(12px, 1.85vw, 35px);
+  height: 3px;
+  border-radius: 5px;
+  background: var(--rail);
+  margin: 0 0.21em;
+}
+.progress li.passed:before,
+.progress li[aria-current]:before {
+  background: #51ae91;
+}
+.progress .passed b {
+  background: #83d4ad;
+}
+.progress li[aria-current] span {
+  background: var(--coral);
+  color: #182436;
+}
+.progress li[aria-current] b {
+  background: var(--cream);
+  color: #202e42;
+}
+[data-stage] header {
+  top: calc(var(--stepTop) + var(--stepSize) + clamp(7px, 1.4vh, 16px));
+  font-size: calc(clamp(14px, 2.05vh, 22px) * var(--size));
+}
+[data-stage] header h1 {
+  font-size: calc(clamp(24px, 4.85vh, 49px) * var(--size));
+}
+[data-stage] nav,
+[data-stage="4"] .mixPick {
+  top: var(--topSpace);
+  height: var(--stepSize);
+  align-items: center;
+}
+[data-stage] nav .round {
+  width: var(--stepSize);
+  flex: none;
+}
+[data-stage] nav {
+  gap: clamp(6px, 1vw, 13px);
+}
+[data-stage="4"] .progress {
+  --rail: #6674a1;
+  --marker: #c4d2f1;
+  --label: #f4f1e3;
+  background: #20254c;
+  border-color: #8a94c2;
+  box-shadow: 0 3px #131530;
+}
+[data-stage="4"] .progress .passed b {
+  color: #162844;
+}
+[data-stage="4"] .progress li.passed:before,
+[data-stage="4"] .progress li[aria-current]:before {
+  background: #83d4ad;
+}
+@media (max-width: 1100px) {
+  [data-stage] {
+    --stepSize: clamp(34px, 4.7vh, 42px);
+  }
+  .progress {
+    font-size: clamp(12px, calc(1.85vh * var(--size)), 14px);
+  }
+  .progress li:not(:first-child):before {
+    width: 1.15vw;
+  }
+  [data-stage] nav {
+    gap: 6px;
+    right: 2vw;
+  }
+  [data-stage] nav .round {
+    font-size: 18px;
+  }
+  [data-stage="4"] .mixPick {
+    font-size: clamp(12px, calc(1.55vw * var(--size)), 16px);
+    padding-inline: 0.8em;
+  }
+}
+@media (max-width: 885px) {
+  .progress li:not([aria-current]) strong {
+    display: none;
+  }
+  .progress li:not([aria-current]) span {
+    padding: 0 0.26em;
+  }
+  .progress li b {
+    width: 1.77em;
+  }
+  .progress li:not(:first-child):before {
+    width: clamp(8px, 2vw, 18px);
+  }
+  [data-stage] nav .round {
+    width: 34px;
+    font-size: 15px;
+  }
+  [data-stage] header h1 {
+    font-size: calc(clamp(24px, 4.25vh, 36px) * var(--size));
+  }
+  [data-stage] header {
+    font-size: calc(15px * var(--size));
+  }
+}
+@media (max-width: 630px) {
+  [data-stage] {
+    --topSpace: clamp(8px, 1.4vh, 16px);
+    --stepSize: 36px;
+    --stepTop: calc(var(--topSpace) + 46px);
+  }
+  [data-stage] nav {
+    gap: 6px;
+    right: 3.6vw;
+  }
+  .progress {
+    font-size: clamp(11px, calc(3.45vw * var(--size)), 14px);
+  }
+  .progress li:not(:first-child):before {
+    width: 1.9vw;
+    margin: 0 0.19em;
+  }
+  [data-stage] header {
+    top: calc(var(--stepTop) + var(--stepSize) + 8px);
+    font-size: calc(14px * var(--size));
+    line-height: 1.25;
+  }
+  [data-stage] header h1 {
+    font-size: calc(clamp(23px, 3.4vh, 30px) * var(--size));
+  }
+  [data-stage="1"] section {
+    top: max(27%, 187px);
+  }
+  [data-stage="2"] section {
+    top: max(22%, 174px);
+  }
+  [data-stage="3"] section {
+    top: max(25%, 181px);
+  }
+  [data-stage="4"] .mixPick {
+    left: 3.5vw;
+  }
+}
+@media (max-width: 630px), (min-width: 760px) and (max-width: 885px) {
+  .progress li:not([aria-current]) strong {
+    display: block;
+  }
+  .progress li span,
+  .progress li:not([aria-current]) span {
+    gap: 0.3em;
+    padding: 0 0.47em 0 0.34em;
+  }
+  .progress li b {
+    width: 1.5em;
+  }
+  .progress li:not(:first-child):before {
+    margin: 0 0.1em;
+    width: 1.4vw;
+  }
+  .progress {
+    font-size: clamp(11px, calc(3.17vw * var(--size)), 14px);
+  }
+}
+@media (min-width: 760px) and (max-width: 885px) {
+  .progress {
+    font-size: clamp(12px, calc(1.65vw * var(--size)), 13.2px);
+  }
+  .progress li:not(:first-child):before {
+    width: 1vw;
+  }
+}
+@media (max-height: 665px) {
+  [data-stage] {
+    --topSpace: 8px;
+    --stepSize: 32px;
+  }
+  [data-stage] header {
+    top: calc(var(--stepTop) + var(--stepSize) + 5px);
+    font-size: calc(13px * var(--size));
+  }
+  [data-stage] header h1 {
+    font-size: calc(24px * var(--size));
+  }
+  .progress {
+    font-size: min(3.45vw, 12px);
+  }
+  [data-stage] nav .round {
+    width: 32px;
+    font-size: 15px;
+  }
+}
+@media (max-height: 500px) and (min-width: 540px) {
+  [data-stage] {
+    --stepTop: 6px;
+    --topSpace: 6px;
+    --stepSize: 29px;
+  }
+  [data-stage] header h1 {
+    font-size: calc(22px * var(--size));
+  }
+  [data-stage] header {
+    font-size: calc(12px * var(--size));
+  }
+  [data-stage="1"] section {
+    top: max(28%, 95px);
+  }
+  [data-stage="2"] section {
+    top: max(23%, 90px);
+  }
+  [data-stage="3"] section {
+    top: max(22%, 90px);
+  }
+  [data-stage] nav {
+    gap: 4px;
+  }
+  [data-stage] nav .round {
+    width: 28px;
+    font-size: 13px;
+  }
+  .progress {
+    font-size: 11.5px;
+  }
+}
+@media (max-height: 500px) and (min-width: 540px) and (max-width: 630px) {
+  .progress li:not([aria-current]) strong {
+    display: none;
+  }
+  .progress li:not([aria-current]) span {
+    padding: 0 0.18em;
+  }
+}
+@media (max-width: 760px), (max-height: 665px) {
+  [data-stage="2"]:has(.editor) {
+    --stepTop: var(--topSpace);
+  }
+  [data-stage="2"] section:has(.editor) {
+    top: calc(var(--stepTop) + var(--stepSize) + 6px);
+    padding-top: 1.3em;
+  }
+  [data-stage="2"] .editor {
+    min-height: calc(92dvh - var(--stepSize) - var(--topSpace) - 6px);
+  }
+}

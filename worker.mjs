@@ -1,0 +1,455 @@
+import assets from "embedded:assets";
+import qr from "embedded:qr";
+import { fresh, change, cheerTypes } from "./shared/game.cjs";
+import { liveInput } from "./shared/live.mjs";
+import { snapshot } from "./shared/snapshot.mjs";
+import ideas from "./shared/ideas.json";
+
+const day = 86400000;
+const text = (value, len) =>
+  typeof value === "string" ? value.trim().slice(0, len) : "";
+const randomID = () =>
+  btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(18))))
+    .replaceAll("+", "-")
+    .replaceAll("/", "_");
+const unique = (v) => typeof v === "string" && /^[A-Za-z0-9_-]{24}$/.test(v);
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const json = (data, status = 200) =>
+  Response.json(data, {
+    status,
+    headers: {
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+const bad = (error, status = 400) => json({ error }, status);
+const rates = new Map();
+function limit(key, max, ms = 60000) {
+  const now = Date.now();
+  if (rates.size > 3000)
+    for (const [k, item] of rates) if (item.until < now) rates.delete(k);
+  const record = rates.get(key);
+  if (!record || record.until < now) {
+    rates.set(key, { until: now + ms, n: 1 });
+    return true;
+  }
+  return ++record.n <= max;
+}
+function storage(db) {
+  const statement = (sql, ...args) =>
+    args.length ? db.prepare(sql).bind(...args) : db.prepare(sql);
+  const first = (...params) => statement(...params).first();
+  const all = async (...params) => (await statement(...params).all()).results;
+  const run = (...params) => statement(...params).run();
+  const count = (key) =>
+    statement(
+      "INSERT INTO counters(type,n) VALUES(?,1) ON CONFLICT(type) DO UPDATE SET n=n+1",
+      key,
+    );
+  const progress = (id, mode, stage) =>
+    statement(
+      "INSERT INTO sessions(id,mode,stage) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET stage=max(stage,excluded.stage)",
+      id,
+      mode,
+      stage,
+    );
+  return {
+    statement,
+    first,
+    all,
+    run,
+    count,
+    progress,
+    batch: (stmts) => db.batch(stmts),
+  };
+}
+async function dashboard(store) {
+  const { all, first } = store;
+  const reached = { Solo: [0, 0, 0, 0, 0], Duo: [0, 0, 0, 0, 0] },
+    byStage = [0, 0, 0, 0, 0],
+    reactions = Object.fromEntries(cheerTypes.map((k) => [k, 0]));
+  const [games, rooms, stats, songs, listeners] = await Promise.all([
+    all("SELECT mode,stage,count(*) n FROM sessions GROUP BY mode,stage"),
+    all(
+      "SELECT stage,count(*) n FROM rooms WHERE seen>? GROUP BY stage",
+      Date.now() - day,
+    ),
+    all("SELECT * FROM counters"),
+    first("SELECT count(*) total,coalesce(sum(plays),0) plays FROM songs"),
+    first("SELECT count(*) n FROM listeners WHERE seen>?", Date.now() - 18000),
+  ]);
+  for (const g of games)
+    for (let i = 0; i <= g.stage; i++) reached[g.mode][i] += g.n;
+  for (const g of rooms) byStage[g.stage] = g.n;
+  for (const row of stats)
+    if (cheerTypes.includes(row.type)) reactions[row.type] = row.n;
+  return json({ songs, listeners: listeners.n, reactions, reached, byStage });
+}
+async function postSong(store, data) {
+  const song = snapshot(data);
+  if (!song) return bad("Invalid song");
+  const payload = JSON.stringify(song);
+  const source = btoa(
+    String.fromCharCode(
+      ...new Uint8Array(
+        await crypto.subtle.digest(
+          "SHA-256",
+          new TextEncoder().encode(payload),
+        ),
+      ),
+    ),
+  );
+  await store.run(
+    "INSERT OR IGNORE INTO songs(id,source,payload) VALUES(?,?,?)",
+    randomID(),
+    source,
+    payload,
+  );
+  return json(await store.first("SELECT id FROM songs WHERE source=?", source));
+}
+async function songRequest(store, id, action, request, body, ip) {
+  const { first, statement, run, count, batch } = store;
+  const post = request.method === "POST";
+  const song = await first("SELECT * FROM songs WHERE id=?", id);
+  if (!song) return bad("Missing song", 404);
+  const counts = JSON.parse(song.counts);
+  if (!action && !post)
+    return json({ ...JSON.parse(song.payload), counts, plays: song.plays });
+  if (action === "listen" && post) {
+    if (limit("listen" + ip + id, 20))
+      await run("UPDATE songs SET plays=plays+1 WHERE id=?", id);
+    return json({ ok: true });
+  }
+  if (action === "reactions" && post) {
+    if (!cheerTypes.includes(body.type) || !unique(body.from))
+      return bad("Invalid reaction");
+    if (!limit("react" + ip + id, 24, 1000)) return bad("Slow down", 429);
+    const path = "$." + body.type;
+    const [result] = await batch([
+      statement(
+        "UPDATE songs SET counts=json_set(counts,?,coalesce(json_extract(counts,?),0)+1),serial=serial+1,last=?,updated=? WHERE id=? RETURNING counts",
+        path,
+        path,
+        JSON.stringify({ type: body.type, from: body.from }),
+        Date.now(),
+        id,
+      ),
+      count(body.type),
+    ]);
+    return json({ counts: JSON.parse(result.results[0].counts) });
+  }
+  if (action === "events" && !post) {
+    // EventSource reconnects after each short stream. The cursor avoids replaying old cheers.
+    const listener = new URL(request.url).searchParams.get("listener");
+    if (unique(listener) && limit("heartbeat" + listener, 1, 9000))
+      await run(
+        "INSERT OR REPLACE INTO listeners(id,seen) VALUES(?,?)",
+        listener,
+        Date.now(),
+      );
+    const cursor = request.headers.get("Last-Event-ID");
+    const reaction =
+      cursor !== null &&
+      song.serial > Number(cursor) &&
+      Date.now() - song.updated < 2800
+        ? JSON.parse(song.last || "{}")
+        : {};
+    return new Response(
+      "retry: 1000\nid: " +
+        song.serial +
+        "\ndata: " +
+        JSON.stringify({ counts, ...reaction }) +
+        "\n\n",
+      {
+        headers: {
+          "Content-Type": "text/event-stream;charset=utf-8",
+          "Cache-Control": "no-store",
+        },
+      },
+    );
+  }
+  return bad("Not found", 404);
+}
+const missing = () => bad("Không tìm thấy phòng", 404);
+const closed = () => bad("Phòng đã đủ người", 409);
+const response = (id, token, p, s) => json({ id, token, p, s });
+async function createRoom(store, name, title) {
+  const { statement, run, batch, progress } = store;
+  const now = Date.now(),
+    ref = randomID(),
+    token = randomID();
+  const game = {
+    ...fresh(),
+    invite: ref,
+    title: text(title, 64),
+    names: [text(name, 18) || "DOOME"],
+    v: 1,
+  };
+  await batch([
+    statement("DELETE FROM rooms WHERE seen<?", now - day),
+    statement("DELETE FROM gestures WHERE at<?", now - 5000),
+    statement("DELETE FROM listeners WHERE seen<?", now - 30000),
+  ]);
+  for (let n = 0; n < 18; n++) {
+    const r = crypto.getRandomValues(new Uint32Array(2));
+    const id =
+      String.fromCharCode(65 + (r[0] % 26)) + "-" + (100 + (r[1] % 900));
+    const created = await run(
+      "INSERT OR IGNORE INTO rooms(code,ref,host,game,stage,version,seen) VALUES(?,?,?,?,0,1,?)",
+      id,
+      ref,
+      token,
+      JSON.stringify(game),
+      now,
+    );
+    if (created.meta.changes) {
+      await progress(ref, "Duo", 0).run();
+      return response(id, token, 0, game);
+    }
+  }
+  return bad("Full", 503);
+}
+async function frame(store, room, p, data, ip) {
+  const { a, x } = data,
+    stage = room.stage,
+    now = Date.now();
+  const concert = a === "cheer" || a === "cheers";
+  if (concert ? stage !== 4 : !stage || stage > 3 || stage !== x?.stage)
+    return json({ ended: true });
+  const { all, statement, run, batch, count } = store;
+  if (a === "perform" || a === "cheer") {
+    let items;
+    if (concert) {
+      const type = typeof x === "string" ? x : x?.type;
+      if (!cheerTypes.includes(type)) return bad("Unknown emote");
+      if (!limit("cheer" + ip + room.ref, 24, 1000))
+        return bad("Slow down", 429);
+      items = [unique(x?.share) ? { type, share: x.share } : type];
+    } else {
+      if (!Array.isArray(x?.items) || !x.items.length || x.items.length > 24)
+        return bad("Invalid gesture");
+      if (!limit("play" + room.ref + p, 50, 1000)) return bad("Slow down", 429);
+      items = x.items.map((v) => liveInput(v, stage));
+    }
+    const stmts = [
+      statement(
+        "INSERT INTO gestures(room,player,at,data) VALUES(?,?,?,?)",
+        room.ref,
+        p,
+        now,
+        JSON.stringify({ stage, items }),
+      ),
+    ];
+    if (concert && !items[0].share) stmts.push(count(items[0]));
+    if (Math.random() < 0.08)
+      stmts.push(statement("DELETE FROM gestures WHERE at<?", now - 5000));
+    if (stmts.length === 1) await stmts[0].run();
+    else await batch(stmts);
+    return json({ ok: true });
+  }
+  const after = Number.isSafeInteger(x?.after) ? x.after : null;
+  let rows = [];
+  for (let n = 0; n < (concert || after === null ? 1 : 10); n++) {
+    if (n) await wait(n < 4 ? 100 : 175);
+    rows = await all(
+      "SELECT n,data FROM gestures WHERE room=? AND player=? AND n>? AND at>? ORDER BY n DESC LIMIT 32",
+      room.ref,
+      1 - p,
+      after ?? 0,
+      Date.now() - 2350,
+    );
+    if (rows.length) break;
+  }
+  const latest = rows[0]?.n ?? after ?? 0;
+  const events = rows
+    .reverse()
+    .map((r) => JSON.parse(r.data))
+    .filter((m) => m.stage === stage);
+  const items = (
+    after === null && !concert
+      ? events.slice(-1).map((e) => e.items.at(-1))
+      : events.flatMap((e) => e.items)
+  ).slice(-40);
+  return json({ after: latest, items });
+}
+async function gameAPI(store, body, ip) {
+  const { a, id, token, name, x } = body;
+  if (a === "song" || a === "hint") return json(null);
+  if (a === "create") {
+    if (!limit("create" + ip, 24)) return bad("Slow down", 429);
+    return createRoom(store, name, x?.title);
+  }
+  if (typeof id !== "string" || !/^[A-Z]-[0-9]{3}$/.test(id)) return missing();
+  if (a === "join" && !limit("join" + ip, 40)) return bad("Slow down", 429);
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const r = await store.first(
+      "SELECT * FROM rooms WHERE code=? AND seen>?",
+      id,
+      Date.now() - day,
+    );
+    if (!r) return missing();
+    if (a === "join") {
+      if (x?.invite && x.invite !== r.ref) return missing();
+      const retry = unique(x?.ticket) ? x.ticket : null;
+      if (r.guest)
+        return retry === r.guest
+          ? response(id, r.guest, 1, JSON.parse(r.game))
+          : closed();
+      const guest = retry || randomID();
+      if (guest === r.host) return closed();
+      const game = JSON.parse(r.game);
+      game.names.push(text(name, 18) || "DOOME");
+      game.v++;
+      const joined = await store.run(
+        "UPDATE rooms SET guest=?,game=?,version=?,seen=? WHERE ref=? AND guest IS NULL AND version=?",
+        guest,
+        JSON.stringify(game),
+        game.v,
+        Date.now(),
+        r.ref,
+        r.version,
+      );
+      if (joined.meta.changes) return response(id, guest, 1, game);
+      continue;
+    }
+    const p =
+      token && token === r.host ? 0 : token && token === r.guest ? 1 : -1;
+    if (p < 0) return bad("Phiên đã hết hạn", 403);
+    if (["watch", "perform", "cheer", "cheers"].includes(a))
+      return frame(store, r, p, body, ip);
+    const game = JSON.parse(r.game);
+    if (a === "poll") {
+      if (Date.now() - r.seen > 60000)
+        await store.batch([
+          store.statement(
+            "UPDATE rooms SET seen=? WHERE ref=?",
+            Date.now(),
+            r.ref,
+          ),
+          store.statement("DELETE FROM gestures WHERE at<?", Date.now() - 5000),
+        ]);
+      return response(id, token, p, game);
+    }
+    // Apply a player action against the latest revision so simultaneous picks never overwrite each other.
+    change(game, p, a, x);
+    if (game.v === r.version) return response(id, token, p, game);
+    const updated = await store.run(
+      "UPDATE rooms SET game=?,stage=?,version=?,seen=? WHERE ref=? AND version=?",
+      JSON.stringify(game),
+      game.stage,
+      game.v,
+      Date.now(),
+      r.ref,
+      r.version,
+    );
+    if (!updated.meta.changes) continue;
+    if (game.stage !== r.stage) {
+      await store.batch([
+        store.progress(r.ref, "Duo", game.stage),
+        store.statement("DELETE FROM gestures WHERE room=?", r.ref),
+      ]);
+    }
+    return response(id, token, p, game);
+  }
+  return bad("Retry", 409);
+}
+
+async function server(request, env) {
+  const url = new URL(request.url),
+    path = url.pathname;
+  if (path === "/qr") {
+    const u = url.searchParams.get("u");
+    if (!u || u.length > 500) return bad("No URL");
+    return new Response(qr(u), {
+      headers: {
+        "Content-Type": "image/svg+xml",
+        "Cache-Control": "private, no-store",
+        "Content-Security-Policy": "default-src 'none'",
+      },
+    });
+  }
+  if (!path.startsWith("/api")) {
+    const file = assets[path === "/" ? "/index.html" : path];
+    if (!file || !Array.isArray(file))
+      return new Response("Not found", { status: 404 });
+    const [mime, data, binary] = file;
+    const bytes = binary
+      ? Uint8Array.from(atob(data), (v) => v.charCodeAt(0))
+      : data;
+    return new Response(request.method === "HEAD" ? null : bytes, {
+      headers: {
+        "Content-Type": mime,
+        "Referrer-Policy": "no-referrer",
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": binary ? "public, max-age=86400" : "no-cache",
+      },
+    });
+  }
+  const store = storage(env.DB);
+  const post = request.method === "POST",
+    ip = request.headers.get("cf-connecting-ip") || "default";
+  let body = {};
+  if (post) {
+    if (
+      request.headers.get("sec-fetch-site") === "cross-site" ||
+      !request.headers.get("content-type")?.startsWith("application/json")
+    )
+      return bad("Request format", 403);
+    const max = path === "/api/songs" ? 85000 : 18000;
+    if (+request.headers.get("content-length") > max) return bad("Limit", 413);
+    const raw = await request.text();
+    if (raw.length > max) return bad("Limit", 413);
+    body = JSON.parse(raw);
+    if (!body || typeof body !== "object" || Array.isArray(body))
+      return bad("Expected object");
+  }
+  if (path === "/api" && post) return gameAPI(store, body, ip);
+  if (path === "/api/health")
+    return json({
+      ok: true,
+      service: "DOOME",
+      database: !!(await store
+        .first("SELECT 1 FROM rooms LIMIT 1")
+        .then(() => true)),
+    });
+  if (path === "/api/dashboard" && !post) return dashboard(store);
+  if (path === "/api/ideas")
+    return json(ideas[url.searchParams.get("lang") === "vi" ? "vi" : "en"]);
+  if (path === "/api/session" && post) {
+    if (
+      !unique(body.session) ||
+      !Number.isInteger(body.stage) ||
+      body.stage < 1 ||
+      body.stage > 4
+    )
+      return bad("Session");
+    if (!limit("solo" + ip, 60)) return bad("Slow down", 429);
+    await store.progress("s" + body.session, "Solo", body.stage).run();
+    return json({ ok: true });
+  }
+  if (path === "/api/songs" && post) {
+    if (!limit("song" + ip, 20)) return bad("Slow down", 429);
+    return postSong(store, body);
+  }
+  const song = path.match(
+    /^\/api\/songs\/([\w-]{24})(?:\/(events|listen|reactions))?$/,
+  );
+  if (song) return songRequest(store, song[1], song[2], request, body, ip);
+  return bad("Missing", 404);
+}
+export default {
+  async fetch(request, env) {
+    try {
+      return await server(request, env);
+    } catch (err) {
+      if (err instanceof SyntaxError) return bad("Invalid request");
+      console.error(
+        "DOOME",
+        new URL(request.url).pathname.split("/").slice(0, 3).join("/"),
+        err.name,
+        err.message?.slice(0, 160),
+      );
+      return bad("Unavailable", 503);
+    }
+  },
+};

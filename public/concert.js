@@ -198,7 +198,7 @@ function concertArt(width, height, cast, headroom) {
       ) +
       star(-148, 0, 1.63, gold) +
       star(148, 0, 1.63, gold) +
-      `<g transform="translate(-115 21) scale(.071)" role="img" aria-label="DOOME"><title>DOOME</title><path d="${doomeCaps}" fill="${milk}" stroke="#a33360" stroke-width="82" stroke-linejoin="round" paint-order="stroke"/></g>`,
+      `<text class="marqueeName" text-anchor="middle" x="0" y="21" font-size="74" fill="${milk}" stroke="#a33360" stroke-width="5" stroke-linejoin="round" paint-order="stroke">DOOME</text>`,
   );
   const base =
     path(

@@ -763,8 +763,8 @@ dialog:has(.invite) h2 {
   padding: 0.74em;
   gap: 1.12em;
   border-radius: 1.3em;
-  background: #d9f2f7;
-  border: 2px dashed #6d9bb3;
+  background: #fff;
+  border: 1px solid #f6dfe3;
 }
 .invite .zoomCode,
 .zoomCode:enabled:hover {
@@ -773,7 +773,9 @@ dialog:has(.invite) h2 {
   cursor: zoom-in;
   background: white;
   border-radius: 1.1em;
-  box-shadow: 0 4px 0 #799ab650;
+  box-shadow:
+    0 0 0 2px #f3d6da,
+    0 3px 8px #20304812;
   overflow: hidden;
   scale: 1;
 }
@@ -796,8 +798,14 @@ dialog:has(.invite) h2 {
 }
 .pairInfo .btn {
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.06em;
-  background: var(--cream);
+  letter-spacing: 0.07em;
+  color: #c93554;
+  background: #fff8f5;
+  box-shadow: none;
+  border: 2px dashed #ee8795;
+}
+.pairInfo .btn:enabled:hover {
+  background: #feeaf0;
 }
 .duoMember {
   display: flex;
@@ -862,6 +870,7 @@ dialog.scanMode .invite {
 }
 dialog.scanMode .zoomCode {
   width: 100%;
+  box-shadow: none;
   cursor: zoom-out;
 }
 dialog.scanMode .close {

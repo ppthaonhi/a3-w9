@@ -227,19 +227,6 @@ aside {
   translate: -50%;
   white-space: nowrap;
   font-size: min(19vh, 16vw);
-  filter: drop-shadow(0 0.035em #53889e) drop-shadow(0 0.02em #202e42);
-}
-.logo .wordmark {
-  display: block;
-  margin: 0;
-  line-height: 1.13;
-  font-size: min(16.5vh, 16.7vw);
-  font-weight: 900;
-  color: var(--coral);
-  paint-order: stroke fill;
-  -webkit-text-stroke: 0.087em var(--cream);
-  letter-spacing: 0.003em;
-  overflow: visible;
 }
 .logo svg {
   position: absolute;
@@ -978,9 +965,6 @@ div.disc + h2 {
   }
   .menu {
     gap: 7px;
-  }
-  .logo .wordmark {
-    font-size: min(16.5vh, 16.7vw);
   }
 }
 .pen {

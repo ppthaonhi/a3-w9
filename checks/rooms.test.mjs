@@ -22,26 +22,44 @@ const api = async (a, room, x) => {
   const res = await fetchSite("/api", { a, ...room, x });
   return res.json();
 };
-test("Duo and album QR codes share a multicolour pattern and three distinct finder colours", async () => {
+test("Room and album codes use distinct square tiles, coral eyes and the sheep", async () => {
   const ref = "0123456789ABCDEFGHIJKLMN";
   for (const query of ["room=Q-950&invite=", "listen="]) {
     const link = "https://example.com/?" + query + ref;
     const drawing = await (
       await fetchSite("/qr?u=" + encodeURIComponent(link))
     ).text();
-    const pattern = drawing.match(
-      /<g clip-path="url\(#modules\)">([\s\S]*?)<\/g>/,
-    )?.[1];
-    assert.ok(pattern, "Colours must be clipped to the data cells");
-    const inks = [...pattern.matchAll(/<path fill="(#[a-f\d]{6})"/gi)].map(
-      (m) => m[1],
+    const cells = drawing.match(
+      /<rect x="\d+" y="\d+" width="\.90" height="\.90"/g,
     );
-    assert.equal(new Set(inks).size, 3);
-    const eyes = [
-      ...drawing.matchAll(/fill="(#[a-f\d]{6})"><rect width="7"/gi),
-    ].map((m) => m[1]);
-    assert.deepEqual(eyes, inks);
+    assert.ok(cells?.length > 100, "QR data must render as separate tiles");
+    assert.equal((drawing.match(/width="7" height="7"/g) || []).length, 3);
+    assert.equal(
+      (drawing.match(/width="3" height="3"[^>]+fill="#d94b64"/g) || []).length,
+      3,
+    );
+    assert.match(drawing, /fill="#ed697d"/);
   }
+});
+test("DOOME uses a real capital title face on the lobby, rail and concert sign", async () => {
+  const font = await fetchSite("/funky-crack-title.woff2");
+  assert.equal(font.headers.get("content-type"), "font/woff2");
+  assert.equal(
+    new TextDecoder().decode((await font.arrayBuffer()).slice(0, 4)),
+    "wOF2",
+  );
+  const layout = await (await fetchSite("/layout.css")).text();
+  assert.match(
+    layout,
+    /font-family: "Funky Crack";\s+src: url\("funky-crack-title\.woff2"\)/,
+  );
+  const art = await (await fetchSite("/art.js")).text();
+  assert.match(art, /class="wordmark">DOOME<\/h1>/);
+  assert.match(art, /class="stageBrand">DOOME<\/div>/);
+  assert.match(
+    await (await fetchSite("/concert.js")).text(),
+    /<text class="marqueeName"[^>]*>DOOME<\/text>/,
+  );
 });
 test("QR codes and invitations point to the same room, no anonymous read access", async () => {
   const host = await api("create", { name: "Mai" }, { title: "Cánh Đồng" });

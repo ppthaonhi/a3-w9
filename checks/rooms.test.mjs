@@ -32,12 +32,14 @@ test("Room and album codes use distinct square tiles, coral eyes and the sheep",
     ).text();
     // A 33 x 33 matrix plus a four-module quiet zone on all four sides.
     assert.match(drawing, /viewBox="0 0 41 41"/);
-    const cells = drawing.match(
-      /<rect x="\d+" y="\d+" width="\.\d+" height="\.\d+"/g,
+    const cells = Array.from(
+      drawing.matchAll(/<rect x="\d+" y="\d+" width="(\.\d+)" height="\1"/g),
+      ([, size]) => Number(size),
     );
+    assert.ok(cells.length < 550, "Compact matrix");
     assert.ok(
-      cells?.length > 100 && cells.length < 550,
-      "Compact, separate data tiles",
+      cells.filter((size) => size >= 0.72 && size <= 0.8).length > 350,
+      "Data tiles leave at least a fifth of each cell as a white gap",
     );
     assert.equal((drawing.match(/width="7" height="7"/g) || []).length, 3);
     assert.equal(

@@ -8,14 +8,15 @@ module.exports = function roomQR(link) {
   const n = modules.size,
     side = n + 8,
     mid = n / 2;
-  const ink = "#25344b",
+  const ink = "#142338",
     coral = "#d94b64";
   const finder = (x, y) => `<g transform="translate(${x} ${y})">
     <rect width="7" height="7" rx=".47"/>
     <rect x="1" y="1" width="5" height="5" rx=".12" fill="white"/>
     <rect x="2" y="2" width="3" height="3" rx=".14" fill="${coral}"/>
   </g>`;
-  let tiles = "";
+  let tiles = "",
+    guides = "";
   for (let y = 0; y < n; y++) {
     for (let x = 0; x < n; x++) {
       if (
@@ -24,14 +25,20 @@ module.exports = function roomQR(link) {
         (x >= n - 7 && y < 7)
       )
         continue;
-      tiles += `<rect x="${x}" y="${y}" width=".935" height=".935" rx=".21"/>`;
+      // Keep the timing and alignment patterns denser than the data.
+      if (modules.isReserved(y, x)) {
+        guides += `<rect x="${x}" y="${y}" width=".92" height=".92" rx=".16"/>`;
+        continue;
+      }
+      tiles += `<rect x="${x}" y="${y}" width=".76" height=".76" rx=".11"/>`;
     }
   }
   const mark = Math.min(12, n * 0.23);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${side} ${side}" width="410" height="410">
  <rect width="100%" height="100%" fill="white"/>
  <g transform="translate(4 4)" fill="${ink}">
- <g transform="translate(.0325 .0325)">${tiles}</g>
+ <g transform="translate(.04 .04)">${guides}</g>
+ <g transform="translate(.12 .12)">${tiles}</g>
  ${finder(0, 0)}${finder(n - 7, 0)}${finder(0, n - 7)}
  <g transform="translate(${mid} ${mid}) scale(${mark / 100})">
  <circle r="53" fill="white"/><circle r="46" fill="#f8f4b6"/>

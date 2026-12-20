@@ -117,7 +117,7 @@ dialog:has(.album) .close {
   padding-inline: 0.55em;
 }
 .album .roomQR {
-  flex: 0 0 min(27%, 132px);
+  flex: 0 0 min(39%, 164px);
 }
 .album .listenLink input {
   font-size: 0.84em;

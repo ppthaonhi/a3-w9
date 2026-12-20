@@ -52,6 +52,38 @@ const farmQRLink = (() => {
       ? "/?room=" + m[1] + "-" + m[2] + "&invite=" + ref
       : "/?listen=" + ref;
   }
-  return { short, expand };
+  // Both players can reconstruct the same 13 × 13 artwork, even after
+  // reconnecting. A replacement room can reuse a code but gets a new invite.
+  function previewCells(room, invite) {
+    let seed = 2166136261;
+    for (const ch of `${room}:${invite || ""}`)
+      seed = Math.imul(seed ^ ch.charCodeAt(0), 16777619);
+    const random = () =>
+      (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+
+    // Distribute the tiles around the sheep. Neighbours can meet diagonally
+    // but never share a side, so each square remains distinct.
+    const tiles = [];
+    const free = ([x, y]) =>
+      tiles.every(([a, b]) => Math.abs(x - a) + Math.abs(y - b) > 1);
+    function scatter(left, top, width, height, count) {
+      let choices = [];
+      for (let y = top; y < top + height; y++)
+        for (let x = left; x < left + width; x++) choices.push([x, y]);
+      for (let i = 0; i < count; i++) {
+        choices = choices.filter(free);
+        if (!choices.length) break;
+        tiles.push(choices[Math.floor(random() * choices.length)]);
+      }
+    }
+    scatter(4, 0, 5, 4, 5);
+    scatter(0, 4, 4, 5, 5);
+    scatter(9, 9, 4, 4, 4);
+    scatter(9, 4, 4, 5, 4);
+    scatter(4, 9, 5, 4, 5);
+    return tiles;
+  }
+
+  return { short, expand, previewCells };
 })();
 if (typeof module !== "undefined") module.exports = farmQRLink;

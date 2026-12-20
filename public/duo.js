@@ -229,7 +229,7 @@ async function room(a, options = null) {
   }
 }
 // Artwork for the lobby button. The scannable QR keeps its standard finders.
-function inviteArtwork() {
+function inviteArtwork(room, invite) {
   const corner = (x, y) =>
     group(
       x,
@@ -239,29 +239,9 @@ function inviteArtwork() {
        <rect x=".55" y=".55" width="1.9" height="1.9" rx=".09" fill="white"/>
        <rect x="1" y="1" width="1" height="1" rx=".06" fill="${red}"/>`,
     );
-  // Each row lists occupied columns on the 13 × 13 grid. The centre
-  // stays open for the sheep, and blank rows separate the clusters.
-  const rows = [
-    [4, 7],
-    [5, 8],
-    [],
-    [4, 7],
-    [],
-    [2, 11],
-    [1, 10],
-    [],
-    [2, 5, 8, 11],
-    [4, 7, 10],
-    [],
-    [5, 8, 11],
-    [4, 7, 10],
-  ];
-  const tiles = rows
-    .flatMap((columns, y) =>
-      columns.map(
-        (x) => `<rect x="${x}" y="${y}" width="1" height="1" rx=".23"/>`,
-      ),
-    )
+  const tiles = farmQRLink
+    .previewCells(room, invite)
+    .map(([x, y]) => `<rect x="${x}" y="${y}" width="1" height="1" rx=".23"/>`)
     .join("");
   return svg(
     13,
@@ -282,7 +262,7 @@ function sharedRoomLink() {
   const zoom = document.createElement("button");
   zoom.type = "button";
   zoom.className = "zoomCode";
-  zoom.innerHTML = inviteArtwork();
+  zoom.innerHTML = inviteArtwork(id, s.invite);
   const caption = document.createElement("span");
   caption.className = "qrCaption";
   tile.replaceWith(zoom);

@@ -22,6 +22,37 @@ const api = async (a, room, x) => {
   const res = await fetchSite("/api", { a, ...room, x });
   return res.json();
 };
+test("Duo invitation artwork changes between rooms and stays put on reconnect", () => {
+  const ref = "0123456789ABCDEFGHIJKLMN";
+  // Compare displayed positions independently of SVG painting order.
+  const pattern = (code, invite) =>
+    qrLink
+      .previewCells(code, invite)
+      .map(([x, y]) => y * 13 + x)
+      .sort((a, b) => a - b);
+  const first = pattern("A-123", ref);
+  assert.deepEqual(pattern("A-123", ref), first);
+  assert.notDeepEqual(pattern("A-123", ref.toLowerCase()), first);
+  assert.notDeepEqual(pattern("A-124", ref), first);
+  const layouts = new Set();
+  for (let i = 100; i < 200; i++) {
+    const code = "D-" + i;
+    const points = qrLink.previewCells(code, ref);
+    assert.equal(points.length, 23);
+    for (const [j, [x, y]] of points.entries()) {
+      assert(x >= 0 && x < 13 && y >= 0 && y < 13);
+      assert(
+        !((x < 4 || x > 8) && y < 4) && !(x < 4 && y > 8),
+        "clear corners",
+      );
+      assert(Math.max(Math.abs(x - 6), Math.abs(y - 6)) >= 3, "clear centre");
+      for (const [u, v] of points.slice(0, j))
+        assert(Math.abs(x - u) + Math.abs(y - v) > 1, "no shared edges");
+    }
+    layouts.add(pattern(code, ref).join(","));
+  }
+  assert.equal(layouts.size, 100);
+});
 test("Room and album codes use distinct square tiles, coral eyes and the sheep", async () => {
   const ref = "0123456789ABCDEFGHIJKLMN";
   for (const query of ["room=Q-950&invite=", "listen="]) {

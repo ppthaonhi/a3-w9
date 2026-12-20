@@ -102,6 +102,7 @@ test("Deep link parser tolerates lowercase and pasted URLs", async () => {
   const code = await (await fetchSite("/duo.js")).text();
   const parse = new Function("location", code + ";return parseInvite")({
     origin: "https://example.com",
+    hostname:"example.com",
   });
   assert.equal(parse("c-123").code, "C-123");
   assert.equal(
@@ -111,3 +112,16 @@ test("Deep link parser tolerates lowercase and pasted URLs", async () => {
   assert.equal(parse("https://example.com/"), null);
   assert.equal(parse("https://example.com/?room=E-183&invite=typo"), null);
 });
+test("Hosting handoff keeps just the suggested names, never a private room token",async()=>{
+ const code=await(await fetchSite("/duo.js")).text();
+ let target;
+ const location={hostname:"test.preview.chatgpt.site",assign:v=>target=new URL(v)};
+ const fromPreview=new Function("location","s","nameLocal","lang",code+";return startDuo");
+ fromPreview(location,{title:"Gió & Mây",token:"private"},"Nắng","vi")();
+ assert.equal(target.hostname,"doome-music-farm.ampleopossum1.chatgpt.site");
+ assert.equal(target.search,"");
+ assert(!target.href.includes("private"));
+ const options=new URLSearchParams(target.hash.split("?")[1]);
+ assert.equal(options.get("title"),"Gió & Mây");
+ assert.equal(options.get("name"),"Nắng");
+})

@@ -58,7 +58,7 @@ function installFence(box) {
           rep(ny - 1, (j) => post(0, 9 + ((H - 17) * (j + 1)) / ny)),
       ),
     );
-    const grass = rep(Math.ceil((W * H) / 2180), (i) => {
+    const grass = rep(Math.ceil((W * H) / 4100), (i) => {
       let x = 18 + ((i * 307.7 + i * i * 18.7) % (W - 36)),
         y = 16 + ((i * 211.39 + i * i * 8.6) % (H - 35));
       return group(
@@ -209,7 +209,7 @@ function bassStage() {
       rep(
         4,
         (i) =>
-          `<button type="button" data-string="${i}" aria-label="Bass ${"EADG"[i]}">${bassSheep(i)}<span class="stringLabel"><b>${"EADG"[i]}</b></span></button>`,
+          `<button type="button" draggable="false" data-string="${i}" aria-label="Bass ${"EADG"[i]}">${bassSheep(i)}<span class="stringLabel"><b>${"EADG"[i]}</b></span></button>`,
       ) +
       '</div><div class="studio"><div class="tape"></div><div class="studioTools"></div></div>';
     document
@@ -272,7 +272,7 @@ function pinnedNote(t, i) {
     ? `onpointerdown="moveItem(event,'.bin',(hit,m)=>{if(hit)removeSheet(${t.id});else if(!m)writeNote(${t.id});render()})"`
     : "";
   const label = esc((s.names[t.p] || nameLocal) + " · " + t.text.slice(0, 70));
-  return `<button class="paper${mine ? "" : " readOnly"}" data-paper="${t.id}" aria-label="${label}" style="--paper:${paperColors[t.color || 0]};rotate:${[-2, 2, -1, 3][i % 4]}deg" ${move} onclick="${mine ? "if(!event.detail)" : ""}writeNote(${t.id})"><small>${String(i + 1).padStart(2, "0")}</small><span>${esc(t.text)}</span>${signedBy(t.p)}</button>`;
+  return `<button class="paper${mine ? "" : " readOnly"}" data-paper="${t.id}" aria-label="${label}" style="--paper:${paperColors[t.color || 0]};rotate:${[-0.75, 0.6, -0.4, 0.7][i % 4]}deg" ${move} onclick="${mine ? "if(!event.detail)" : ""}writeNote(${t.id})"><small>${String(i + 1).padStart(2, "0")}</small><span>${esc(t.text)}</span>${signedBy(t.p)}</button>`;
 }
 function wall() {
   if (editing) return;
@@ -317,6 +317,12 @@ function wall() {
       ),
   );
   const rows = s.notes.length;
+  $(".stageHint").textContent = rows
+    ? headings().tips[2]
+    : tr(
+        "Take a sheet and pin your first verse to the wall.",
+        "Lấy giấy, viết lời rồi dán lên tường.",
+      );
   const board = rows
     ? s.notes.map(pinnedNote).join("")
     : `<button class="firstPage" onclick="writeNote()"><i></i>${notebookDrawing()}<b>${tr("Start your first verse", "Viết đoạn đầu tiên")}</b><span>${icon("PencilLine")}${tr("Write a note", "Viết lời")}</span></button>`;

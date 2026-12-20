@@ -57,7 +57,7 @@
   flex: none;
 }
 
-/* The other player has a coral badge. The tags stay in colour over grey wool. */
+/* The other player has a coral badge. Keep the original fleece and accessory colours. */
 .partnerStatus {
   background: #ffc0c8;
   max-width: 21vw;
@@ -79,11 +79,10 @@
 .stalls .theirSheep svg,
 .otherGhost svg,
 .strings button.peerPlaying .bassSheep {
-  filter: grayscale(0.32) contrast(0.96) brightness(1.045)
-    drop-shadow(0 4px 2px #28506833) !important;
+  filter: drop-shadow(0 4px 2px #28506833) !important;
 }
 .stalls .theirSheep svg {
-  opacity: 0.96;
+  opacity: 1;
 }
 .otherGhost {
   transition:
@@ -169,7 +168,7 @@
   z-index: 2;
 }
 [data-stage="3"] .strings .peerPlaying b {
-  background: #d2d6df;
+  background: #ffb4c1;
   color: #152338;
   border-color: #263c59;
 }
@@ -421,7 +420,7 @@ dialog:has(.settingsGrid) > h2 {
 }
 
 .stalls .peerSample svg {
-  filter: grayscale(0.32) brightness(1.045) drop-shadow(0 0 4px #ff7b9d) !important;
+  filter: drop-shadow(0 0 4px #ff7b9d) !important;
 }
 .stalls .peerSample {
   outline: 2px solid #ff91a1;

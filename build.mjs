@@ -33,7 +33,7 @@ const options = {
 const qr = await build({
   ...options,
   stdin: {
-    contents: `import {create} from 'qrcode/lib/core/qrcode.js';import render from './shared/room-qr.cjs';export default t=>render(create(t,{errorCorrectionLevel:"H"}));`,
+    contents: `import {create} from 'qrcode/lib/core/qrcode.js';import render from './shared/room-qr.cjs';export default t=>render(create(t,{errorCorrectionLevel:"Q"}));`,
     resolveDir: process.cwd(),
   },
   write: false,

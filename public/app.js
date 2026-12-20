@@ -89,8 +89,8 @@ function help() {
   modal(
     tr("How to play", "Cách chơi"),
     tr(
-      "<p>Play solo or send a Duo room code to a friend.</p><p>Hold a sheep to hear its chord. Each accessory shape has a picking style. Tap a colour above the pen to highlight a chord family. Tap it again to see the whole flock. Choose 2–4 sheep, or 1–2 each in Duo. Drag into the right pen, then drag your sheep there to change the chord order. Tap to return one.</p><p>Pin your lyrics to the wall. Try the bass sheep freely. Tap Record to save your gestures. Make a record, then try different mixes at the concert. Tap a reaction to cheer on the sheep. Open the share icon to see the album and invite listeners.</p><p>Both players confirm before each stage. Your partner’s sheep fade slightly and show their name. Only the author can edit a signed verse.</p>",
-      "<p>Chơi Solo hoặc tạo phòng Duo rồi gửi mã cho bạn. Cả hai cần xác nhận để bắt đầu và qua từng chặng. Chỉ người ký tên trên giấy mới có thể sửa hoặc bỏ tờ giấy đó.</p><p>Giữ cừu để nghe hợp âm. Kiểu phụ kiện cho biết cách gảy. Chạm vào một màu phía trên chuồng để làm nổi bật nhóm hợp âm. Chạm lại để xem cả đàn. Kéo cừu sang chuồng phải. Chọn 2–4 con khi chơi Solo, mỗi người 1–2 con khi chơi Duo, rồi kéo các con trong chuồng phải để đổi thứ tự. Chạm để trả cừu về.</p><p>Lấy giấy, viết lời và dán lên tường. Thử bass thoải mái, bấm Thu bass để ghi các nốt tiếp theo. Tạo đĩa rồi thử các kiểu phối khác nhau tại buổi diễn. Chạm biểu tượng cảm xúc để cổ vũ. Mở nút chia sẻ để xem album và mời bạn nghe.</p><p>Trong Duo, cừu mà người kia đang chơi sẽ nhạt màu và hiện tên họ.</p>",
+      "<p>Play solo or send a Duo room code to a friend.</p><p>Hold a sheep to hear its chord. Each accessory shape has a picking style. Tap a colour above the pen to highlight a chord family. Tap it again to see the whole flock. Choose 2–4 sheep, or 1–2 each in Duo. Drag into the right pen, then drag your sheep there to change the chord order. Tap to return one.</p><p>Pin your lyrics to the wall. Try the bass sheep freely. Tap Record to save your gestures. Make a record, then try different mixes at the concert. Tap a reaction to cheer on the sheep. Open the share icon to see the album and invite listeners.</p><p>Both players confirm before each stage. A coral tag shows which sheep your partner is playing. Only the author can edit a signed verse.</p>",
+      "<p>Chơi Solo hoặc tạo phòng Duo rồi gửi mã cho bạn. Cả hai cần xác nhận để bắt đầu và qua từng chặng. Chỉ người ký tên trên giấy mới có thể sửa hoặc bỏ tờ giấy đó.</p><p>Giữ cừu để nghe hợp âm. Kiểu phụ kiện cho biết cách gảy. Chạm vào một màu phía trên chuồng để làm nổi bật nhóm hợp âm. Chạm lại để xem cả đàn. Kéo cừu sang chuồng phải. Chọn 2–4 con khi chơi Solo, mỗi người 1–2 con khi chơi Duo, rồi kéo các con trong chuồng phải để đổi thứ tự. Chạm để trả cừu về.</p><p>Lấy giấy, viết lời và dán lên tường. Thử bass thoải mái, bấm Thu bass để ghi các nốt tiếp theo. Tạo đĩa rồi thử các kiểu phối khác nhau tại buổi diễn. Chạm biểu tượng cảm xúc để cổ vũ. Mở nút chia sẻ để xem album và mời bạn nghe.</p><p>Trong Duo, thẻ tên màu hồng cho biết bạn chơi cùng đang cầm con nào.</p>",
     ),
   );
 }
@@ -390,23 +390,23 @@ function headings() {
     tips = [
       "",
       tr(
-        "Drag 2–4 sheep to the right. Drag again to reorder.",
-        "Kéo 2–4 cừu sang phải. Kéo lại để đổi thứ tự.",
+        "Hold to listen. Drag 2–4 sheep into the barn on the right.",
+        "Giữ để nghe. Kéo 2–4 cừu vào chuồng bên phải.",
       ),
       tr(
         "Tap a note to edit it or drag it to the bin",
         "Chạm vào giấy để sửa, kéo vào thùng để bỏ",
       ),
       tr(
-        "Hold and slide across sheep. Drag up or down to bend pitch. Tap Record to save.",
-        "Giữ và lướt qua cừu. Kéo lên xuống để đổi cao độ. Bấm Thu bass để ghi.",
+        "Slide across the sheep. Pull up for higher notes, down for lower ones.",
+        "Lướt qua đàn cừu. Kéo lên cho âm cao, kéo xuống cho âm trầm.",
       ),
       "",
     ];
   if (id)
     tips[1] = tr(
-      "Pick 1–2 sheep each. Drag to reorder.",
-      "Mỗi người chọn 1–2 cừu. Kéo để đổi thứ tự.",
+      "Hold to listen. Each player drags 1–2 sheep into the barn.",
+      "Giữ để nghe. Mỗi người kéo 1–2 cừu vào chuồng bên phải.",
     );
   if (id)
     tips[2] = tr(
@@ -458,7 +458,7 @@ function render() {
     trackStage();
     document.body.dataset.stage = screen;
     controls();
-    main.innerHTML = `${screen === 2 ? insideBarn() : screen === 3 ? bassMeadow() : ""}${stageProgress(screen)}<header><h1>${titles[screen]}</h1><div>${tips[screen]}</div></header><section></section><footer></footer>`;
+    main.innerHTML = `${screen === 2 ? insideBarn() : screen === 3 ? bassMeadow() : ""}${!id && screen < 4 ? wordmark(true) : ""}${stageProgress(screen)}<header><h1>${titles[screen]}</h1><div class="stageHint">${tips[screen]}</div></header><section></section><footer></footer>`;
     startTogether(screen);
     syncWire();
     if (screen === 4) return finalSong();
@@ -495,17 +495,35 @@ function render() {
           mine +
           "/2</span>"
         : "";
-    const actions = waiting
-      ? btn(tr("Waiting · Cancel", "Đang chờ · Huỷ"), "act('unready')", "Undo2")
-      : studioButtons() +
-        count +
-        '<button class="btn primary" ' +
-        (canAdvance(s) ? "" : "disabled") +
-        " onclick=\"act('next')\">" +
-        label +
-        (id ? " · " + s.ready.length + "/2" : "") +
-        icon("ArrowRight") +
-        "</button>";
+    const songName = esc(
+      s.title || tr("Untitled song", "Bài hát chưa đặt tên"),
+    );
+    const song =
+      screen !== 3
+        ? `<div class="songLabel" title="${songName}">${icon("Music2")}<strong>${songName}</strong></div>`
+        : "";
+    const verses =
+      screen === 2
+        ? `<span class="sheetTotal" aria-live="polite">${icon("PencilLine")}${tr("Verses", "Đoạn lời")} · ${s.notes.length}/12</span>`
+        : "";
+    const actions =
+      song +
+      verses +
+      (waiting
+        ? btn(
+            tr("Waiting · Cancel", "Đang chờ · Huỷ"),
+            "act('unready')",
+            "Undo2",
+          )
+        : studioButtons() +
+          count +
+          '<button class="btn primary" ' +
+          (canAdvance(s) ? "" : "disabled") +
+          " onclick=\"act('next')\">" +
+          label +
+          (id ? " · " + s.ready.length + "/2" : "") +
+          icon("ArrowRight") +
+          "</button>");
     if (screen === 3) paintBassPanel($("footer"), actions);
     else $("footer").innerHTML = actions;
   }
@@ -557,11 +575,17 @@ function pen() {
       '<div class="pasture"><div class="pen"></div></div><div class="target"></div>';
     chordKey();
     installFence($(".pasture"));
+    // Keep the same index for the network and the instrument. Visually,
+    // read left-to-right in the same order as the colour key.
+    const order = chordFamilies.flatMap((f) =>
+      chords.map((_, i) => i).filter((i) => chordFamily(i) === f),
+    );
     herd = Array.from({ length: 24 }, (_, i) => ({
       i,
+      cell: order.indexOf(i),
       delay: Math.random() * 1.4,
       angle: Math.random() * Math.PI * 2,
-      speed: 0.22 + Math.random() * 0.22,
+      speed: 0.19 + Math.random() * 0.14,
     }));
   }
   const area = $(".pen");
@@ -600,6 +624,12 @@ function pen() {
     requestAnimationFrame(wander);
   }
 }
+function penLayout(w, h) {
+  // Three loose rows on long phones, four on laptops and six on tall tablets.
+  const cols = w > h * 2.15 ? 8 : w > h ? 6 : 4;
+  const rows = 24 / cols;
+  return { cols, rows, size: Math.min(w / cols, (h / rows) * 1.1) * 0.96 };
+}
 function wander(now) {
   if (screen !== 1) {
     walking = false;
@@ -612,17 +642,17 @@ function wander(now) {
   const area = $(".pen"),
     w = area.clientWidth,
     h = area.clientHeight;
-  const cols = w > h ? 6 : 4,
-    rows = 24 / cols;
-  const size = Math.min(w / cols, (h / rows) * 1.1) * 0.94;
+  if (!h || !w) return;
+  const { cols, rows, size } = penLayout(w, h);
   const active = herd.filter((t) => t.el);
   const freeze = prefs.still || dialog.open;
   for (const t of active) {
     if (t.w !== w || t.h !== h) {
       t.w = w;
       t.h = h;
-      t.x = (((t.i % cols) + 0.5) * w) / cols;
-      t.y = ((Math.floor(t.i / cols) + 0.5) * h) / rows;
+      t.x = t.homeX = (t.placed?.x ?? ((t.cell % cols) + 0.5) / cols) * w;
+      t.y = t.homeY =
+        (t.placed?.y ?? (Math.floor(t.cell / cols) + 0.5) / rows) * h;
       t.el.style.width = size + "px";
       t.el.style.height = size * 0.9 + "px";
       t.el.style.left = t.x - size / 2 + "px";
@@ -645,6 +675,9 @@ function wander(now) {
     }
     let vx = t.rest ? 0 : Math.cos(t.angle) * t.speed,
       vy = t.rest ? 0 : Math.sin(t.angle) * t.speed;
+    // Grazing stays local, so a sheep remains easy to find after listening.
+    vx += ((t.homeX - t.x) * 1.3) / Math.max(size, w / cols);
+    vy += ((t.homeY - t.y) * 1.65) / Math.max(size, h / rows);
     for (const b of active) {
       if (t === b || b.el.matches(".carried,.peerHeld")) continue;
       const dx = (t.x - b.x) / size,
@@ -825,15 +858,16 @@ function beginBassGesture(e) {
   )
     return;
   e.preventDefault();
+  const selection = window.getSelection?.();
+  if (selection?.rangeCount && pad.contains(selection.anchorNode))
+    selection.removeAllRanges();
   const buttons = [...pad.querySelectorAll("button")];
   const regions = buttons.map((el) => {
-    const r = el.getBoundingClientRect(),
-      pic = el.querySelector("svg").getBoundingClientRect();
-    const margin = Math.max(0, (r.width - pic.height * 1.24) / 2 - 8);
+    const r = el.getBoundingClientRect();
     return {
       el,
-      left: r.left + margin,
-      right: r.right - margin,
+      left: r.left,
+      right: r.right,
       top: r.top,
       bottom: r.bottom,
     };
@@ -884,6 +918,29 @@ function beginBassGesture(e) {
   pad.setPointerCapture(pointer);
   if (direct) play(direct, y);
   else follow(x, y);
+}
+// iOS and Android may start text selection, drag previews or long-press
+// callouts independently of pointer capture. Leave forms and transport alone.
+function protectInstrument(e) {
+  if (screen !== 3 || !e.cancelable || dialog.open) return;
+  if (
+    e.target.closest?.(".strings") ||
+    (bassGestures.size &&
+      !e.target.closest?.("button,input,textarea,select,a,.studio,footer"))
+  )
+    e.preventDefault();
+}
+for (const type of [
+  "selectstart",
+  "dragstart",
+  "contextmenu",
+  "touchstart",
+  "touchmove",
+]) {
+  main.addEventListener(type, protectInstrument, {
+    passive: false,
+    capture: true,
+  });
 }
 main.addEventListener("pointerdown", beginBassGesture);
 main.addEventListener("pointermove", (e) => {

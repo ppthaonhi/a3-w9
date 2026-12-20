@@ -299,11 +299,11 @@ section:has(.wall.hasNotes:not([data-size="small"])) .circleTime {
 }
 @keyframes ponder {
   0%,
-  100$ {
+  100% {
     transform: rotate(-4deg);
   }
   45%,
-  70$ {
+  70% {
     transform: rotate(6deg) translateY(-3px);
   }
 }
@@ -316,14 +316,14 @@ section:has(.wall.hasNotes:not([data-size="small"])) .circleTime {
 }
 @keyframes turnIdea {
   0%,
-  41$ {
+  41% {
     opacity: 1;
   }
   49%,
-  94$ {
+  94% {
     opacity: 0;
   }
-  100$ {
+  100% {
     opacity: 1;
   }
 }

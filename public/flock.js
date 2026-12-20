@@ -136,8 +136,12 @@ function closestStall(x, y) {
 }
 function placeOnGrass(t, point) {
   const r = $(".pen").getBoundingClientRect();
-  const cols = r.width > r.height ? 6 : 4;
-  const size = Math.min(r.width / cols, (r.height / (24 / cols)) * 1.1) * 0.94;
+  const { size } = penLayout(r.width, r.height);
+  function settleHere(sheep) {
+    sheep.homeX = sheep.x;
+    sheep.homeY = sheep.y;
+    sheep.placed = { x: sheep.x / r.width, y: sheep.y / r.height };
+  }
   const old = { x: t.x, y: t.y };
   t.w = $(".pen").clientWidth;
   t.h = $(".pen").clientHeight;
@@ -155,9 +159,11 @@ function placeOnGrass(t, point) {
   if (neighbour && Number.isFinite(old.x)) {
     neighbour.x = limit(old.x, size * 0.5, t.w);
     neighbour.y = limit(old.y, size * 0.45, t.h);
+    settleHere(neighbour);
     neighbour.el.style.left = neighbour.x - size * 0.5 + "px";
     neighbour.el.style.top = neighbour.y - size * 0.45 + "px";
   }
+  settleHere(t);
   t.rest = false;
   t.delay = 1.2;
 }

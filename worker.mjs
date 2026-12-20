@@ -1,5 +1,6 @@
 import assets from "embedded:assets";
 import qr from "embedded:qr";
+import qrLink from "./shared/qr-link.cjs";
 import { fresh, change, cheerTypes } from "./shared/game.cjs";
 import { liveInput, cleanSignal } from "./shared/live.mjs";
 import { snapshot } from "./shared/snapshot.mjs";
@@ -403,10 +404,20 @@ async function gameAPI(store, body, ip) {
 async function server(request, env) {
   const url = new URL(request.url),
     path = url.pathname;
+  const expanded = qrLink.expand(path);
+  if (expanded)
+    return new Response(null, {
+      status: 302,
+      headers: {
+        Location: expanded,
+        "Cache-Control": "no-store",
+        "Referrer-Policy": "no-referrer",
+      },
+    });
   if (path === "/qr") {
     const u = url.searchParams.get("u");
     if (!u || u.length > 500) return bad("No URL");
-    return new Response(qr(u), {
+    return new Response(qr(qrLink.short(u)), {
       headers: {
         "Content-Type": "image/svg+xml",
         "Cache-Control": "private, no-store",

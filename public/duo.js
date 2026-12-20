@@ -48,7 +48,9 @@ function parseInvite(input) {
       raw.startsWith("?") ||
       raw.startsWith("/")
     ) {
-      const url = new URL(raw, location.origin);
+      let url = new URL(raw, location.origin);
+      const expanded = farmQRLink.expand(url.pathname);
+      if (expanded) url = new URL(expanded, location.origin);
       raw = url.searchParams.get("room") || "";
       ref = url.searchParams.get("invite") || "";
     }

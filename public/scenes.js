@@ -366,7 +366,7 @@ function bassMeadow() {
       ),
     ) +
     path("M0 235Q165 256 401 230T918 238T1440 235V266H0Z", "#99d591");
-  const grass = rep(143, (i) =>
+  const grass = rep(79, (i) =>
     group(
       7 + ((i * 349 + i * i * 13) % 1440),
       9 + ((i * 37 + i * i * 7) % 596),
@@ -377,7 +377,7 @@ function bassMeadow() {
       ),
     ),
   );
-  const flowers = rep(50, (i) =>
+  const flowers = rep(30, (i) =>
     group(
       i % 2 ? 65 + ((i * 53) % 610) : 805 + ((i * 67) % 611),
       370 + ((i * 53) % 230),

@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import qrLink from "../shared/qr-link.cjs";
 import assert from "node:assert/strict";
 import worker from "../dist/server/index.js";
 import { testDatabase } from "./database.mjs";
@@ -116,12 +117,18 @@ test("QR codes and invitations point to the same room, no anonymous read access"
   assert((await api("join", room, { ticket: player.token })).error);
 });
 test("Deep link parser tolerates lowercase and pasted URLs", async () => {
-  const code = await (await fetchSite("/duo.js")).text();
+  const code =
+    (await (await fetchSite("/qr-link.js")).text()) +
+    "\n" +
+    (await (await fetchSite("/duo.js")).text());
   const parse = new Function("location", code + ";return parseInvite")({
     origin: "https://example.com",
     hostname: "example.com",
   });
   assert.equal(parse("c-123").code, "C-123");
+  const ref = "1234567890AbCdEfGhIjKl_-";
+  const link = qrLink.short("https://example.com/?room=G-349&invite=" + ref);
+  assert.deepEqual(parse(link), { code: "G-349", ref });
   assert.equal(
     parse("https://example.com/?room=d081&via=social").code,
     "D-081",
@@ -155,4 +162,23 @@ test("Hosting handoff keeps just the suggested names, never a private room token
   const options = new URLSearchParams(target.hash.split("?")[1]);
   assert.equal(options.get("title"), "Gió & Mây");
   assert.equal(options.get("name"), "Nắng");
+});
+
+test("Compact QR opens exactly the original Duo or album address", async () => {
+  for (const ref of [
+    "A".repeat(24),
+    "_".repeat(24),
+    "1234567890AbCdEfGhIjKl_-",
+  ]) {
+    for (const key of ["room=K-005&invite=", "listen="]) {
+      const path = "/?" + key + ref;
+      const compact = qrLink.short("https://example.com" + path);
+      assert.match(compact, /^HTTPS:\/\/EXAMPLE.COM\/[A-Z0-9]+$/);
+      const response = await fetchSite(new URL(compact).pathname);
+      assert.equal(response.status, 302);
+      assert.equal(response.headers.get("Location"), path);
+    }
+  }
+  assert.equal(qrLink.expand("/DC873" + "Z".repeat(28)), null);
+  assert.equal(qrLink.expand("/D"), null);
 });

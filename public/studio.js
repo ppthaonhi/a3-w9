@@ -80,7 +80,7 @@ function updatePartner() {
     : screen === 1
       ? n + "/2"
       : screen === 2
-        ? (n || 0) + " " + tr("verses", "đoạn")
+        ? (n || 0) + " " + tr(n === 1 ? "verse" : "verses", "đoạn")
         : tr("Bass", "Bass");
   const el = $(".partnerStatus");
   if (!el) return;

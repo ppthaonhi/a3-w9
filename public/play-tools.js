@@ -287,6 +287,15 @@ function musicRows() {
       ],
     ],
     [
+      "direct",
+      tr("Duo connection", "Kết nối Duo"),
+      true,
+      [
+        [true, tr("Auto", "Tự động")],
+        [false, tr("Server only", "Qua máy chủ")],
+      ],
+    ],
+    [
       "duoSound",
       tr("Duo partner", "Âm của bạn chơi"),
       true,
@@ -306,6 +315,7 @@ function musicRows() {
 function updateMusicOptions() {
   const flow = $("#flow");
   if (!flow) return;
+  if ($(".networkHint")) $(".networkHint").hidden = prefs.direct === false;
   flow.disabled = prefs.trails === false || !!prefs.still;
   $("#trails").disabled = !!prefs.still;
   if (flow.disabled)
@@ -322,43 +332,115 @@ function setMusicOption(key, value) {
           : value;
   if (key === "octave" || key === "notation") stopPreview();
   if (key === "duoSound" || key === "octave") refreshPartnerSound();
+  if (key === "direct") {
+    syncWire();
+    if (sessionLive) {
+      resumeWatch(sessionLive);
+      queueLive();
+    }
+    nudgePoll();
+  }
   applyPrefs();
   updateMusicOptions();
+  if (key === "octave" && $(".neck")) drawNeck($(".neck").dataset.instrument);
+  if (key === "notation" && $(".neck")) drawKeyLabels();
   if (screen === 3 && key === "notation") bassStage();
   showNoteNames();
 }
-const blackKeys = { 1: 1, 3: 2, 6: 4, 8: 5, 10: 6 };
+// Guitar and bass practice fretboards. Low strings run along the bottom as in TAB.
 function noteEditor() {
-  return `<h3>${tr("Custom note names", "Tự đặt tên nốt")}</h3>
- <p>${tr("Tap a key to hear it, then change its name or leave it blank.", "Bấm phím để nghe thử, sau đó đổi tên nốt hoặc để trống.")}</p>
- <div class="miniKeys" role="group" aria-label="${tr("One octave", "Một quãng tám")}">${standardNotes
-   .map(
-     (letter, k) =>
-       `<button type="button" class="${blackKeys[k] ? "accidental" : ""}" style="--key:${blackKeys[k] || 0}" data-pitch="${k}" aria-label="${letter}" onclick="displayKey(${k},true)"><span></span></button>`,
-   )
-   .join("")}</div>
- <div class="keyRename">
-   <label for="pitchName"></label>
-   <input type="text" id="pitchName" maxlength="4" autocomplete="off" oninput="renameKey(this.value)" placeholder="${tr("Blank", "Trống")}"/>
-   <button type="button" class="resetKeys" onclick="resetKeys()">${tr("Reset all", "Đặt lại")}</button>
- </div>
- <div class="quickNames" role="group" aria-label="${tr("Name suggestions", "Gợi ý tên nốt")}"></div>
- <p class="listenHint">${tr("Octave and labels apply to live play. Your record keeps its original tuning.", "Quãng tám và tên nốt dùng khi chơi thử. Đĩa nhạc giữ cao độ gốc.")}</p>`;
+  return `<div class="neckTabs" role="group" aria-label="${tr("Instrument", "Nhạc cụ")}">
+    <button type="button" data-neck="nylon" onclick="drawNeck('nylon')">Guitar · 6</button>
+    <button type="button" data-neck="bass" onclick="drawNeck('bass')">Bass · 4</button>
+  </div>
+  <label class="tuning">${tr("Practice tuning", "Lên dây nghe thử")}<select id="tuning" onchange="retune(this.value)">
+    <option value="standard">${tr("Standard", "Chuẩn")}</option>
+    <option value="drop">Drop D</option>
+    <option value="down">D standard</option>
+  </select></label>
+  <div class="neck" role="group"></div>
+  <p class="fretHint">${tr("Tap a string or fret to hear it and rename the note.", "Chạm vào dây hoặc ngăn đàn để nghe và đổi tên nốt.")}</p>
+  <div class="keyRename">
+    <label for="pitchName"></label>
+    <input type="text" id="pitchName" maxlength="4" autocomplete="off" oninput="renameKey(this.value)" placeholder="${tr("Blank", "Trống")}"/>
+    <button type="button" class="resetKeys" onclick="resetKeys()">${tr("Reset names", "Đặt lại tên")}</button>
+  </div>
+  <div class="quickNames" role="group" aria-label="${tr("Name suggestions", "Gợi ý tên nốt")}"></div>
+  <p class="listenHint">${tr("Practice tuning affects this fretboard only. Octave and note names also apply during play.", "Lên dây thử chỉ áp dụng ở đây. Quãng tám và tên nốt cũng áp dụng khi chơi.")}</p>`;
+}
+function retune(value) {
+  const instrument = $(".neck").dataset.instrument;
+  prefs["practice" + instrument] = value;
+  drawNeck(instrument);
+}
+function drawNeck(instrument) {
+  stopPreview();
+  const bass = instrument === "bass",
+    board = $(".neck");
+  prefs.instrument = board.dataset.instrument = bass ? "bass" : "nylon";
+  applyPrefs();
+  dialog
+    .querySelectorAll("[data-neck]")
+    .forEach((b) =>
+      b.setAttribute("aria-pressed", String(b.dataset.neck === instrument)),
+    );
+  const tuning = ($("#tuning").value =
+    prefs["practice" + instrument] || "standard");
+  const notes = (bass ? bassNotes : openStrings).map(
+    (n, i) => n - (tuning === "down" || (tuning === "drop" && i === 0) ? 2 : 0),
+  );
+  const pitch = (n) => standardNotes[pc(n)] + (Math.floor(n / 12) - 1);
+  board.setAttribute(
+    "aria-label",
+    (bass ? "Bass" : "Guitar") + " · " + notes.map(pitch).join(" "),
+  );
+  board.innerHTML =
+    `<div class="fretNums"><b>${tr("Open", "Buông")}</b><b>1</b><b>2</b><b>3</b><b>4</b><b>5</b></div>` +
+    notes
+      .map(
+        (
+          n,
+          i,
+        ) => `<div class="neckRow" style="--gauge:${(bass ? 5 : 3.8) - i * (bass ? 0.93 : 0.5)}px">
+      ${Array.from({ length: 6 }, (_, f) => {
+        const midi = n + f;
+        const name =
+          pitch(midi + liveOctave()) +
+          " · " +
+          tr("String ", "Dây ") +
+          (notes.length - i) +
+          " · " +
+          tr("Fret ", "Ngăn ") +
+          f;
+        return `<button type="button" aria-label="${name}" title="${name}" data-pitch="${pc(midi)}" data-midi="${midi}" data-str="${i}" onclick="touchFret(this,true)"><span></span></button>`;
+      }).join("")}
+    </div>`,
+      )
+      .reverse()
+      .join("");
+  touchFret(board.querySelector('[data-str="0"]'));
 }
 function drawKeyLabels() {
-  for (const button of dialog.querySelectorAll("[data-pitch]")) {
-    const k = +button.dataset.pitch;
-    button.setAttribute(
-      "aria-pressed",
-      String(k === +$("#pitchName").dataset.key),
-    );
-    const label = prefs.customNotes?.[k] ?? standardNotes[k];
-    button.firstChild.textContent = label;
-    button.classList.toggle("wide", label.length > 2);
+  const input = $("#pitchName");
+  for (const b of dialog.querySelectorAll(".neck [data-pitch]")) {
+    const k = +b.dataset.pitch;
+    const label =
+      prefs.notation === "custom"
+        ? (prefs.customNotes?.[k] ?? standardNotes[k])
+        : noteName(k);
+    b.firstChild.textContent = label || "·";
+    b.classList.toggle("wide", label.length > 2);
+    b.classList.toggle("samePitch", k === +input.dataset.key);
   }
 }
-function displayKey(k, play = false) {
-  const input = $("#pitchName");
+function touchFret(button, play = false) {
+  const input = $("#pitchName"),
+    k = +button.dataset.pitch;
+  const board = $(".neck");
+  board
+    .querySelector('[aria-pressed="true"]')
+    ?.setAttribute("aria-pressed", "false");
+  button.setAttribute("aria-pressed", "true");
   input.dataset.key = k;
   input.value = prefs.customNotes?.[k] ?? standardNotes[k];
   $(".keyRename label").textContent = standardNotes[k];
@@ -376,23 +458,26 @@ function displayKey(k, play = false) {
         `<button type="button" onclick="renameKey('${v}')">${v || tr("Blank", "Để trống")}</button>`,
     )
     .join("");
-  if (play) {
-    stopPreview();
-    audio.resume();
-    whenReady("nylon", () => {
-      if (dialog.open && $("#pitchName") && +$("#pitchName").dataset.key === k)
-        pluckGuitar(
-          audio,
-          live.guitar,
-          60 + k + liveOctave(),
-          3,
-          audio.currentTime,
-          0.65,
-          0.95,
-        );
-    });
-  }
+  if (!play) return;
+  stopPreview();
+  audio.resume();
+  const name = board.dataset.instrument;
+  whenReady(name, () => {
+    if (
+      !dialog.open ||
+      !button.isConnected ||
+      button.getAttribute("aria-pressed") !== "true"
+    )
+      return;
+    const t = audio.currentTime,
+      midi = +button.dataset.midi + liveOctave();
+    if (name === "bass")
+      bassVoice(audio, live.bass, midi, t, "normal", 0.68).release(t + 1.15);
+    else
+      pluckGuitar(audio, live.guitar, midi, +button.dataset.str, t, 0.72, 1.38);
+  });
 }
+
 function renameKey(text) {
   const input = $("#pitchName");
   input.value = text;
@@ -408,7 +493,7 @@ function resetKeys() {
   delete prefs.customNotes;
   $("#notation").value = "letters";
   setMusicOption("notation", "letters");
-  displayKey(+$("#pitchName").dataset.key);
+  touchFret($('.neck [aria-pressed="true"]'));
 }
 
 // Listen only to the input explicitly selected in this tab.

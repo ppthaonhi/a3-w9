@@ -100,6 +100,7 @@ function settings() {
    <div class="options preferences">
    <h3>${tr("Play settings", "Cách chơi")}</h3>
    ${musicRows()}
+   <small class="networkHint">${tr("Auto can connect you directly. Your partner may see your IP address.", "Kết nối tự động có thể cho bạn cùng chơi thấy địa chỉ IP của bạn.")}</small>
    <div class="midiField"></div>
    <h3>${tr("General", "Cài đặt chung")}</h3>
  <label>${tr("Language", "Ngôn ngữ")}<select onchange="switchLanguage(this.value)"><option value="en">English</option><option value="vi" ${lang === "vi" ? "selected" : ""}>Tiếng Việt</option></select></label>
@@ -107,7 +108,7 @@ function settings() {
  <label>${tr("Volume", "Âm lượng")}<input type="range" min="0" max="1" step=".01" value="${muted ? 0 : vol}" oninput="vol=+this.value;muted=!vol;volume();controls()" onchange="if(!document.querySelector('.audition [aria-pressed=true]'))chord(0)"></label>
  <label>${tr("Reduce motion", "Giảm chuyển động")}<input type="checkbox" id="still" ${prefs.still ? "checked" : ""} onchange="setMusicOption('still',this.checked)"></label>
  </div>
- <div class="keyboardColumn">
+ <div class="stringsColumn">
     ${noteEditor()}
     <h3>${tr("Try the instruments", "Nghe thử nhạc cụ")}</h3>
  <div class="audition" role="group" aria-label="${tr("Try the instruments", "Nghe thử nhạc cụ")}">
@@ -117,7 +118,11 @@ function settings() {
  </div>
  </div><div class="sourceLinks"><a href="/credits.txt" target="_blank">${tr("Credits", "Nguồn tài nguyên")}</a></div>`,
   );
-  displayKey(0);
+  drawNeck(
+    prefs.instrument === "bass" || (!prefs.instrument && screen === 3)
+      ? "bass"
+      : "nylon",
+  );
   renderMidi();
   updateMusicOptions();
   dialog.scrollTop = 0;
@@ -128,7 +133,7 @@ function switchLanguage(v) {
   if (!localStorage.nameLocal) nameLocal = freshSuggestion("name");
   if (screen) {
     saveProgress();
-    location.reload();
+    farmWindow().location.reload();
     return;
   }
   const code = $(".join input")?.value;
@@ -282,7 +287,7 @@ function leave() {
   saveProgress();
   if (!guestId && !demoConcert) sessionStorage.removeItem("activeSong");
   slot = null;
-  location.href = location.pathname;
+  farmWindow().location.href = location.pathname;
 }
 addEventListener("pagehide", saveProgress);
 document.addEventListener("visibilitychange", () => {

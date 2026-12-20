@@ -2,14 +2,27 @@
 // game. LAN copies stay on their own server. Never carry saves or player tokens.
 const publicFarmOrigin = "https://doome-music-farm.ampleopossum1.chatgpt.site";
 const isOwnerPreview = location.hostname.endsWith(".preview.chatgpt.site");
+function farmWindow() {
+  if (
+    typeof window !== "undefined" &&
+    window.frameElement?.id === "farmLandscape"
+  )
+    return window.parent;
+  return { location };
+}
+function resetGameURL() {
+  history.replaceState(null, "", location.pathname);
+  if (window.frameElement?.id === "farmLandscape")
+    window.parent.history.replaceState(null, "", location.pathname);
+}
 function startDuo() {
   if (!isOwnerPreview) return room("create", { title: s.title });
   const hash = new URLSearchParams({ name: nameLocal, title: s.title, lang });
-  location.assign(publicFarmOrigin + "/#new-duo?" + hash);
+  farmWindow().location.assign(publicFarmOrigin + "/#new-duo?" + hash);
 }
 function openDuoHandoff() {
   const options = new URLSearchParams(location.hash.split("?")[1]);
-  history.replaceState(null, "", location.pathname);
+  resetGameURL();
   nameLocal = options.get("name")?.trim().slice(0, 18) || nameLocal;
   s.title = options.get("title")?.trim().slice(0, 64) || "";
   if (!prefs.lang && options.get("lang") === "vi") {
@@ -71,7 +84,7 @@ function inviteError(error) {
   );
 }
 function clearInvite() {
-  history.replaceState(null, "", location.pathname);
+  resetGameURL();
   const field = $(".join input");
   if (field) field.value = "";
 }
@@ -147,7 +160,7 @@ function joinFromLobby() {
       ),
     );
   if (isOwnerPreview && !input.value.includes(location.hostname)) {
-    location.assign(
+    farmWindow().location.assign(
       duoAddress(info.code, info.ref).replace(
         location.origin,
         publicFarmOrigin,
@@ -215,7 +228,25 @@ async function room(a, options = null) {
 }
 function sharedRoomLink() {
   const link = duoAddress(id, s.invite);
-  withQR($(".roomQR"), link);
+  const tile = $(".roomQR");
+  withQR(tile, link);
+  const zoom = document.createElement("button");
+  zoom.type = "button";
+  zoom.className = "zoomCode";
+  zoom.setAttribute("aria-label", tr("Enlarge QR code", "Phóng to mã QR"));
+  zoom.setAttribute("aria-expanded", "false");
+  tile.replaceWith(zoom);
+  zoom.append(tile);
+  zoom.onclick = () => {
+    const large = dialog.classList.toggle("scanMode");
+    zoom.setAttribute("aria-expanded", String(large));
+    zoom.setAttribute(
+      "aria-label",
+      large
+        ? tr("Back to room", "Về phòng")
+        : tr("Enlarge QR code", "Phóng to mã QR"),
+    );
+  };
   const extra = document.createElement("div");
   extra.className = "roomExtra";
   extra.innerHTML = `<p>${icon("Music2")} ${esc(s.title || "Duo")}</p><button class="btn copyRoom">${icon("Link")}${tr("Copy invite link", "Chép liên kết mời")}</button>

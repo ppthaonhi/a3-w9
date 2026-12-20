@@ -17,7 +17,7 @@ const allowedActions = new Set([
   "cancel",
   "return",
 ]);
-export function liveInput(v, stage) {
+function liveInput(v, stage) {
   const index = (n, max) => Number.isInteger(n) && n >= 0 && n < max;
   const amount = (n, lo, hi) =>
     Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : 0;
@@ -46,3 +46,20 @@ export function liveInput(v, stage) {
     item.paper = v.paper;
   return item;
 }
+
+// SDP is only used to negotiate a browser data channel. No audio/video
+// tracks, saved lyrics, player tokens or room state are exchanged here.
+function cleanSignal(x) {
+  if (typeof x?.key !== "string" || !/^[0-9a-f]{24}$/.test(x.key)) return null;
+  const sdp = x.sdp;
+  if (
+    typeof sdp !== "string" ||
+    sdp.length > 12000 ||
+    !sdp.startsWith("v=0") ||
+    !/^m=application \d+ (?:UDP\/)?DTLS\/SCTP /m.test(sdp) ||
+    (sdp.match(/^m=/gm) || []).length !== 1
+  )
+    return null;
+  return { key: x.key, sdp };
+}
+export { liveInput, cleanSignal };

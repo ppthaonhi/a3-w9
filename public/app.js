@@ -39,6 +39,7 @@ function toast(t) {
   timer = setTimeout(() => ($("output").textContent = ""), 2400);
 }
 function modal(t, b) {
+  dialog.classList.remove("scanMode");
   releaseMidiNotes();
   dialog.innerHTML =
     btn("", "dialog.close()", "X", "close") + "<h2>" + t + "</h2>" + b;
@@ -88,8 +89,8 @@ function help() {
   modal(
     tr("How to play", "Cách chơi"),
     tr(
-      "<p>Play solo or send a Duo room code to a friend.</p><p>Hold a sheep to hear its chord. Each accessory shape has a picking style. Tap a colour above the pen to highlight a chord family. Tap it again to see the whole flock. Choose 2–4 sheep, or 1–2 each in Duo. Drag into the right pen, then drag your sheep there to change the chord order. Tap to return one.</p><p>Pin your lyrics to the wall. Try the bass sheep freely. Tap Record to save your gestures. Make a record, then try different mixes at the concert. Tap a reaction to cheer on the sheep. Open the share icon to see the album and invite listeners.</p><p>In Duo, the sheep your partner is playing turn grey and show their name.</p>",
-      "<p>Chơi Solo hoặc tạo phòng Duo rồi gửi mã cho bạn.</p><p>Giữ cừu để nghe hợp âm. Kiểu phụ kiện cho biết cách gảy. Chạm vào một màu phía trên chuồng để làm nổi bật nhóm hợp âm. Chạm lại để xem cả đàn. Kéo cừu sang chuồng phải. Chọn 2–4 con khi chơi Solo, mỗi người 1–2 con khi chơi Duo, rồi kéo các con trong chuồng phải để đổi thứ tự. Chạm để trả cừu về.</p><p>Lấy giấy, viết lời và dán lên tường. Thử bass thoải mái, bấm Thu bass để ghi các nốt tiếp theo. Tạo đĩa rồi thử các kiểu phối khác nhau tại buổi diễn. Chạm biểu tượng cảm xúc để cổ vũ. Mở nút chia sẻ để xem album và mời bạn nghe.</p><p>Trong Duo, cừu mà người kia đang chơi sẽ chuyển xám và hiện tên họ.</p>",
+      "<p>Play solo or send a Duo room code to a friend.</p><p>Hold a sheep to hear its chord. Each accessory shape has a picking style. Tap a colour above the pen to highlight a chord family. Tap it again to see the whole flock. Choose 2–4 sheep, or 1–2 each in Duo. Drag into the right pen, then drag your sheep there to change the chord order. Tap to return one.</p><p>Pin your lyrics to the wall. Try the bass sheep freely. Tap Record to save your gestures. Make a record, then try different mixes at the concert. Tap a reaction to cheer on the sheep. Open the share icon to see the album and invite listeners.</p><p>Both players confirm before each stage. Your partner’s sheep fade slightly and show their name. Only the author can edit a signed verse.</p>",
+      "<p>Chơi Solo hoặc tạo phòng Duo rồi gửi mã cho bạn. Cả hai cần xác nhận để bắt đầu và qua từng chặng. Chỉ người ký tên trên giấy mới có thể sửa hoặc bỏ tờ giấy đó.</p><p>Giữ cừu để nghe hợp âm. Kiểu phụ kiện cho biết cách gảy. Chạm vào một màu phía trên chuồng để làm nổi bật nhóm hợp âm. Chạm lại để xem cả đàn. Kéo cừu sang chuồng phải. Chọn 2–4 con khi chơi Solo, mỗi người 1–2 con khi chơi Duo, rồi kéo các con trong chuồng phải để đổi thứ tự. Chạm để trả cừu về.</p><p>Lấy giấy, viết lời và dán lên tường. Thử bass thoải mái, bấm Thu bass để ghi các nốt tiếp theo. Tạo đĩa rồi thử các kiểu phối khác nhau tại buổi diễn. Chạm biểu tượng cảm xúc để cổ vũ. Mở nút chia sẻ để xem album và mời bạn nghe.</p><p>Trong Duo, cừu mà người kia đang chơi sẽ nhạt màu và hiện tên họ.</p>",
     ),
   );
 }
@@ -149,14 +150,34 @@ async function api(a, x, code = id) {
   return r.json();
 }
 function invite() {
+  syncWire();
+  const waiting = s.ready.includes(me);
+  const names = s.names
+    .map(
+      (name, i) =>
+        `<div class="duoMember" data-ready="${s.ready.includes(i)}">${icon(s.ready.includes(i) ? "Check" : "UserRound")}<span>${esc(name)}</span>${me === i ? `<small>${tr("You", "Bạn")}</small>` : ""}</div>`,
+    )
+    .join("");
   modal(
     tr("Duo invite code", "Mã mời Duo"),
-    `<div class="invite"><div class="roomQR"></div><div>${s.names.map(esc).join("<br>")}<p>${btn(id, "copyCode(this)", "Copy")}</p></div></div>` +
+    `<div class="invite"><div class="roomQR"></div><div class="pairInfo">${names}<p>${btn(id, "copyCode(this)", "Copy")}</p></div></div>` +
+      '<div class="readyGroup" aria-live="polite">' +
       (s.names.length < 2
         ? loadingInline(tr("Waiting for a friend…", "Đang chờ bạn vào phòng…"))
-        : me
-          ? loadingInline(tr("Waiting for the host…", "Đang chờ chủ phòng…"))
-          : btn(tr("Play", "Chơi"), "act('start')", "Play", "btn primary")),
+        : (waiting
+            ? btn(
+                tr("Waiting · Cancel", "Đang chờ · Huỷ"),
+                "act('unready')",
+                "Undo2",
+              )
+            : btn(
+                tr("Ready", "Sẵn sàng"),
+                "act('start')",
+                "Play",
+                "btn primary",
+              )) +
+          `<small>${tr("Both players must be ready", "Cả hai cùng bấm sẵn sàng")} · ${s.ready.length}/2</small>`) +
+      "</div>",
   );
   sharedRoomLink();
   dialog.querySelector(".close").onclick = () => leave();
@@ -176,10 +197,41 @@ async function copyCode(el) {
     getSelection().addRange(rg);
   }
 }
-async function poll() {
-  await act("poll");
-  if (screen !== 4 && !roomGone) setTimeout(poll, 500);
+let pollTimer,
+  polling = false,
+  urgentPoll = false,
+  pollAt = 0;
+function nudgePoll() {
+  if (!id || roomGone || s.stage === 4) return;
+  if (polling) {
+    urgentPoll = true;
+    return;
+  }
+  clearTimeout(pollTimer);
+  pollTimer = setTimeout(poll, Math.max(0, pollAt + 85 - performance.now()));
 }
+async function poll() {
+  if (polling || !id || roomGone || s.stage === 4) return;
+  clearTimeout(pollTimer);
+  polling = true;
+  pollAt = performance.now();
+  try {
+    await act("poll");
+  } finally {
+    polling = false;
+    if (urgentPoll) {
+      urgentPoll = false;
+      nudgePoll();
+    } else if (s.stage !== 4 && !roomGone)
+      pollTimer = setTimeout(
+        poll,
+        wireUp() ? 3600 : document.hidden ? 1100 : 320,
+      );
+  }
+}
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) nudgePoll();
+});
 function solo() {
   if (busy) return;
   s.names = [nameLocal];
@@ -188,6 +240,8 @@ function solo() {
   start();
 }
 function start() {
+  dialog.classList.remove("scanMode");
+  dialog.oncancel = null;
   dialog.close();
   document.body.classList.add("go");
   chord(0);
@@ -197,63 +251,133 @@ function start() {
     render();
   }, 1450);
 }
-// Keep quick sweeps in order on slow Duo connections, including a final Next tap.
-let bassWrites = Promise.resolve();
-function act(a, x) {
-  if (id && screen === 3 && a !== "poll") {
-    bassWrites = bassWrites.then(() => sendAction(a, x));
-    return bassWrites;
+// Keep a confirmed game, and replay only this player's unsaved instrument
+// actions over it. Drawing and audio do not block on the server round trip.
+let confirmedRoom;
+const pendingWrites = [];
+const immediateActions = new Set([
+  "place",
+  "reorder",
+  "return",
+  "bass",
+  "undo",
+  "clearBass",
+]);
+function predictRoom() {
+  const local = JSON.parse(JSON.stringify(confirmedRoom));
+  for (const t of pendingWrites) {
+    if (t.stage === local.stage && immediateActions.has(t.a))
+      change(local, me, t.a, t.x);
   }
-  return sendAction(a, x);
+  local.v = confirmedRoom.v;
+  s = local;
 }
-async function sendAction(a, x) {
-  if (!id) {
-    if (a === "previous") {
-      stopConcert();
-      stopConcert = () => {};
-      songPlan = undefined;
-      playhead = 0;
-      mixChoice = undefined;
-      delete s.shared;
-      album = null;
-      heard = false;
-      reactionCounts = {};
-    }
-    change(s, 0, a, x);
-    saveProgress();
-    render();
-    return;
-  }
-  const done =
-    a === "poll"
-      ? () => {}
-      : busySheep(tr("Syncing Duo…", "Đang đồng bộ Duo…"), 300);
+function presentRoom(old) {
+  if (!s.stage) invite();
+  else if (!old.stage) start();
+  else if (screen) render();
+}
+async function readRoom() {
+  if (pendingWrites.length) return;
   try {
-    const r = await api(a, x);
+    const r = await api("poll");
     if (r.error) {
-      if (
-        a === "poll" &&
-        ["Không tìm thấy phòng", "Phiên đã hết hạn"].includes(r.error)
-      ) {
+      if (["Không tìm thấy phòng", "Phiên đã hết hạn"].includes(r.error)) {
         roomGone = true;
+        stopWire();
+        startTogether(4);
         showExpired();
-        return;
-      }
-      toast(roomError(r.error));
+      } else toast(roomError(r.error));
       return;
     }
-    if (r.s.v <= s.v) return;
-    let old = s;
+    if (pendingWrites.length || r.s.v <= s.v) return;
+    const old = s;
     s = r.s;
     saveProgress();
-    if (!s.stage) invite();
-    else if (!old.stage) start();
-    else if (screen) render();
+    presentRoom(old);
   } catch {
     toast(tr("Lost connection to the room", "Đang mất kết nối phòng"));
-  } finally {
-    done();
   }
+}
+async function writeRoom() {
+  while (pendingWrites.length) {
+    const first = pendingWrites[0],
+      old = confirmedRoom;
+    let n = 1;
+    if (first.a === "bass")
+      while (n < 16 && pendingWrites[n]?.a === "bass") n++;
+    const done = busySheep(
+      tr("Syncing Duo…", "Đang đồng bộ Duo…"),
+      immediateActions.has(first.a) ? 850 : 300,
+    );
+    try {
+      const response =
+        n === 1
+          ? await api(first.a, first.x)
+          : await api(
+              "bassRun",
+              pendingWrites.slice(0, n).map((t) => t.x),
+            );
+      if (response.error) toast(roomError(response.error));
+      else {
+        confirmedRoom = response.s;
+        sendWire({ v: confirmedRoom.v });
+        if (
+          first.a === "place" &&
+          confirmedRoom.picks.some((t) => t.x === first.x && t.p !== me)
+        )
+          toast(
+            tr(
+              "Your partner got this sheep first.",
+              "Bạn cùng chơi đã chọn cừu này trước.",
+            ),
+          );
+      }
+    } catch {
+      toast(tr("Lost connection to the room", "Đang mất kết nối phòng"));
+      nudgePoll();
+    } finally {
+      done();
+      const sent = pendingWrites.splice(0, n);
+      s = confirmedRoom;
+      saveProgress();
+      if (pendingWrites.length) predictRoom();
+      if (s.v !== old.v || immediateActions.has(first.a)) presentRoom(old);
+      for (const t of sent) t.resolve();
+    }
+  }
+}
+function act(a, x) {
+  if (!id) return soloAction(a, x);
+  if (a === "poll") return readRoom();
+  if (["start", "next", "unready"].includes(a)) x = { stage: screen };
+  return new Promise((resolve) => {
+    const begin = !pendingWrites.length;
+    if (begin) confirmedRoom = s;
+    pendingWrites.push({ a, x, stage: screen, resolve });
+    if (immediateActions.has(a)) {
+      predictRoom();
+      render();
+    }
+    if (begin) writeRoom();
+  });
+}
+
+async function soloAction(a, x) {
+  if (a === "previous") {
+    stopConcert();
+    stopConcert = () => {};
+    songPlan = undefined;
+    playhead = 0;
+    mixChoice = undefined;
+    delete s.shared;
+    album = null;
+    heard = false;
+    reactionCounts = {};
+  }
+  change(s, 0, a, x);
+  saveProgress();
+  render();
 }
 function headings() {
   const titles = [
@@ -283,6 +407,11 @@ function headings() {
     tips[1] = tr(
       "Pick 1–2 sheep each. Drag to reorder.",
       "Mỗi người chọn 1–2 cừu. Kéo để đổi thứ tự.",
+    );
+  if (id)
+    tips[2] = tr(
+      "Tap to read any note. You can edit or discard your own.",
+      "Chạm để đọc. Bạn chỉ có thể sửa hoặc bỏ giấy của mình.",
     );
   return { titles, tips };
 }
@@ -320,6 +449,7 @@ function render() {
     releaseMidiNotes();
     if (screen === 3) stopStudio();
     if (screen === 2) {
+      if (dialog.open && dialog.querySelector(".signedVerse")) dialog.close();
       editing = false;
       draft = null;
     }
@@ -330,6 +460,7 @@ function render() {
     controls();
     main.innerHTML = `${screen === 2 ? insideBarn() : screen === 3 ? bassMeadow() : ""}${stageProgress(screen)}<header><h1>${titles[screen]}</h1><div>${tips[screen]}</div></header><section></section><footer></footer>`;
     startTogether(screen);
+    syncWire();
     if (screen === 4) return finalSong();
     if (id)
       main.insertAdjacentHTML("beforeend", '<div class="partnerStatus"></div>');
@@ -339,7 +470,10 @@ function render() {
         `<button class="prevStage" onclick="act('previous')" title="${tr("Previous stage", "Chặng trước")}" aria-label="${tr("Previous stage", "Chặng trước")}">${icon("ArrowLeft")}</button>`,
       );
   }
-  if ($(".partnerStatus")) updatePartner();
+  if ($(".partnerStatus")) {
+    updatePartner();
+    wireStatus();
+  }
   if (screen === 1) pen();
   if (screen === 2) wall();
   if (screen === 3) bassStage();
@@ -369,6 +503,7 @@ function render() {
         (canAdvance(s) ? "" : "disabled") +
         " onclick=\"act('next')\">" +
         label +
+        (id ? " · " + s.ready.length + "/2" : "") +
         icon("ArrowRight") +
         "</button>";
   }
@@ -850,6 +985,6 @@ function englishHint() {
 
 dialog.addEventListener("close", () => stopPreview());
 if (new URLSearchParams(location.search).has("sounds") && !code) {
-  history.replaceState(null, "", location.pathname);
+  resetGameURL();
   settings();
 }

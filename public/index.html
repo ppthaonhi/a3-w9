@@ -5,6 +5,14 @@
     content="width=device-width,initial-scale=1"
   /><title>DOOME • Music Farm</title>
   <style>
+    #farmLandscape {
+      position: fixed;
+      border: 0;
+      inset: 0 auto auto 0;
+      transform-origin: 0 0;
+      background: #a3dbea;
+      display: block;
+    }
     #boot {
       position: fixed;
       inset: 0;
@@ -113,28 +121,33 @@
       <div id="backArea"></div>
     </dialog>
     <output></output>
-    <script src="icons.js"></script>
-    <script src="art.js"></script>
-    <script src="game.js"></script>
-    <script src="local.js"></script>
-    <script src="prefs.js"></script>
-    <script src="loading.js"></script>
-    <script src="instruments.js"></script>
-    <script src="strings.js"></script>
-    <script src="score.js"></script>
-    <script src="reactions.js"></script>
-    <script src="concert.js"></script>
-    <script src="music.js"></script>
-    <script src="notation.js"></script>
-    <script src="exports.js"></script>
-    <script src="farm.js"></script>
-    <script src="studio.js"></script>
-    <script src="flock.js"></script>
-    <script src="scenes.js"></script>
-    <script src="play-tools.js"></script>
-    <script src="together.js"></script>
-    <script src="duo.js"></script>
-    <script src="app.js"></script>
-    <script src="backstage.js"></script>
+    <template id="gameScripts">
+      <script src="icons.js"></script>
+      <script src="art.js"></script>
+      <script src="game.js"></script>
+      <script src="local.js"></script>
+      <script src="prefs.js"></script>
+      <script src="loading.js"></script>
+      <script src="instruments.js"></script>
+      <script src="strings.js"></script>
+      <script src="score.js"></script>
+      <script src="reactions.js"></script>
+      <script src="concert.js"></script>
+      <script src="music.js"></script>
+      <script src="notation.js"></script>
+      <script src="exports.js"></script>
+      <script src="farm.js"></script>
+      <script src="studio.js"></script>
+      <script src="flock.js"></script>
+      <script src="scenes.js"></script>
+      <script src="play-tools.js"></script>
+      <script src="live-format.js"></script>
+      <script src="wire.js"></script>
+      <script src="together.js"></script>
+      <script src="duo.js"></script>
+      <script src="app.js"></script>
+      <script src="backstage.js"></script>
+    </template>
+    <script src="landscape.js"></script>
   </body>
 </html>

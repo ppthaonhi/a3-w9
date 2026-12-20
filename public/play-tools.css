@@ -79,16 +79,20 @@
 .stalls .theirSheep svg,
 .otherGhost svg,
 .strings button.peerPlaying .bassSheep {
-  filter: grayscale(1) contrast(0.89) drop-shadow(0 4px 2px #28506833) !important;
+  filter: grayscale(0.32) contrast(0.96) brightness(1.045)
+    drop-shadow(0 4px 2px #28506833) !important;
 }
 .stalls .theirSheep svg {
-  opacity: 0.86;
+  opacity: 0.96;
 }
 .otherGhost {
   transition:
     top 0.06s linear,
     left 0.06s linear;
   z-index: 7;
+}
+.connectedDuo .otherGhost {
+  transition-duration: 0.026s;
 }
 .playerTag {
   position: absolute;
@@ -309,86 +313,10 @@ dialog:has(.settingsGrid) > h2 {
   font-weight: 600;
   color: #24597a;
 }
-.keyboardColumn p {
+.stringsColumn p {
   font-size: 0.91em;
   margin: 0.5em 0 0.9em;
   line-height: 1.52;
-}
-.miniKeys {
-  position: relative;
-  display: flex;
-  background: var(--dark);
-  border-radius: 12px;
-  box-shadow: 0 4px var(--dark);
-  padding: 2px;
-  gap: 2px;
-  height: clamp(112px, 16.5vh, 160px);
-  margin: 1em 0 1.35em;
-}
-.miniKeys button {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  border: 0;
-  background: white;
-  color: var(--dark);
-  border-radius: 4px 4px 8px 8px;
-  flex: 1 1 0;
-  min-width: 0;
-  padding: 0 1px 0.6em;
-  font-weight: 900;
-  box-shadow: inset 0 -4px #bdced6;
-}
-.miniKeys button:first-child {
-  border-top-left-radius: 10px;
-}
-.miniKeys button:last-child {
-  border-top-right-radius: 10px;
-}
-.miniKeys .accidental {
-  position: absolute;
-  top: 0;
-  left: calc(var(--key) * 100% / 7);
-  transform: translateX(-50%);
-  min-width: 0;
-  width: 9.35%;
-  height: 59%;
-  padding-bottom: 0.55em;
-  background: #243852;
-  color: white;
-  font-size: 0.9em;
-  box-shadow: inset 0 -4px #152237;
-}
-.miniKeys button span {
-  max-width: 100%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.miniKeys button span:empty {
-  width: 56%;
-  border-bottom: 1px solid currentColor;
-  opacity: 0.56;
-}
-.miniKeys .wide span {
-  font-size: 0.72em;
-}
-.miniKeys button[aria-pressed="true"] {
-  background: #ff8a9d;
-  color: var(--dark);
-  box-shadow: inset 0 -4px #da5468;
-}
-.miniKeys button:hover {
-  background: #a4dcec;
-  color: var(--dark);
-}
-.miniKeys button:active {
-  box-shadow: inset 0 4px #18345044;
-  scale: 1;
-}
-.miniKeys button:focus-visible {
-  outline: 3px solid #2086bb;
-  outline-offset: -5px;
 }
 .keyRename,
 .quickNames {
@@ -431,15 +359,15 @@ dialog:has(.settingsGrid) > h2 {
 .quickNames button:hover {
   background: #f9ef98;
 }
-.keyboardColumn .listenHint {
+.stringsColumn .listenHint {
   color: #3a5568;
   font-size: 0.82em;
   margin-bottom: 1.1em;
 }
-.keyboardColumn .audition {
+.stringsColumn .audition {
   margin: 0.6em 0 0;
 }
-.keyboardColumn .audition button {
+.stringsColumn .audition button {
   display: flex;
   align-items: center;
   gap: 0.48em;
@@ -472,9 +400,6 @@ dialog:has(.settingsGrid) > h2 {
   .sourceLinks a {
     margin: 0 0.12em;
   }
-  .settingsGrid .miniKeys {
-    font-size: min(3.8vw, 1em);
-  }
   dialog:has(.settingsGrid) .close {
     position: sticky;
     top: 0;
@@ -496,7 +421,7 @@ dialog:has(.settingsGrid) > h2 {
 }
 
 .stalls .peerSample svg {
-  filter: grayscale(1) drop-shadow(0 0 4px #ff7b9d) !important;
+  filter: grayscale(0.32) brightness(1.045) drop-shadow(0 0 4px #ff7b9d) !important;
 }
 .stalls .peerSample {
   outline: 2px solid #ff91a1;
@@ -624,4 +549,392 @@ dialog:has(.settingsGrid) > h2 {
   .roomExtra .copyFallback {
     font-size: 16px;
   }
+}
+
+.signature {
+  color: #264f69;
+  display: block;
+  font:
+    italic 700 0.92em/1.35 "Be Vietnam Pro",
+    sans-serif;
+  text-align: right;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  letter-spacing: -0.02em;
+  min-width: 0;
+}
+.paper .signature {
+  margin-top: auto;
+  flex: none;
+}
+.paper span {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.paper.readOnly {
+  cursor: zoom-in;
+  touch-action: manipulation;
+}
+.paperBottom .signature {
+  margin: 0 0.5em;
+  flex: 1;
+}
+.signedVerse {
+  margin: 0.8em 0;
+  padding: 1.2em;
+  text-align: left;
+  border-radius: 6px 6px 22px 6px;
+  box-shadow: 0 4px 0 #284b611f;
+}
+.signedVerse p {
+  margin-top: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+}
+@media (max-height: 490px) {
+  [data-stage="2"] .wall[data-size="large"] .paper {
+    padding: 0.28em 0.45em;
+  }
+  [data-stage="2"] .wall[data-size="large"] .signature {
+    font-size: 10px;
+    line-height: 1.05;
+  }
+}
+
+.stringsColumn {
+  min-width: 0;
+}
+.neckTabs,
+.tuning {
+  display: flex;
+  align-items: center;
+  gap: 0.48em;
+}
+.neckTabs button {
+  flex: 1;
+  background: #fff;
+  color: var(--dark);
+  font-weight: 800;
+  border: 2px solid var(--dark);
+  border-radius: 1.5em;
+  padding: 0.5em 0.35em;
+}
+.neckTabs [aria-pressed="true"] {
+  background: #fa8192;
+  box-shadow: 0 3px var(--dark);
+}
+.tuning {
+  justify-content: space-between;
+  font-weight: 700;
+  font-size: 0.9em;
+  margin: 0.92em 0 0.2em;
+}
+.tuning select {
+  font: inherit;
+  padding: 0.42em 0.8em;
+  background: #d8f2f6;
+  color: #163553;
+  border-radius: 0.65em;
+  border: 1px solid #789aad;
+}
+.neck {
+  --fret: #28445b;
+  display: grid;
+  position: relative;
+}
+.neckRow,
+.fretNums {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.fretNums b {
+  text-align: center;
+  font-size: 0.76em;
+  color: #315368;
+  line-height: 1.7;
+}
+.neckRow {
+  background: var(--fret);
+}
+.neckRow:nth-child(2) {
+  border-radius: 0.8em 0.8em 0 0;
+  overflow: hidden;
+}
+.neckRow:last-child {
+  border-radius: 0 0 0.8em 0.8em;
+  overflow: hidden;
+}
+.neckRow button,
+.neckRow button:enabled:hover {
+  display: grid;
+  place-items: center;
+  position: relative;
+  border: 0;
+  border-right: 2px solid #89aec0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  transform: none;
+  color: var(--cream);
+  font-size: 0.86em;
+  min-width: 0;
+  padding: 0;
+  height: clamp(30px, 4.15vh, 39px);
+}
+.neckRow button:first-child {
+  background: #20374d;
+  border-right: 4px solid var(--cream);
+}
+.neckRow button:last-child {
+  border: 0;
+}
+.neckRow button:before {
+  content: "";
+  background: #afd6de;
+  width: 100%;
+  height: var(--gauge);
+  position: absolute;
+  box-shadow: 0 1px 0 #06182a;
+}
+.neckRow button span {
+  position: relative;
+  min-width: 1.72em;
+  line-height: 1.72em;
+  border-radius: 2em;
+  padding: 0 0.25em;
+  font-weight: 700;
+  background: var(--fret);
+}
+.neckRow .wide span {
+  font-size: 0.82em;
+}
+.neckRow button:first-child span,
+.neckRow .samePitch span {
+  background: #b5e8f3;
+  color: #173852;
+}
+.neckRow button:hover span,
+.neckRow button:focus-visible span {
+  background: #fff9a7;
+  color: var(--dark);
+}
+.neckRow button[aria-pressed="true"] span {
+  background: #fc8d9d;
+  color: #202e42;
+  box-shadow: 0 0 0 2px var(--cream);
+}
+@media (pointer: coarse) {
+  .neckRow button,
+  .neckRow button:enabled:hover {
+    height: 37px;
+  }
+}
+@media (max-height: 530px) and (min-width: 580px) {
+  dialog:has(.settingsGrid) {
+    width: 96vw;
+    font-size: 14px;
+  }
+  .settingsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2.05em;
+  }
+  .settingsGrid:after {
+    display: block;
+  }
+  .neckRow button,
+  .neckRow button:enabled:hover {
+    height: 32px;
+  }
+  .preferences label {
+    min-height: 2.45em;
+  }
+}
+
+dialog:has(.invite) {
+  padding: 1.4em 1.65em;
+  width: min(94vw, 520px);
+}
+dialog:has(.invite) h2 {
+  margin: 0.12em 0 0.5em;
+}
+.invite {
+  margin: 0.5em 0 0.85em;
+  padding: 0.74em;
+  gap: 1.12em;
+  border-radius: 1.3em;
+  background: #d9f2f7;
+  border: 2px dashed #6d9bb3;
+}
+.invite .zoomCode,
+.zoomCode:enabled:hover {
+  display: block;
+  flex: 0 0 48%;
+  cursor: zoom-in;
+  background: white;
+  border-radius: 1.1em;
+  box-shadow: 0 4px 0 #799ab650;
+  overflow: hidden;
+  scale: 1;
+}
+.zoomCode .roomQR {
+  width: 100%;
+  max-width: none;
+  aspect-ratio: 1;
+}
+.roomQR img {
+  height: auto;
+  display: block;
+}
+.pairInfo {
+  flex: 1;
+  min-width: 0;
+}
+.pairInfo p {
+  text-align: left;
+  margin: 0.8em 0 0.15em;
+}
+.pairInfo .btn {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  background: var(--cream);
+}
+.duoMember {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  font-weight: 700;
+  margin: 0.45em 0;
+  font-size: 0.9em;
+}
+.duoMember span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.duoMember .ico {
+  flex-shrink: 0;
+  width: 1.5em;
+  height: 1.5em;
+  border-radius: 50%;
+  background: #fff;
+  padding: 0.14em;
+}
+.duoMember small {
+  font-weight: 500;
+}
+.duoMember[data-ready="true"] .ico {
+  background: #7acda7;
+}
+.readyGroup {
+  display: grid;
+  justify-items: center;
+  gap: 0.42em;
+}
+.readyGroup small {
+  font-size: 0.82em;
+}
+dialog:has(.invite) .roomExtra p {
+  margin: 0.85em 0;
+  overflow-wrap: anywhere;
+}
+dialog:has(.invite) .roomExtra .copyFallback {
+  margin: 0.65em auto 0;
+  padding: 0.44em 0.65em;
+}
+dialog.scanMode:has(.invite) {
+  width: min(94vw, 96dvh, 560px);
+  max-height: 96dvh;
+  padding: 0.65em;
+}
+dialog.scanMode .pairInfo,
+dialog.scanMode .roomExtra,
+dialog.scanMode .readyGroup,
+dialog.scanMode h2 {
+  display: none;
+}
+dialog.scanMode .invite {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: block;
+  background: white;
+}
+dialog.scanMode .zoomCode {
+  width: 100%;
+  cursor: zoom-out;
+}
+dialog.scanMode .close {
+  display: none;
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  dialog:has(.invite):not(.scanMode) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.26fr) minmax(0, 1fr);
+    gap: 0.42em 1em;
+    width: min(95vw, 800px);
+    padding: 0.95em 1.2em;
+    font-size: clamp(12px, 3.9dvh, 16px);
+    align-items: center;
+  }
+  dialog:not([open]):has(.invite):not(.scanMode) {
+    display: none;
+  }
+  dialog:has(.invite) h2 {
+    grid-column: 1/-1;
+    font-size: 1.25em;
+  }
+  .invite {
+    grid-row: 2/4;
+    margin: 0;
+    gap: 0.72em;
+  }
+  .readyGroup {
+    grid-column: 2;
+  }
+  .readyGroup .btn,
+  .roomExtra .btn {
+    padding: 0.47em 0.8em;
+  }
+  dialog:has(.invite) .roomExtra p {
+    margin: 0.18em 0 0.48em;
+  }
+  .roomExtra .copyFallback {
+    font-size: 16px;
+  }
+  .roomExtra .copyRoom {
+    max-width: calc(100% - 4em);
+  }
+  .invite .zoomCode {
+    flex-basis: min(48%, 50dvh);
+  }
+  .invite .btn {
+    font-size: 1.1em;
+  }
+  dialog.scanMode:has(.invite) {
+    display: block;
+  }
+  dialog:not([open]).scanMode:has(.invite) {
+    display: none;
+  }
+}
+
+.networkHint:not([hidden]) {
+  display: block;
+  color: #38566e;
+  line-height: 1.45;
+  margin: 0.45em 0.1em;
+  font-size: 0.8em;
+}
+.connectedDuo .partnerStatus:before {
+  content: "";
+  width: 0.52em;
+  height: 0.52em;
+  flex: none;
+  background: #157260;
+  border-radius: 50%;
+}
+.neckRow button:enabled:hover {
+  scale: 1;
 }

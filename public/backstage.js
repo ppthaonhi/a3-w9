@@ -295,8 +295,7 @@
     clearTimeout(timer);
     ++generation;
     area.replaceChildren();
-    if (new URLSearchParams(location.search).has("backend"))
-      history.replaceState(null, "", location.pathname);
+    if (new URLSearchParams(location.search).has("backend")) resetGameURL();
   };
   window.addEventListener("message", (e) => {
     if (

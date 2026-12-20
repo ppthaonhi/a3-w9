@@ -36,6 +36,7 @@ function startTogether(stage) {
     clearInterval(sessionLive.beat);
     clearTimeout(sessionLive.sendTimer);
     clearTimeout(sessionLive.forget);
+    clearTimeout(sessionLive.paintTimer);
     clearTimeout(sessionLive.clearAction);
     sessionLive = null;
     drawPartner({});
@@ -51,43 +52,71 @@ function startTogether(stage) {
   live.beat = setInterval(() => {
     if (live.held || live.strings.size || live.action) queueLive(false);
   }, 750);
-  async function listen() {
-    let after = null,
-      heldKey = "",
-      until = 0;
-    while (sessionLive === live) {
+  live.incoming = [];
+  resumeWatch(live);
+  queueLive();
+}
+async function resumeWatch(live) {
+  if (wireUp() || live.watching || sessionLive !== live) return;
+  live.watching = true;
+  let after = null;
+  try {
+    while (!wireUp() && sessionLive === live) {
       try {
-        const r = await api("watch", { stage, after });
-        if (sessionLive !== live || r.ended || r.error) break;
+        const r = await api("watch", { stage: live.stage, after });
+        if (wireUp() || sessionLive !== live || r.ended) break;
+        if (r.error) throw Error("Stream interrupted");
         after = r.after;
-        for (const item of r.items) {
-          if (sessionLive !== live) break;
-          // A glide can arrive in one batch on a slow connection. Give each
-          // new attack a frame of its own before displaying the release.
-          const key = item.held
-            ? String(item.held.i)
-            : item.strings?.map((n) => n.i).join(",") || "";
-          if (heldKey !== key) {
-            const gap = until - performance.now();
-            if (gap > 0)
-              await new Promise((resolve) => setTimeout(resolve, gap));
-            if (sessionLive !== live) break;
-            heldKey = key;
-            until = key ? performance.now() + 78 : 0;
-          }
-          drawPartner(item);
-          clearTimeout(live.forget);
-          live.forget = setTimeout(() => {
-            if (sessionLive === live) drawPartner({});
-          }, 2400);
-        }
+        deliverLive(live, r.items);
       } catch {
-        await new Promise((resolve) => setTimeout(resolve, 650));
+        await wirePause(450);
       }
     }
+  } finally {
+    live.watching = false;
   }
-  listen();
 }
+function deliverLive(live, items) {
+  if (!items.length || sessionLive !== live) return;
+  // Drop superseded motion, not attacks. Give a very quick tap a brief attack
+  // without forcing every movement to wait behind the preceding note.
+  for (const item of items) {
+    const key = item.held
+      ? "h" + item.held.i
+      : item.strings?.map((n) => n.i).join(",") || "";
+    const prev = live.incoming.at(-1);
+    if (prev && prev.key === key && prev.item.action === item.action)
+      live.incoming.pop();
+    live.incoming.push({ item, key });
+  }
+  if (live.incoming.length > 16)
+    live.incoming.splice(0, live.incoming.length - 10);
+  clearTimeout(live.forget);
+  live.forget = setTimeout(() => {
+    if (live === sessionLive) drawPartner({});
+  }, 2300);
+  if (live.paintTimer) return;
+  function paint() {
+    live.paintTimer = null;
+    if (sessionLive !== live) return;
+    while (live.incoming.length) {
+      const { key, item } = live.incoming[0],
+        now = performance.now();
+      if (key !== live.heldKey && now < live.until) {
+        live.paintTimer = setTimeout(paint, live.until - now);
+        return;
+      }
+      live.incoming.shift();
+      if (key !== live.heldKey) {
+        live.heldKey = key;
+        live.until = key ? now + (live.incoming.length > 5 ? 16 : 32) : 0;
+      }
+      drawPartner(item);
+    }
+  }
+  paint();
+}
+
 function queueLive(edge = true) {
   const live = sessionLive;
   if (!live || live.stage !== screen) return;
@@ -102,23 +131,29 @@ function queueLive(edge = true) {
   if (!edge && live.queue.length && !live.queue.at(-1).edge) live.queue.pop();
   live.queue.push({ frame, edge });
   if (live.queue.length > 24) live.queue.shift();
-  if (live.wait) return;
+  if (live.wait && !wireUp()) return;
   clearTimeout(live.sendTimer);
   if (edge) flush();
   else
     live.sendTimer = setTimeout(
       flush,
-      Math.max(0, 55 - (performance.now() - (live.last || 0))),
+      Math.max(
+        0,
+        (wireUp() ? 20 : 49) - (performance.now() - (live.last || 0)),
+      ),
     );
   async function flush() {
-    if (live !== sessionLive || live.wait || !live.queue.length) return;
-    live.wait = true;
+    if (live !== sessionLive || !live.queue.length || (live.wait && !wireUp()))
+      return;
     live.last = performance.now();
+    const packet = {
+      stage: live.stage,
+      items: live.queue.splice(0).map((t) => t.frame),
+    };
+    if (sendWire(packet)) return;
+    live.wait = true;
     try {
-      await api("perform", {
-        stage: live.stage,
-        items: live.queue.splice(0).map((t) => t.frame),
-      });
+      await api("perform", packet);
     } catch {}
     live.wait = false;
     if (live.queue.length) flush();
@@ -180,6 +215,7 @@ function stopRemoteLift() {
   if (!remoteLift) return;
   const { i, ghost, stop } = remoteLift;
   stop?.();
+  const from = ghost.getBoundingClientRect();
   ghost.remove();
   const original = herd[i]?.el;
   $(`.stalls [data-sheep="${i}"]`)?.classList.remove("peerHeld");
@@ -191,7 +227,7 @@ function stopRemoteLift() {
     !original.classList.contains("carried")
   ) {
     if (remoteLift.last) placeOnGrass(herd[i], remoteLift.last);
-    landSheep(original, remoteLift.from, herd[i]);
+    landSheep(original, from, herd[i]);
   }
   remoteLift = null;
 }
@@ -227,7 +263,6 @@ function drawOtherLift(data) {
     py = r.top + (zone === "self" ? 0.5 : y) * r.height;
   positionLift(ghost, px, py);
   remoteLift.last = zone === "pen" ? { x: px, y: py } : null;
-  remoteLift.from = ghost.getBoundingClientRect();
 }
 function drawOtherStrings(notes) {
   for (const [i, entry] of otherPlaying) {
@@ -269,6 +304,16 @@ function drawOtherStrings(notes) {
 function drawPartner(state) {
   drawOtherLift(state.held);
   drawOtherStrings(state.strings || []);
+  const labelKey = [
+    state.held?.i,
+    state.strings?.map((n) => n.i).join(","),
+    state.action,
+    state.family,
+    state.sample,
+    state.paper,
+  ].join("|");
+  if (sessionLive && sessionLive.labelKey === labelKey) return;
+  if (sessionLive) sessionLive.labelKey = labelKey;
   const action = verbs[state.action];
   partnerAction = state.held
     ? chordName(state.held.i) || tr("Playing", "Đang chơi")

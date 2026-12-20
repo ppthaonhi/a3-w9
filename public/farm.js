@@ -248,6 +248,18 @@ function bassStage() {
 
 const paperColors = ["#fff8b9", "#ffced1", "#c2efd3", "#c8ecff"];
 let editing = false;
+function signedBy(p) {
+  const name = esc(s.names[p] || nameLocal);
+  return `<cite class="signature" title="${name}">— ${name}</cite>`;
+}
+function pinnedNote(t, i) {
+  const mine = !id || t.p === me;
+  const move = mine
+    ? `onpointerdown="moveItem(event,'.bin',(hit,m)=>{if(hit)removeSheet(${t.id});else if(!m)writeNote(${t.id});render()})"`
+    : "";
+  const label = esc((s.names[t.p] || nameLocal) + " · " + t.text.slice(0, 70));
+  return `<button class="paper${mine ? "" : " readOnly"}" data-paper="${t.id}" aria-label="${label}" style="--paper:${paperColors[t.color || 0]};rotate:${[-2, 2, -1, 3][i % 4]}deg" ${move} onclick="${mine ? "if(!event.detail)" : ""}writeNote(${t.id})"><small>${String(i + 1).padStart(2, "0")}</small><span>${esc(t.text)}</span>${signedBy(t.p)}</button>`;
+}
 function wall() {
   if (editing) return;
   const falling = svg(
@@ -292,12 +304,7 @@ function wall() {
   );
   const rows = s.notes.length;
   const board = rows
-    ? s.notes
-        .map(
-          (t, i) =>
-            `<button class="paper" data-paper="${t.id}" aria-label="${esc(t.text.slice(0, 70))}" style="--paper:${paperColors[t.color || 0]};rotate:${[-2, 2, -1, 3][i % 4]}deg" onpointerdown="moveItem(event,'.bin',(hit,m)=>{if(hit)removeSheet(${t.id});else if(!m)writeNote(${t.id});render()})" onclick="if(!event.detail)writeNote(${t.id})"><small>${String(i + 1).padStart(2, "0")}</small><span>${esc(t.text)}</span></button>`,
-        )
-        .join("")
+    ? s.notes.map(pinnedNote).join("")
     : `<button class="firstPage" onclick="writeNote()"><i></i>${notebookDrawing()}<b>${tr("Start your first verse", "Viết đoạn đầu tiên")}</b><span>${icon("PencilLine")}${tr("Write a note", "Viết lời")}</span></button>`;
   $("section").innerHTML =
     `${thinkingFlock()}<div class="wall ${rows ? "hasNotes" : ""}" data-size="${rows < 3 ? "small" : rows < 7 ? "medium" : "large"}">${board}</div>
@@ -305,6 +312,7 @@ function wall() {
  <button class="stack" onclick="writeNote()">${stack}${tr("New note", "Lấy giấy")}</button>`;
 }
 function removeSheet(i) {
+  if (id && !s.notes.some((t) => t.id === i && t.p === me)) return;
   shareAction("trash", i);
   if (draft?.id === i) draft = null;
   act("delete", i);
@@ -314,6 +322,22 @@ function writeNote(i, restored) {
   if (i == null && s.notes.length >= 12)
     return toast(tr("All 12 sheets are in use", "Tường đã đủ 12 tờ"));
   let note = s.notes.find((t) => t.id === i);
+  if (i != null && !note) return;
+  if (note && id && note.p !== me) {
+    if (draft?.id === i) draft = null;
+    modal(
+      tr("Verse", "Đoạn") + " " + (s.notes.indexOf(note) + 1),
+      `<article class="signedVerse" style="background:${paperColors[note.color || 0]}"><p>${esc(note.text)}</p>${signedBy(note.p)}</article><small>${tr("Only the writer can edit this note.", "Chỉ người viết mới sửa được tờ giấy này.")}</small>`,
+    );
+    return;
+  }
+  if (id && s.ready.includes(me))
+    return toast(
+      tr(
+        "Cancel your ready status to write again.",
+        "Huỷ sẵn sàng để viết tiếp.",
+      ),
+    );
   const saved = draft && draft.id === i ? draft : null;
   let color = saved?.color ?? note?.color ?? s.notes.length % 4;
   const text = restored ?? saved?.text ?? note?.text ?? "";
@@ -335,7 +359,7 @@ function writeNote(i, restored) {
  <div class="swatches">${paperColors.map((c, k) => `<button style="background:${c}" aria-label="${colors[k]}" aria-pressed="${color === k}">${icon("Check")}</button>`).join("")}</div>
  <button class="closeSheet" aria-label="${tr("Close", "Đóng")}" onclick="closeNote()">${icon("X")}</button></div>
  <textarea maxlength="350" aria-label="${tr("Song lyrics", "Lời bài hát")}" placeholder="${tr("Write your lyrics here…", "Viết lời bài hát ở đây…")}">${esc(text)}</textarea>
- <div class="paperBottom"><button class="discardDraft">${icon("Trash2")}${tr("Discard", "Bỏ giấy")}</button><span class="letters"></span></div>
+ <div class="paperBottom"><button class="discardDraft">${icon("Trash2")}${tr("Discard", "Bỏ giấy")}</button>${signedBy(me)}<span class="letters"></span></div>
  </div>
  <div class="ideas">
  <div class="ideaTabs" role="group" aria-label="${tr("Lyric ideas", "Gợi ý viết lời")}">${[
@@ -429,7 +453,11 @@ function writeNote(i, restored) {
     pin.innerHTML = loadingInline(tr("Pinning…", "Đang dán…"));
     act("save", { id: i, text, color }).then(() => {
       if (!box.isConnected) return;
-      if (s.notes.some((t) => t.text === text && (i == null || i === t.id))) {
+      if (
+        s.notes.some(
+          (t) => t.p === me && t.text === text && (i == null || i === t.id),
+        )
+      ) {
         draft = null;
         closeNote();
       } else {

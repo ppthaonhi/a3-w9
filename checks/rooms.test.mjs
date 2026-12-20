@@ -51,7 +51,11 @@ test("QR codes and invitations point to the same room, no anonymous read access"
   );
   const a = { id: host.id, token: host.token },
     b = { id: host.id, token: player.token };
-  assert.equal((await api("start", a)).s.stage, 1);
+  assert.deepEqual((await api("start", a, { stage: 0 })).s.ready, [0]);
+  assert.equal((await api("start", a, { stage: 0 })).s.stage, 0);
+  assert.deepEqual((await api("unready", a, { stage: 0 })).s.ready, []);
+  assert.deepEqual((await api("start", b, { stage: 0 })).s.ready, [1]);
+  assert.equal((await api("start", a, { stage: 0 })).s.stage, 1);
   await api("perform", a, {
     stage: 1,
     items: [
@@ -65,9 +69,22 @@ test("QR codes and invitations point to the same room, no anonymous read access"
   const picked = (await api("poll", a)).s;
   assert.deepEqual(picked.picks.map((p) => p.x).sort(), [0, 1]);
   for (let i = 1; i <= 3; i++) {
-    if (i === 2) await api("save", b, { text: "Hát cùng nhau" });
+    if (i === 2) {
+      const own = (await api("save", b, { text: "Hát cùng nhau" })).s;
+      const id = own.notes[0].id;
+      assert.deepEqual(
+        (await api("save", a, { id, text: "overwritten", color: 3 })).s,
+        own,
+      );
+      assert.deepEqual((await api("delete", a, id)).s, own);
+    }
     if (i === 3) await api("bass", b, 1);
-    await Promise.all([api("next", a), api("next", b)]);
+    assert.equal((await api("next", a, { stage: i })).s.stage, i);
+    assert.equal((await api("next", b, { stage: i - 1 })).s.stage, i);
+    await Promise.all([
+      api("next", a, { stage: i }),
+      api("next", b, { stage: i }),
+    ]);
     assert.equal((await api("poll", b)).s.stage, i + 1);
   }
   await api("cheer", b, "rose");
@@ -102,7 +119,7 @@ test("Deep link parser tolerates lowercase and pasted URLs", async () => {
   const code = await (await fetchSite("/duo.js")).text();
   const parse = new Function("location", code + ";return parseInvite")({
     origin: "https://example.com",
-    hostname:"example.com",
+    hostname: "example.com",
   });
   assert.equal(parse("c-123").code, "C-123");
   assert.equal(
@@ -112,16 +129,30 @@ test("Deep link parser tolerates lowercase and pasted URLs", async () => {
   assert.equal(parse("https://example.com/"), null);
   assert.equal(parse("https://example.com/?room=E-183&invite=typo"), null);
 });
-test("Hosting handoff keeps just the suggested names, never a private room token",async()=>{
- const code=await(await fetchSite("/duo.js")).text();
- let target;
- const location={hostname:"test.preview.chatgpt.site",assign:v=>target=new URL(v)};
- const fromPreview=new Function("location","s","nameLocal","lang",code+";return startDuo");
- fromPreview(location,{title:"Gió & Mây",token:"private"},"Nắng","vi")();
- assert.equal(target.hostname,"doome-music-farm.ampleopossum1.chatgpt.site");
- assert.equal(target.search,"");
- assert(!target.href.includes("private"));
- const options=new URLSearchParams(target.hash.split("?")[1]);
- assert.equal(options.get("title"),"Gió & Mây");
- assert.equal(options.get("name"),"Nắng");
-})
+test("Hosting handoff keeps just the suggested names, never a private room token", async () => {
+  const code = await (await fetchSite("/duo.js")).text();
+  let target;
+  const location = {
+    hostname: "test.preview.chatgpt.site",
+    assign: (v) => (target = new URL(v)),
+  };
+  const fromPreview = new Function(
+    "location",
+    "s",
+    "nameLocal",
+    "lang",
+    code + ";return startDuo",
+  );
+  fromPreview(
+    location,
+    { title: "Gió & Mây", token: "private" },
+    "Nắng",
+    "vi",
+  )();
+  assert.equal(target.hostname, "doome-music-farm.ampleopossum1.chatgpt.site");
+  assert.equal(target.search, "");
+  assert(!target.href.includes("private"));
+  const options = new URLSearchParams(target.hash.split("?")[1]);
+  assert.equal(options.get("title"), "Gió & Mây");
+  assert.equal(options.get("name"), "Nắng");
+});

@@ -291,7 +291,7 @@ function lift(e, i, fromStall = false) {
   function onHidden() {
     if (document.hidden) finish();
   }
-  async function finish(ev) {
+  function finish(ev) {
     if (ev?.pointerId !== undefined && ev.pointerId !== pointer) return;
     window.removeEventListener("pointermove", move);
     window.removeEventListener("pointerup", finish);
@@ -311,13 +311,13 @@ function lift(e, i, fromStall = false) {
       commit && inside(flock.parentElement.getBoundingClientRect(), x, y, 5);
     try {
       if (fromStall && commit) {
-        if (!moved || inField) await act("return", i);
+        if (!moved || inField) act("return", i);
         else if (inStalls) {
           const to = closestStall(x, y);
           if (to !== s.picks.findIndex((t) => t.x === i && t.p === me))
-            await act("reorder", { sheep: i, to });
+            act("reorder", { sheep: i, to });
         }
-      } else if (!fromStall && inStalls) await selectSheep(i);
+      } else if (!fromStall && inStalls) selectSheep(i);
     } finally {
       sendLift(null);
       const from = ghost.getBoundingClientRect();

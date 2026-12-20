@@ -1,7 +1,7 @@
 import assets from "embedded:assets";
 import qr from "embedded:qr";
 import { fresh, change, cheerTypes } from "./shared/game.cjs";
-import { liveInput } from "./shared/live.mjs";
+import { liveInput, cleanSignal } from "./shared/live.mjs";
 import { snapshot } from "./shared/snapshot.mjs";
 import ideas from "./shared/ideas.json";
 
@@ -209,6 +209,47 @@ async function createRoom(store, name, title) {
   }
   return bad("Full", 503);
 }
+// Short-lived negotiation mailboxes use separate player indices so they
+// cannot appear in watch(), concert events, snapshots or saved games.
+async function signalRoom(store, room, p, x) {
+  if (!room.guest || room.stage >= 4) return json({ ended: true });
+  if (!limit("signal" + room.ref + p, 18, 1000)) return bad("Slow down", 429);
+  if (x?.clear) {
+    if (unique(x.clear))
+      await store.run(
+        "DELETE FROM gestures WHERE room=? AND player=? AND json_extract(data,'$.key')=?",
+        room.ref,
+        p + 2,
+        x.clear,
+      );
+    return json({});
+  }
+  if (x?.sdp) {
+    const msg = cleanSignal(x);
+    if (!msg) return bad("Invalid signal");
+    await store.batch([
+      store.statement(
+        "DELETE FROM gestures WHERE room=? AND player=?",
+        room.ref,
+        p + 2,
+      ),
+      store.statement(
+        "INSERT INTO gestures(room,player,at,data) VALUES(?,?,?,?)",
+        room.ref,
+        p + 2,
+        Date.now(),
+        JSON.stringify(msg),
+      ),
+    ]);
+  }
+  const row = await store.first(
+    "SELECT data FROM gestures WHERE room=? AND player=? AND at>? ORDER BY n DESC LIMIT 1",
+    room.ref,
+    3 - p,
+    Date.now() - 5000,
+  );
+  return json({ signal: row ? JSON.parse(row.data) : null });
+}
 async function frame(store, room, p, data, ip) {
   const { a, x } = data,
     stage = room.stage,
@@ -250,7 +291,7 @@ async function frame(store, room, p, data, ip) {
   const after = Number.isSafeInteger(x?.after) ? x.after : null;
   let rows = [];
   for (let n = 0; n < (concert || after === null ? 1 : 10); n++) {
-    if (n) await wait(n < 4 ? 100 : 175);
+    if (n) await wait(n < 4 ? 42 : 135);
     rows = await all(
       "SELECT n,data FROM gestures WHERE room=? AND player=? AND n>? AND at>? ORDER BY n DESC LIMIT 32",
       room.ref,
@@ -315,6 +356,7 @@ async function gameAPI(store, body, ip) {
     const p =
       token && token === r.host ? 0 : token && token === r.guest ? 1 : -1;
     if (p < 0) return bad("Phiên đã hết hạn", 403);
+    if (a === "signal") return signalRoom(store, r, p, x);
     if (["watch", "perform", "cheer", "cheers"].includes(a))
       return frame(store, r, p, body, ip);
     const game = JSON.parse(r.game);
@@ -346,7 +388,11 @@ async function gameAPI(store, body, ip) {
     if (game.stage !== r.stage) {
       await store.batch([
         store.progress(r.ref, "Duo", game.stage),
-        store.statement("DELETE FROM gestures WHERE room=?", r.ref),
+        store.statement(
+          "DELETE FROM gestures WHERE room=? AND (player < 2 OR ? = 4)",
+          r.ref,
+          game.stage,
+        ),
       ]);
     }
     return response(id, token, p, game);

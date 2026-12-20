@@ -1,0 +1,723 @@
+body:not([data-stage]):not(.still) .windLeaves {
+  transform-origin: 50% 100%;
+  transform-box: fill-box;
+  animation: orchardBreeze 5.5s ease-in-out var(--breeze) infinite alternate;
+}
+@keyframes orchardBreeze {
+  from {
+    transform: rotate(-1.3deg);
+  }
+  to {
+    transform: rotate(2deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .windLeaves {
+    animation: none !important;
+  }
+}
+/* Tickets stay separate from the code used to play together. */
+.inviteFans {
+  width: 100%;
+  border: 2px solid #a4bfcb;
+  border-radius: 16px;
+  background: #e1f4fa;
+  padding: 0.64em 0.85em;
+  text-align: left;
+  gap: 0.75em;
+  font-size: 0.94em;
+}
+.inviteFans span:first-child {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  background: var(--coral);
+  width: 2.35em;
+  aspect-ratio: 1;
+}
+.inviteFans span:nth-child(2) {
+  flex: 1;
+}
+.inviteFans small {
+  display: block;
+  color: #415872;
+  font-size: 0.85em;
+  margin-top: 0.08em;
+}
+.inviteFans:hover {
+  border-color: #456988;
+}
+.roomExtra .inviteFans {
+  margin-top: 0.8em;
+  font-size: 0.88em;
+  width: auto;
+  display: flex;
+  margin-inline: auto;
+  padding: 0.4em 0.85em;
+  border-radius: 2em;
+}
+.roomExtra .inviteFans span:first-child {
+  width: auto;
+  background: none;
+}
+.roomExtra .inviteFans small {
+  display: none;
+}
+.roomExtra .inviteFans .ico {
+  margin: 0;
+}
+body[data-stage] nav .round.hallLink {
+  position: relative;
+  background: #ffe4e7;
+  color: #9d294d;
+}
+.hallLink b:not(:empty) {
+  position: absolute;
+  top: -0.24em;
+  right: -0.38em;
+  border-radius: 2em;
+  background: var(--dark);
+  color: white;
+  min-width: 1.6em;
+  font-size: 0.58em;
+  padding: 0.1em 0.26em;
+}
+.hallOffline .hallLink {
+  opacity: 0.65;
+}
+dialog.guestPass {
+  width: min(94vw, 555px);
+  padding: 1.55em 1.8em;
+}
+.passBody > h2 {
+  display: flex;
+  gap: 0.4em;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+}
+.passBody > h2 .ico {
+  color: #c73755;
+}
+.passBody .passIntro,
+.passBody .passDetail {
+  font-size: 0.88em;
+  margin: 0.85em auto;
+  line-height: 1.52;
+}
+.passTicket {
+  display: flex;
+  align-items: center;
+  gap: 1.35em;
+  padding: 1em;
+  background: white;
+  border: 1px solid #ebcccf;
+  border-radius: 1.2em;
+}
+.passTicket .passCode {
+  display: block;
+  width: 48%;
+  flex: none;
+  border-radius: 0.85em;
+  box-shadow: 0 0 0 2px #d6e0e7;
+  overflow: hidden;
+  cursor: zoom-in;
+}
+.passCode:hover {
+  scale: 1 !important;
+}
+.passFields {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.83em;
+  text-align: left;
+  font-size: 0.92em;
+}
+.passFields label {
+  font-weight: 700;
+}
+.passSeats {
+  display: flex;
+  gap: 0.4em;
+  align-items: center;
+  color: #354f63;
+  font-weight: 700;
+}
+.passSeats b {
+  margin-left: auto;
+  padding: 0.1em 0.68em;
+  background: #b6ecd2;
+  border-radius: 25px;
+}
+.passFields select,
+.passFields .ticketURL {
+  color: var(--dark);
+  display: block;
+  border: 1.5px solid #add0dd;
+  border-radius: 0.65em;
+  font: inherit;
+  padding: 0.5em 0.64em;
+  background: #effaff;
+  width: 100%;
+  margin-top: 0.37em;
+  user-select: text;
+  cursor: pointer;
+}
+.passFields .ticketURL {
+  background: white;
+  font-size: 13px;
+  font-weight: 400;
+  margin: 0;
+}
+.passFields .passCopy {
+  font-size: 1em;
+  padding: 0.5em 0.35em;
+  box-shadow: 0 3px var(--dark);
+  background: var(--sky);
+}
+.passBody .passDetail {
+  color: #50637b;
+  font-size: 0.82em;
+}
+.passBody .passDone,
+.fanEntry .primary {
+  font-size: 1em;
+  padding: 0.6em 1.4em;
+}
+dialog.passZoom {
+  padding: 0.85em;
+  width: min(94vw, 92dvh, 665px);
+}
+.passZoom .passBody > :not(.passTicket),
+.passZoom .passFields,
+.passZoom .close {
+  display: none;
+}
+.passZoom .passTicket {
+  padding: 0;
+  border: 0;
+}
+.passZoom .passCode {
+  width: 100%;
+  cursor: zoom-out;
+}
+.ticketGate {
+  width: min(92vw, 430px);
+  padding: 2.5em 2.1em 1.65em;
+  overflow-wrap: anywhere;
+}
+.ticketGate h2 {
+  font-size: 1.45em;
+  margin: 0.35em 0;
+  color: #23305b;
+}
+.fanEntry .rollField {
+  margin: 0.8em 0 1.25em;
+  text-align: left;
+}
+.fanEntry .fanStub {
+  color: #a2244d;
+  background: #ffe1e8;
+  border-radius: 2em;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.36em 0.84em;
+  font-size: 0.83em;
+  font-weight: 700;
+}
+.fanEntry p {
+  font-size: 0.93em;
+}
+.fanEntry small:not(:empty) {
+  display: block;
+  color: #a2244d;
+  margin-top: 1em;
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  dialog.guestPass {
+    width: min(96vw, 720px);
+    padding: 1em 2em;
+    font-size: 14px;
+  }
+  .passBody:has(.passTicket) {
+    display: grid;
+    grid-template-columns: 1fr 1.55fr;
+    gap: 0.38em 1em;
+    align-items: center;
+  }
+  .passBody > h2 {
+    font-size: 1.23em;
+  }
+  .passBody .passIntro,
+  .passBody .passDetail {
+    margin: 0.3em auto;
+  }
+  .passBody .passTicket {
+    grid-column: 2;
+    grid-row: 1/5;
+    padding: 0.72em;
+    margin-right: 1.8em;
+    gap: 0.9em;
+  }
+  .passFields {
+    gap: 0.55em;
+  }
+  .passFields .passCopy {
+    padding: 0.35em;
+  }
+  .passBody .passDone {
+    justify-self: center;
+  }
+  dialog.passZoom {
+    width: min(94vw, 93dvh);
+    padding: 0.65em;
+  }
+  .passZoom .passBody:has(.passTicket) {
+    display: block;
+  }
+  .passZoom .passTicket {
+    margin: 0;
+    padding: 0;
+  }
+  .ticketGate {
+    padding: 1.15em 2em;
+    font-size: 14px;
+  }
+  .ticketGate p,
+  .fanEntry .rollField {
+    margin: 0.6em 0;
+  }
+  dialog:has(.setup) {
+    width: min(91vw, 570px);
+    padding: 1.1em 2em;
+    font-size: 14px;
+  }
+  dialog:has(.setup) h2 {
+    margin: 0;
+  }
+  .setup {
+    margin-top: 0.5em;
+    gap: 0.7em;
+    grid-template-columns: 1fr 1fr;
+  }
+  .setup .inviteFans,
+  .setup .modeButtons {
+    grid-column: 1/-1;
+  }
+  .setup .rollField {
+    min-width: 0;
+  }
+  .setup .rollField input {
+    padding: 0.4em 0.5em;
+  }
+  .setup .inviteFans {
+    padding: 0.3em 0.7em;
+  }
+}
+@media (max-width: 1000px) {
+  body[data-stage]:not([data-stage="4"])
+    .progress
+    li:not([aria-current])
+    strong,
+  [data-stage="4"] .progress li:not([aria-current]) strong {
+    display: none;
+  }
+  body[data-stage]:not([data-stage="4"]) .progress li:not([aria-current]) span {
+    padding-inline: 0.28em;
+  }
+}
+@media (max-width: 750px) {
+  body[data-stage] nav {
+    gap: 3px;
+  }
+  body[data-stage] nav .round {
+    max-width: 4.2vw;
+  }
+  [data-stage="4"] .progress li span {
+    padding: 0.1em 0.23em;
+  }
+}
+/* The stage is drawn in the same coordinate system for rehearsal and live playback. */
+.concertRoom .scenery:after,
+.concertRoom .lightSwing,
+.concertRoom .streamer,
+.drapes,
+.floatingNote {
+  pointer-events: none;
+}
+.concertRoom .scenery:after {
+  height: 16%;
+}
+.concertRoom .chordSinger {
+  touch-action: manipulation;
+  cursor: pointer;
+  outline: none;
+}
+.concertRoom .chordSinger .chordSheep {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.concertRoom:not(.houseClosed)
+  .chordSinger:is(:hover, :focus-visible)
+  .chordSheep {
+  filter: drop-shadow(0 0 5px #fff7b2);
+}
+.houseClosed .chordSinger {
+  pointer-events: none;
+}
+.performer.testing .openMouth {
+  display: block;
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: singOut 0.3s infinite;
+}
+.performer.testing .smile {
+  display: none;
+}
+.performer.testing:focus-visible {
+  outline: 2px dashed white;
+}
+.concertRoom .npcRow {
+  opacity: 0.68;
+}
+.soundCheck .lightSwing,
+.soundCheck .glowstick,
+.soundCheck .fan,
+.soundCheck.arrived .chordSinger {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: sweep 5.4s ease-in-out infinite var(--delay);
+}
+.soundCheck .glowstick,
+.soundCheck .fan {
+  transform-origin: 50% 100%;
+  animation-name: swayStick;
+  animation-duration: 2.5s;
+}
+.soundCheck .fan {
+  animation-name: cheer;
+  animation-duration: 2s;
+}
+.soundCheck.arrived .chordSinger {
+  transform-origin: 50% 100%;
+  animation-name: bounceBeat;
+  animation-duration: 1.6s;
+}
+.soundCheck.arrived .chordSheep {
+  animation: dropIn 0.92s ease-in both;
+}
+@keyframes dropIn {
+  0$ {
+    transform: translateY(-184px);
+    opacity: 0;
+  }
+  22$ {
+    opacity: 1;
+  }
+  51%,
+  81%,
+  100$ {
+    transform: none;
+  }
+  58$ {
+    transform: scale(1.06, 0.88);
+  }
+  68$ {
+    transform: translateY(-28px);
+  }
+  90$ {
+    transform: translateY(-10px);
+  }
+}
+.halfCurtain {
+  transform-box: fill-box;
+  transform: translateX(102%);
+  transition: transform 1.08s cubic-bezier(0.23, 0.04, 0.16, 1);
+}
+.houseClosed .halfCurtain {
+  transform: translateX(0);
+  animation: shutCurtain 1.1s cubic-bezier(0.35, 0.1, 0.22, 1);
+}
+@keyframes shutCurtain {
+  from {
+    transform: translateX(102%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+.openingNight .halfCurtain {
+  animation: shutCurtain 0.97s ease-in-out reverse both;
+}
+.soundCheck .callBoard {
+  position: absolute;
+  top: var(--stageCenter);
+  left: 50%;
+  width: min(65vw, calc(690 * var(--unit)));
+  translate: -50% -50%;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: calc(9 * var(--unit));
+  line-height: 1.2;
+  text-shadow:
+    0 0.12em 0.5em #231033,
+    0 2px #291942;
+  pointer-events: none;
+  z-index: 2;
+}
+.soundCheck.arrived:not(.houseClosed) .callBoard {
+  top: var(--warmCenter);
+}
+.soundCheck.houseClosed .callBoard {
+  animation: boardOn 0.46s 0.72s ease-out backwards;
+}
+@keyframes boardOn {
+  from {
+    opacity: 0;
+    translate: -50% -42%;
+  }
+}
+.showKicker {
+  font-size: clamp(10px, calc(18 * var(--unit)), 22px);
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #ffe39c;
+}
+.showKicker:before,
+.showKicker:after {
+  content: "✦";
+  margin: 0 1em;
+}
+.showName {
+  font-size: clamp(19px, calc(47 * var(--unit)), 56px);
+  font-weight: 900;
+  max-width: 100%;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  padding: 0.04em 0.14em 0.18em;
+  letter-spacing: -0.03em;
+}
+.callStatus {
+  font-size: clamp(11px, calc(21 * var(--unit)), 24px);
+  color: #fffef8;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.arrived:not(.houseClosed) .showName {
+  font-size: clamp(15px, calc(35 * var(--unit)), 40px);
+}
+.counting .showName {
+  font-size: clamp(38px, calc(139 * var(--unit)), 150px);
+  line-height: 1;
+  font-weight: 900;
+  color: #fff6b4;
+  text-shadow: 0 0.07em #691a47;
+  padding-bottom: 0.12em;
+}
+.showtime .startEarly:not([hidden]) {
+  font-size: clamp(11px, calc(18 * var(--unit)), 20px);
+  font-weight: 700;
+  background: #ffdf90;
+  color: #302450;
+  box-shadow: 0 3px #631535;
+  padding: 0.56em 1.2em;
+  border-radius: 2em;
+  margin-top: 0.3em;
+  pointer-events: auto;
+}
+.showtime .startEarly[hidden] {
+  display: none;
+}
+.showtime .roomBadge,
+.showtime .guestMix {
+  display: flex;
+  gap: 0.45em;
+  align-items: center;
+}
+.roomBadge i {
+  height: 1em;
+  border-inline-start: 1px solid #9894ce;
+}
+.roomBadge .ico {
+  color: #ff758e;
+}
+.hallOffline .roomBadge .ico {
+  color: #ffcf66;
+}
+.concertRoom .concertDock {
+  bottom: 2.2vh;
+}
+.frontRow {
+  position: absolute;
+  display: flex;
+  align-items: flex-end;
+  justify-content: safe center;
+  gap: clamp(4px, 1.35vw, 25px);
+  left: 0;
+  right: 0;
+  bottom: calc(2.2vh + clamp(65px, 10.7vh, 103px));
+  top: calc(var(--lip) + 2vh);
+  overflow: auto hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #887cbb transparent;
+  z-index: 1;
+  pointer-events: auto;
+}
+.frontRow:empty {
+  display: none;
+}
+.fanSeat {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 94%;
+  min-width: clamp(70px, 9vw, 145px);
+  gap: 4px;
+}
+.fanSeat span {
+  position: relative;
+  z-index: 1;
+  color: #fffced;
+  background: #20254cf7;
+  border: 1.5px solid #afa6ec;
+  font-size: clamp(11px, 1.65vh, 17px);
+  font-weight: 700;
+  padding: 0.24em 0.84em;
+  border-radius: 2em;
+  max-width: clamp(95px, 13vw, 220px);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.fanSeat.isMe span {
+  background: #ffe49e;
+  border-color: #fff4bc;
+  color: #241c46;
+  box-shadow: 0 0 9px #fede8555;
+}
+.fanSeat svg {
+  flex: 1;
+  min-height: 0;
+  height: 65%;
+  width: auto;
+  max-width: 18vw;
+  overflow: visible;
+}
+.live .fanSeat svg {
+  transform-origin: 50% 100%;
+  animation: cheer var(--beat) ease-in-out infinite;
+}
+.live .fanSeat:nth-child(2n) svg {
+  animation-delay: calc(var(--beat) * -0.35);
+}
+.enableAudio {
+  position: absolute;
+  left: 50%;
+  translate: -50%;
+  top: 36%;
+  z-index: 3;
+  font-size: clamp(13px, 2.2vh, 21px);
+}
+@media (max-height: 670px) {
+  .frontRow {
+    bottom: calc(2.2vh + 60px);
+  }
+}
+@media (max-height: 550px) {
+  .concertRoom .concertDock {
+    bottom: 1.5vh;
+  }
+  .frontRow {
+    top: calc(var(--lip) + 1.85vh);
+    bottom: calc(1.5vh + clamp(46px, 6.9vw, 56px));
+  }
+  .fanSeat {
+    gap: 1px;
+    height: 98%;
+  }
+  .fanSeat span {
+    font-size: 10px;
+    padding: 0.1em 0.52em;
+  }
+  .showtime .callBoard {
+    gap: 3px;
+  }
+  .showtime .startEarly:not([hidden]) {
+    padding: 0.3em 1.05em;
+  }
+  .roomBadge span,
+  .roomBadge i {
+    display: none;
+  }
+  .showtime .roomBadge,
+  .showtime .guestMix {
+    font-size: 12px;
+    padding: 0.4em 0.7em;
+  }
+}
+@media (max-width: 780px) and (min-height: 551px) {
+  .concertRoom:not(.soundCheck) .frontRow {
+    bottom: calc(3vh + 155px);
+  }
+  .roomBadge span,
+  .roomBadge i {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .concertRoom * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.saveSlot {
+  display: flex;
+  align-items: stretch;
+  border: 2px solid var(--dark);
+  border-radius: 16px;
+  overflow: hidden;
+  background: white;
+}
+.saveSlot .saveRow {
+  border: 0;
+  border-radius: 0;
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+}
+.saveSlot .saveRow span {
+  min-width: 0;
+}
+.saveSlot .saveRow:hover {
+  scale: 1;
+  background: #e1f4fa;
+}
+.saveSlot .removeSave {
+  width: 48px;
+  flex: none;
+  align-self: center;
+  aspect-ratio: 1;
+  color: #445d73;
+  border-radius: 50%;
+}
+.saveSlot .removeSave:enabled:hover {
+  color: #b82249;
+  background: #ffe0e4;
+}
+.saveSlot button:focus-visible {
+  outline-offset: -4px;
+}
+.saveName {
+  overflow-wrap: anywhere;
+}

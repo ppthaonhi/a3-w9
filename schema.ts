@@ -30,3 +30,12 @@ export const songs=sqliteTable("songs",{
 export const counters=sqliteTable("counters",{type:text("type").primaryKey(),n:integer("n").notNull()});
 export const listeners=sqliteTable("listeners",{id:text("id").primaryKey(),seen:integer("seen").notNull()});
 
+
+export const shows=sqliteTable("shows",{
+ ticket:text("ticket").primaryKey(),
+ secret:text("secret").notNull().unique(),
+ state:text("state").notNull(),
+ version:integer("version").notNull(),
+ score:text("score"),
+ seen:integer("seen").notNull()
+}, t=>[index("active_shows").on(t.seen)]);

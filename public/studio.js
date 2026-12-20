@@ -35,6 +35,7 @@ function newSong() {
     `<div class="setup">
  ${randomField(tr("Your name", "Tên của bạn"), "byline", nameLocal, 18, "name")}
  ${randomField(tr("Song title", "Tên bài hát"), "songTitle", freshSuggestion("title"), 64, "title")}
+ ${audienceButton()}
  <div class="modeButtons"><button class="btn primary soloMode">${icon("UserRound")}Solo</button><button class="btn duoMode">${icon("Users")}Duo</button></div>
  </div>`,
   );
@@ -464,7 +465,7 @@ function albumDetails(sharing = false) {
    .join("")}</div>
  <div class="linkArea">${ref ? "" : `<small>${tr("Saves this mix, names and lyrics on this server. People with access to DOOME can listen using the link.", "Lưu bản phối, tên và lời trên máy chủ này. Người có quyền vào DOOME có thể nghe qua liên kết.")}</small><button class="btn primary publish">${icon("Link")}${tr("Create listening link", "Tạo liên kết nghe")}</button>`}</div>
  <button type="button" class="getFiles">${icon("Download")}${tr("Download files", "Tải tệp về máy")}</button>
- ${!guestId && !id && !demoConcert ? btn(tr("Edit bass & choir", "Sửa bass và đồng ca"), "dialog.close();act('previous')", "Undo2", "editTake") : ""}</div>`,
+ ${!spectator && !guestId && !id && !demoConcert ? btn(tr("Edit bass & choir", "Sửa bass và đồng ca"), "dialog.close();act('previous')", "Undo2", "editTake") : ""}</div>`,
   );
   const area = $(".linkArea");
   $(".getFiles").onclick = () => openDownloads(current);

@@ -142,6 +142,96 @@ function tree(x, y, s, c, side = leafYellow) {
       ),
   );
 }
+// Crooked trunks, asymmetric crowns and small leaf clusters for the orchard.
+function orchard(x, y, size, form, light = false, flip = 1) {
+  const green = ["#479d7e", "#5fba8d", "#81cf9f", "#a7dea8", "#f8efae"];
+  const lime = ["#72b781", "#9acc84", "#cde391", "#f6efac", "#ffface"];
+  const [deep, mid, base, lit, yellow] = light ? lime : green;
+  const shapes = [
+    "M-10 23C-28 24-39 9-32-5C-32-19-19-26-10-24C1-40 26-29 27-14C44-3 32 19 18 17C13 27-1 28-10 23Z",
+    "M-18 20C-32 19-38 3-31-8C-36-18-22-29-10-25C-4-34 15-35 20-18C28-20 40-9 32 3C36 18 20 22 12 18C6 32-13 30-18 20Z",
+    "M-19 17C-31 16-39 3-31-8C-32-15-22-22-16-22C-7-41 18-32 18-23C31-24 35-8 32-1C42 13 23 29 8 22C-2 29-15 24-19 17Z",
+  ];
+  const clusters = [
+    [
+      [-9, -105, 1.45],
+      [22, -80, 0.97],
+      [-30, -87, 0.85],
+      [0, -141, 1.04],
+      [-26, -120, 0.83],
+      [19, -112, 0.84],
+      [-3, -89, 0.72],
+    ],
+    [
+      [-8, -91, 1.31],
+      [27, -90, 1.02],
+      [-32, -77, 0.98],
+      [11, -117, 1.13],
+      [-24, -111, 0.89],
+      [3, -80, 0.75],
+    ],
+    [
+      [-5, -102, 1.23],
+      [-21, -86, 0.86],
+      [15, -143, 0.87],
+      [-11, -125, 0.87],
+      [22, -108, 0.85],
+      [-2, -92, 0.72],
+    ],
+  ][form];
+  const twig =
+    path(
+      "M-8 2C0-24-7-48-5-74L-12-105Q-7-92-3-86L5-121Q0-79 2-59Q4-64 19-77L28-99L24-79L38-86Q13-72 2-52Q0-21 7 3Z",
+      "#337c65",
+    ) +
+    path(
+      "M-3-36Q-6-57-22-70L-29-91M-21-70L-38-76M0-58Q-6-69-2-80",
+      "none",
+      "#337c65",
+      3.8,
+    ) +
+    path("M-3-3Q1-27-3-50", "none", "#64aa80", 1.7);
+  function crown([px, py, k], i) {
+    const shape = shapes[(i + form) % 3];
+    const hue = i === 0 ? deep : i < 3 ? mid : i === 3 ? lit : base;
+    const leaves = rep(4, (j) => {
+      const a = ((i * 23 + j * 37 + form * 6) % 44) - 22;
+      const b = ((i * 17 + j * 16) % 25) - 18;
+      return group(
+        a,
+        b,
+        0.72 + (j % 3) * 0.14,
+        path("M-4 1Q-4-5 6-5Q5 1-4 1", j === 1 ? yellow : i > 2 ? lit : base),
+        j % 2 ? 24 : -28,
+      );
+    });
+    return group(
+      px,
+      py,
+      k,
+      path(shape, hue) +
+        path(
+          "M-28-10Q-25-25-14-22Q-4-36 10-25Q1-24-4-16Q-15-20-20-8Z",
+          i > 2 ? "#fffbb73e" : "#e6ffa629",
+        ) +
+        leaves,
+      ((i % 3) - 1) * 9,
+    );
+  }
+  return group(
+    x,
+    y,
+    size * flip + " " + size,
+    clusters.slice(0, 3).map(crown).join("") +
+      twig +
+      `<g class="windLeaves" style="--breeze:${-form * 2 - (x % 5)}s">${clusters
+        .slice(3)
+        .map((t, i) => crown(t, i + 3))
+        .join("")}</g>`,
+    form === 2 ? 3 : -2,
+  );
+}
+
 const barn = group(
   55,
   331,
@@ -222,14 +312,15 @@ function field() {
         "#a6dfc2",
       ) +
       mill +
-      tree(101, 320, 1.6, pine) +
-      tree(382, 329, 1.1, leafYellow, "#80cca5") +
-      tree(427, 339, 0.74, "#94d9b1") +
+      orchard(55, 323, 1.56, 2, false, -1) +
+      orchard(368, 326, 1.06, 1, true) +
+      orchard(424, 336, 0.79, 2, false, -1) +
       barn +
-      tree(1396, 351, 1.95, pine, "#80cca5") +
-      tree(1311, 333, 1.48, leafYellow, "#80cca5") +
-      tree(1110, 310, 0.96, "#80cca5") +
-      tree(1057, 312, 0.68, leafYellow, pine) +
+      orchard(1405, 332, 1.82, 0, false, -1) +
+      orchard(1303, 326, 1.28, 1, true) +
+      orchard(1345, 322, 0.88, 0) +
+      orchard(1114, 318, 0.88, 2, false, -1) +
+      orchard(1063, 315, 0.67, 1, true) +
       path(
         "M0 308Q234 279 462 317Q730 373 976 299Q1188 235 1440 321V500H0",
         "#b6e9c8",

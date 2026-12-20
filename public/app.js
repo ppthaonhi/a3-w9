@@ -49,17 +49,20 @@ function modal(t, b) {
 function controls() {
   $("nav").innerHTML =
     (screen
-      ? round("House", "home()", tr("Lobby", "Về sảnh")) +
+      ? audienceNav() +
+        round("House", "home()", tr("Lobby", "Về sảnh")) +
         round("Settings", "settings()", tr("Settings", "Cài đặt"))
       : "") +
     round(muted ? "VolumeX" : "Volume2", "sound()", tr("Sound", "Âm thanh")) +
     round("CircleHelp", "help()", tr("How to play", "Cách chơi"));
+  refreshSeats();
   $("aside").innerHTML = screen
     ? ""
     : round("Settings", "settings()", tr("Settings", "Cài đặt")) +
       round("UserRound", "profile()", tr("Profile", "Hồ sơ"));
 }
 function sound() {
+  audio.resume();
   muted = !muted;
   volume();
   controls();
@@ -89,13 +92,13 @@ function help() {
   modal(
     tr("How to play", "Cách chơi"),
     tr(
-      "<p>Play solo or send a Duo room code to a friend.</p><p>Hold a sheep to hear its chord. Each accessory shape has a picking style. Tap a colour above the pen to highlight a chord family. Tap it again to see the whole flock. Choose 2–4 sheep, or 1–2 each in Duo. Drag into the right pen, then drag your sheep there to change the chord order. Tap to return one.</p><p>Pin your lyrics to the wall. Try the bass sheep freely. Tap Record to save your gestures. Make a record, then try different mixes at the concert. Tap a reaction to cheer on the sheep. Open the share icon to see the album and invite listeners.</p><p>Both players confirm before each stage. A coral tag shows which sheep your partner is playing. Only the author can edit a signed verse.</p>",
-      "<p>Chơi Solo hoặc tạo phòng Duo rồi gửi mã cho bạn. Cả hai cần xác nhận để bắt đầu và qua từng chặng. Chỉ người ký tên trên giấy mới có thể sửa hoặc bỏ tờ giấy đó.</p><p>Giữ cừu để nghe hợp âm. Kiểu phụ kiện cho biết cách gảy. Chạm vào một màu phía trên chuồng để làm nổi bật nhóm hợp âm. Chạm lại để xem cả đàn. Kéo cừu sang chuồng phải. Chọn 2–4 con khi chơi Solo, mỗi người 1–2 con khi chơi Duo, rồi kéo các con trong chuồng phải để đổi thứ tự. Chạm để trả cừu về.</p><p>Lấy giấy, viết lời và dán lên tường. Thử bass thoải mái, bấm Thu bass để ghi các nốt tiếp theo. Tạo đĩa rồi thử các kiểu phối khác nhau tại buổi diễn. Chạm biểu tượng cảm xúc để cổ vũ. Mở nút chia sẻ để xem album và mời bạn nghe.</p><p>Trong Duo, thẻ tên màu hồng cho biết bạn chơi cùng đang cầm con nào.</p>",
+      "<p>Play solo or send a Duo room code to a friend. Use Invite audience to share a separate QR and set the wait before the concert.</p><p>Hold a sheep to hear its chord. Each accessory shape has a picking style. Tap a colour above the pen to highlight a chord family. Tap it again to see the whole flock. Choose 2–4 sheep, or 1–2 each in Duo. Drag into the right pen, then drag your sheep there to change the chord order. Tap to return one.</p><p>Pin your lyrics to the wall. Try the bass sheep freely. Tap Record to save your gestures. Make a record, then try different mixes at the concert. Tap a reaction to cheer on the sheep. Open the share icon to see the album and invite listeners.</p><p>Both players confirm before each stage. A coral tag shows which sheep your partner is playing. Only the author can edit a signed verse.</p>",
+      "<p>Chơi Solo hoặc tạo phòng Duo rồi gửi mã cho bạn. Chọn Mời khán giả để chia sẻ QR riêng và hẹn giờ trước buổi diễn. Cả hai cần xác nhận để bắt đầu và qua từng chặng. Chỉ người ký tên trên giấy mới có thể sửa hoặc bỏ tờ giấy đó.</p><p>Giữ cừu để nghe hợp âm. Kiểu phụ kiện cho biết cách gảy. Chạm vào một màu phía trên chuồng để làm nổi bật nhóm hợp âm. Chạm lại để xem cả đàn. Kéo cừu sang chuồng phải. Chọn 2–4 con khi chơi Solo, mỗi người 1–2 con khi chơi Duo, rồi kéo các con trong chuồng phải để đổi thứ tự. Chạm để trả cừu về.</p><p>Lấy giấy, viết lời và dán lên tường. Thử bass thoải mái, bấm Thu bass để ghi các nốt tiếp theo. Tạo đĩa rồi thử các kiểu phối khác nhau tại buổi diễn. Chạm biểu tượng cảm xúc để cổ vũ. Mở nút chia sẻ để xem album và mời bạn nghe.</p><p>Trong Duo, thẻ tên màu hồng cho biết bạn chơi cùng đang cầm con nào.</p>",
     ),
   );
 }
 function home() {
-  if (demoConcert || guestId) {
+  if (demoConcert || guestId || spectator) {
     leave();
     return;
   }
@@ -252,6 +255,7 @@ function solo() {
   if (busy) return;
   s.names = [nameLocal];
   s.stage = 1;
+  s.v++;
   beginSave();
   start();
 }
@@ -389,6 +393,7 @@ async function soloAction(a, x) {
     playhead = 0;
     mixChoice = undefined;
     delete s.shared;
+    delete s.performed;
     album = null;
     heard = false;
     reactionCounts = {};
@@ -474,6 +479,7 @@ function render() {
     stopProgression();
     screen = s.stage;
     trackStage();
+    advanceShow();
     document.body.dataset.stage = screen;
     controls();
     main.innerHTML = `${screen === 2 ? insideBarn() : screen === 3 ? bassMeadow() : ""}${!id && screen < 4 ? wordmark(true) : ""}${stageProgress(screen)}<header><h1>${titles[screen]}</h1><div class="stageHint">${tips[screen]}</div></header><section></section><footer></footer>`;
@@ -990,7 +996,8 @@ let code = new URLSearchParams(location.search).get("room");
 const demoConcert =
   !code && new URLSearchParams(location.search).has("concert");
 bootDone();
-if (guestId) loadShared(guestId);
+if (spectator) welcomeFan();
+else if (guestId) loadShared(guestId);
 else if (code !== null) invitePrompt(parseInvite(location.href));
 else if (
   location.origin === publicFarmOrigin &&

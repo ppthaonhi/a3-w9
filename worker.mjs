@@ -1,4 +1,5 @@
 import assets from "embedded:assets";
+import { showAPI } from "./shared/show-server.cjs";
 import qr from "./shared/room-qr.cjs";
 import qrLink from "./shared/qr-link.cjs";
 import { fresh, change, cheerTypes } from "./shared/game.cjs";
@@ -178,7 +179,7 @@ function randomRoomCode() {
   const r = crypto.getRandomValues(new Uint32Array(2));
   return String.fromCharCode(65 + (r[0] % 26)) + "-" + (100 + (r[1] % 900));
 }
-async function createRoom(store, name, title) {
+async function createRoom(store, name, title, showKey) {
   const { statement, run, batch, progress } = store;
   const now = Date.now(),
     ref = randomID(),
@@ -186,6 +187,7 @@ async function createRoom(store, name, title) {
   const game = {
     ...fresh(),
     invite: ref,
+    showKey: unique(showKey) ? showKey : randomID(),
     title: text(title, 64),
     names: [text(name, 18) || "DOOME"],
     v: 1,
@@ -321,7 +323,7 @@ async function gameAPI(store, body, ip) {
   if (a === "song" || a === "hint") return json(null);
   if (a === "create") {
     if (!limit("create" + ip, 24)) return bad("Slow down", 429);
-    return createRoom(store, name, x?.title);
+    return createRoom(store, name, x?.title, x?.showKey);
   }
   if (typeof id !== "string" || !/^[A-Z]-[0-9]{3}$/.test(id)) return missing();
   if (a === "join" && !limit("join" + ip, 40)) return bad("Slow down", 429);
@@ -366,6 +368,18 @@ async function gameAPI(store, body, ip) {
     if (["watch", "perform", "cheer", "cheers"].includes(a))
       return frame(store, r, p, body, ip);
     const game = JSON.parse(r.game);
+    if (a === "closeRoom") {
+      if (p !== 0) return bad("Host only", 403);
+      await store.batch([
+        store.statement("DELETE FROM shows WHERE secret=?", game.showKey || ""),
+        store.statement(
+          "DELETE FROM rooms WHERE ref=? AND host=?",
+          r.ref,
+          token,
+        ),
+      ]);
+      return json({ closed: true });
+    }
     if (a === "rotateInvite") {
       if (p !== 0 || game.stage !== 0)
         return bad("Chỉ chủ phòng có thể đổi mã ở sảnh", 403);
@@ -482,13 +496,22 @@ async function server(request, env) {
       !request.headers.get("content-type")?.startsWith("application/json")
     )
       return bad("Request format", 403);
-    const max = path === "/api/songs" ? 85000 : 18000;
+    const max = ["/api/songs", "/api/show"].includes(path) ? 85000 : 18000;
     if (+request.headers.get("content-length") > max) return bad("Limit", 413);
     const raw = await request.text();
     if (raw.length > max) return bad("Limit", 413);
     body = JSON.parse(raw);
     if (!body || typeof body !== "object" || Array.isArray(body))
       return bad("Expected object");
+  }
+  if (path === "/api/show" && post) {
+    const { data, status } = await showAPI(store, body, {
+      randomID,
+      snapshot,
+      limit,
+      ip,
+    });
+    return json(data, status);
   }
   if (path === "/api" && post) return gameAPI(store, body, ip);
   if (path === "/api/health")

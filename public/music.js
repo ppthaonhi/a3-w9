@@ -22,6 +22,7 @@ async function finalSong(remix = false) {
   } catch (error) {
     if (remix) throw error;
     console.error(error);
+    prepStage?.destroy();
     $("section").innerHTML =
       "<p>" +
       tr("Could not prepare the concert.", "Chưa thể chuẩn bị buổi diễn.") +
@@ -33,7 +34,14 @@ async function finalSong(remix = false) {
 }
 async function renderSong(remix) {
   let sec = $("section");
-  const report = remix ? () => {} : recordLoading(sec);
+  const firstNight =
+    !remix &&
+    !guestId &&
+    !demoConcert &&
+    (spectator || (!s.performed && !playhead));
+  if (firstNight && (!spectator || !prepStage)) mountWarmup();
+  const prep = firstNight ? prepStage : null;
+  const report = prep ? prep.report : remix ? () => {} : recordLoading(sec);
   report(
     tr(
       "Preparing the band and record art…",
@@ -53,6 +61,7 @@ async function renderSong(remix) {
   songPlan = plan;
   if (!ready) {
     if (remix) throw new Error("Instrument bank unavailable");
+    prep?.destroy();
     sec.innerHTML =
       "<p>" +
       tr("Could not load instrument sounds.", "Không tải được tiếng đàn.") +
@@ -129,7 +138,17 @@ async function renderSong(remix) {
   report(tr("Balancing the sound…", "Đang cân bằng âm lượng…"));
   await new Promise((r) => setTimeout(r, 25));
   levelRecording(buffer);
+  if (prep && prep !== prepStage) return;
+  const premiere = prep
+    ? await openCurtain(prep, { title, mix: form.style.id, plan })
+    : null;
+  if (prep && prep !== prepStage) return;
+  if (!spectator && firstNight) {
+    s.performed = true;
+    saveProgress();
+  }
   showConcert(sec, {
+    premiere,
     title,
     cover,
     lines,
@@ -139,7 +158,8 @@ async function renderSong(remix) {
     bassCues,
     remix,
   });
-  installAlbum(title, cover, form, { buffer, plucks, sheet, picture });
+  if (spectator) liveGuestControls();
+  else installAlbum(title, cover, form, { buffer, plucks, sheet, picture });
 }
 function levelRecording(buffer) {
   // Preserve the stereo balance and allow true-peak headroom in the WAV.

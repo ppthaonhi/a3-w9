@@ -1,11 +1,13 @@
 // Stage coordinates have their origin on the centre line. Only the rig scales
 // horizontally. The musicians and the audience keep their proportions.
 function concertArt(width, height, cast, headroom) {
-  const unit = Math.min(width / 720, (height - headroom) / 740);
+  // Reserve a nameplate row above the player controls.
+  const seats = cast.venue ? Math.max(0, (height - headroom) * 0.085) : 0;
+  const unit = Math.min(width / 720, (height - headroom - seats) / 740);
   const W = width / unit,
     H = height / unit,
     inset = headroom / unit,
-    extra = H - inset - 740;
+    extra = H - inset - seats / unit - 740;
   const sx = Math.min(1, W / 1140),
     size = Math.sqrt(sx);
   const top = inset + 87 + extra * 0.22,
@@ -235,7 +237,7 @@ function concertArt(width, height, cast, headroom) {
         bulb(-526 + i * 18, stageLip - 6, 3.6, colors[i % 3]) +
         bulb(526 - i * 18, stageLip - 6, 3.6, colors[i % 3]),
     );
-  art += group(0, 0, sx + " 1", background + base + roof) + marquee;
+  art += group(0, 0, sx + " 1", background + base);
   // Speaker stacks.
   function speaker() {
     return (
@@ -289,26 +291,27 @@ function concertArt(width, height, cast, headroom) {
     );
     return `<g class="bassGuitar">${i === 3 ? group(124, 0, "-1 1", guitar) : guitar}</g>`;
   }
-  art += rep(4, (i) => {
-    const x = (i - 1.5) * 202 * sx;
-    const scale = Math.min(1.08 * size, 1.18 * sx);
-    const label = "EADG"[i];
-    const badge =
-      rect(-22, -14, 44, 28, night, 13, "#86ddec", 2.4) +
-      `<text text-anchor="middle" font-family="Be Vietnam Pro" font-size="21" font-weight="900" y="8" fill="${milk}">${label}</text>`;
-    return (
-      `<g class="bassSeat" data-string="${label}">` +
-      dot(x, tier - 1, 67 * scale, "#9c597f", 10 * scale) +
-      group(
-        x - 62 * scale,
-        tier - 94 * scale,
-        scale,
-        `<g class="performer bassSheep bassPlayer" data-string="${label}" data-bass="${i}" style="--delay:${-i * 0.13}s">${bassBody(i)}${instrument(i)}</g>`,
-      ) +
-      group(x, tier + 14, 1, `<g class="bassBadge">${badge}</g>`) +
-      "</g>"
-    );
-  });
+  if (!cast.warmup)
+    art += rep(4, (i) => {
+      const x = (i - 1.5) * 202 * sx;
+      const scale = Math.min(1.08 * size, 1.18 * sx);
+      const label = "EADG"[i];
+      const badge =
+        rect(-22, -14, 44, 28, night, 13, "#86ddec", 2.4) +
+        `<text text-anchor="middle" font-family="Be Vietnam Pro" font-size="21" font-weight="900" y="8" fill="${milk}">${label}</text>`;
+      return (
+        `<g class="bassSeat" data-string="${label}">` +
+        dot(x, tier - 1, 67 * scale, "#9c597f", 10 * scale) +
+        group(
+          x - 62 * scale,
+          tier - 94 * scale,
+          scale,
+          `<g class="performer bassSheep bassPlayer" data-string="${label}" data-bass="${i}" style="--delay:${-i * 0.13}s">${bassBody(i)}${instrument(i)}</g>`,
+        ) +
+        group(x, tier + 14, 1, `<g class="bassBadge">${badge}</g>`) +
+        "</g>"
+      );
+    });
   // Every selected slot has a place, including matching picks from older songs.
   const count = cast.chosen.length;
   const positions = {
@@ -405,7 +408,11 @@ function concertArt(width, height, cast, headroom) {
         rect(-71 + i * 6.9, 18, 4, 9, i % 3 === 2 ? "#92f4ec" : milk, 2),
       ),
   );
-  art += audience(W, H, stageLip, sx, cast.audience);
+  if (cast.venue) {
+    art += group(0, 0, sx + " 1", velvetDrape(top + 28, floor + 6));
+    art += backgroundFans(W, H, stageLip, sx);
+  } else art += audience(W, H, stageLip, sx, cast.audience);
+  art += group(0, 0, sx + " 1", roof) + marquee;
   art += rep(38, (n) =>
     group(
       (random() - 0.5) * W,
@@ -425,6 +432,8 @@ function concertArt(width, height, cast, headroom) {
     deck: (deck - 4) * unit,
     record: 74 * size * unit,
     lip: (stageLip - 6) * unit,
+    stageCenter: ((top + floor + 50) * unit) / 2,
+    warmCenter: ((top + 62 + tier) * unit) / 2,
     unit,
   };
 }
@@ -512,17 +521,22 @@ function audience(W, H, lip, sx, ids) {
 }
 function showConcert(
   sec,
-  { title, cover, lines, buffer, form, cues, bassCues, remix },
+  { title, cover, lines, buffer, form, cues, bassCues, remix, premiere },
 ) {
   const { duration, beat, bars, barSec, style, bpm } = form;
   const claps = audienceAudio();
   let encoreDuration = 3.02;
   let applauseSource;
   const cast = concertCast(s.picks);
+  cast.venue = !!premiere || venue.joined();
   const toggleLabel = tr("Play or pause", "Phát hoặc tạm dừng");
   const time = (t) =>
     Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
-  sec.className = "showtime";
+  prepStage?.destroy();
+  sec.className =
+    "showtime" +
+    (cast.venue ? " concertRoom" : "") +
+    (premiere ? " openingNight" : "");
   sec.style.setProperty("--beat", beat + "s");
   sec.innerHTML = `<div class="scenery"></div>
    <button class="mixPick" title="${tr("Change arrangement", "Đổi bản phối")}">${icon("Shuffle")}<span>${style.name}</span></button>
@@ -535,6 +549,7 @@ function showConcert(
    </div>
    <button type="button" class="round shareButton" aria-haspopup="dialog" title="${tr("Share", "Chia sẻ")}" aria-label="${tr("Share", "Chia sẻ")}">${icon("Share2")}</button>
    <button type="button" class="round downloadButton" aria-haspopup="dialog" title="${tr("Download", "Tải xuống")}" aria-label="${tr("Download", "Tải xuống")}">${icon("Download")}</button></div><div class="cheers" role="group" aria-label="${tr("Cheer for the band", "Cổ vũ ban nhạc")}"></div></div>`;
+  if (cast.venue) attachAudience(sec);
   installReactions(sec);
   const scenery = $(".scenery"),
     seek = $("#seek"),
@@ -548,7 +563,11 @@ function showConcert(
     line = -1,
     lastCue,
     frame,
-    pos = playhead >= duration ? 0 : playhead,
+    pos = premiere
+      ? Math.max(0, Math.min(duration, (venue.now() - premiere) / 1000))
+      : playhead >= duration
+        ? 0
+        : playhead,
     startAt,
     src,
     playing = false;
@@ -571,6 +590,7 @@ function showConcert(
       headroom,
     );
     scenery.innerHTML = art;
+    if (cast.venue) enableSingers(scenery);
     showNoteNames();
     sec.style.setProperty("--deck", deck + "px");
     sec.style.setProperty("--lip", lip + "px");
@@ -580,16 +600,17 @@ function showConcert(
     bassPlayers = [...scenery.querySelectorAll(".bassPlayer")];
     lastBass = null;
     bassPlayers.forEach((el) => poseSheep(el, 0, false));
-    for (const el of singers) {
-      const set = (q, x, y, cy) => {
-        const node = el.querySelector(q);
-        node.setAttribute("rx", x);
-        node.setAttribute("ry", y);
-        node.setAttribute("cy", cy);
-      };
-      set(".vowel", 9, 7.6, 19);
-      set(".tongue", 5, 2.25, 23.6);
-    }
+    if (!cast.venue)
+      for (const el of singers) {
+        const set = (q, x, y, cy) => {
+          const node = el.querySelector(q);
+          node.setAttribute("rx", x);
+          node.setAttribute("ry", y);
+          node.setAttribute("cy", cy);
+        };
+        set(".vowel", 9, 7.6, 19);
+        set(".tongue", 5, 2.25, 23.6);
+      }
     lastCue = undefined;
     if (line >= 0) pose(null);
   }
@@ -679,10 +700,11 @@ function showConcert(
     saveProgress();
   }
   function play() {
+    sec.querySelector(".enableAudio")?.remove();
     countListen();
     audio.resume();
     if (pos >= duration - 0.01) pos = 0;
-    const delay = inserted || prefs.still ? 0 : 1.04;
+    const delay = inserted || prefs.still || premiere ? 0 : 1.04;
     if (!inserted) sec.classList.add("inserted");
     inserted = true;
     src = audio.createBufferSource();
@@ -729,14 +751,34 @@ function showConcert(
     saveProgress();
   };
   update();
-  if ((remix || !demoConcert) && audio.state === "running" && playhead === 0)
+  if (premiere) {
+    if (audio.state === "running" && pos < duration) play();
+    else if (pos < duration)
+      offerAudioSync(sec, premiere, duration, (offset) => {
+        pos = offset;
+        play();
+      });
+    setTimeout(() => sec.classList.remove("openingNight"), 1050);
+  } else if (
+    (remix || !demoConcert) &&
+    audio.state === "running" &&
+    playhead === 0
+  )
     play();
-  if (guestId) {
+  if (guestId || spectator) {
     const guestLabel = $(".mixPick");
     guestLabel.outerHTML = `<span class="mixPick guestMix">${icon("Headphones")}${style.name}</span>`;
     return;
   }
   $(".mixPick").onclick = () => {
+    if (venue.joined() && venue.now() < venue.state.starts + duration * 1000) {
+      return toast(
+        tr(
+          "Change the mix after the live performance.",
+          "Bạn có thể đổi bản phối khi buổi diễn kết thúc.",
+        ),
+      );
+    }
     const descriptions = tr(
       [
         "Nylon guitar · Strings · 3/4",

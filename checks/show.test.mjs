@@ -1,0 +1,152 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import worker from "../dist/server/index.js";
+import { testDatabase } from "./database.mjs";
+const DB = testDatabase();
+const api = async (body, route = "/api/show", status = 200) => {
+  const res = await worker.fetch(
+    new Request("https://doome.test" + route, {
+      method: "POST",
+      body: JSON.stringify(body),
+      headers: { "Content-Type": "application/json" },
+    }),
+    { DB },
+  );
+  assert.equal(res.status, status, JSON.stringify(body));
+  return res.json();
+};
+const show = (creds, a, props = {}, status = 200) =>
+  api({ ...creds, a, ...props }, "/api/show", status);
+const game = {
+  names: ["Mai"],
+  stage: 4,
+  picks: [
+    { x: 17, p: 0 },
+    { x: 3, p: 0 },
+  ],
+  notes: [{ p: 0, text: "Cừu hát trong đêm" }],
+  voices: [],
+  bass: [{ x: 3, p: 0 }],
+};
+test("An early pass is independent of the Duo seat, even when its room code rotates", async () => {
+  const secret = "3".repeat(24);
+  const band = { secret };
+  const { ticket } = await show(band, "open", {
+    stage: 0,
+    rev: 0,
+    title: "Gió",
+  });
+  const host = await api(
+    { a: "create", name: "Mai", x: { showKey: secret } },
+    "/api",
+  );
+  assert.equal(host.s.showKey, secret);
+  const fan = { ticket, visitor: "2".repeat(24) };
+  const seat = await show(fan, "join", { name: "Thảo" });
+  assert.equal(seat.people.length, 1);
+  assert(!JSON.stringify(seat).includes(secret));
+  assert(!JSON.stringify(seat).includes(fan.visitor));
+  assert(!JSON.stringify(seat).includes(host.s.invite));
+  const roll = await api(
+    { a: "rotateInvite", ...host, x: { invite: host.s.invite } },
+    "/api",
+  );
+  const partner = await api(
+    { a: "join", id: roll.id, name: "Bình", x: { invite: roll.s.invite } },
+    "/api",
+  );
+  assert.equal(partner.s.showKey, secret);
+  assert.equal(partner.p, 1);
+  assert.equal((await show(band, "poll")).ticket, ticket);
+  await show(fan, "progress", { stage: 4, rev: 999 }, 403);
+  await show(fan, "skip", {}, 403);
+  await show(fan, "mix", { game }, 403);
+  await show(fan, "poll", { visitor: "x".repeat(24) }, 401);
+  await show(fan, "leave");
+  assert.equal((await show(band, "poll")).people.length, 0);
+});
+test("Solo soundcheck, audience, cheers, curtain timer, ready barrier and rewind", async () => {
+  const band = { secret: "C".repeat(24) };
+  const { ticket } = await show(band, "open", { stage: 1, rev: 0 });
+  const a = { ticket, visitor: "7".repeat(24) },
+    b = { ticket, visitor: "8".repeat(24) };
+  const initial = await show(a, "join", { name: "An" });
+  assert.equal((await show(a, "join", { name: "An" })).me, initial.me);
+  assert.equal((await show(b, "join", { name: "B" })).people.length, 2);
+  assert.deepEqual(initial.picks, []);
+  await show(a, "event", { kind: "mic", index: 17 }, 409);
+  await show(band, "progress", {
+    stage: 2,
+    rev: 3,
+    picks: [17, 3],
+    notes: game.notes,
+  });
+  const rehearsing = await show(a, "poll");
+  assert.deepEqual(rehearsing.picks, [17, 3]);
+  assert(!JSON.stringify(rehearsing).includes("Cừu hát"));
+  await show(a, "event", { kind: "mic", index: 10 }, 409);
+  await show(a, "event", { kind: "mic", index: 17 });
+  const heard = await show(b, "poll", { after: 0 });
+  assert.equal(heard.events[0].by, initial.me);
+  assert.equal(heard.events[0].index, 17);
+  await show(band, "delay", { seconds: 60 });
+  const closed = await show(band, "progress", {
+    stage: 4,
+    rev: 7,
+    picks: [17, 3],
+  });
+  assert.equal(closed.until - closed.now > 59000, true);
+  await show(a, "event", { kind: "dance", index: 17 }, 409);
+  const mixed = await show(band, "mix", {
+    game: { ...game, showKey: band.secret },
+    title: "Gió",
+    rev: 7,
+  });
+  assert(mixed.mixed && !mixed.starts);
+  const received = await show(a, "score");
+  assert.equal(received.score.game.notes[0].text, game.notes[0].text);
+  assert(!JSON.stringify(received).includes(band.secret));
+  await show(a, "ready", { mixed: mixed.mixed });
+  assert.equal((await show(band, "skip")).starts, 0);
+  const start = await show(b, "ready", { mixed: mixed.mixed });
+  assert(start.starts - start.now >= 3000);
+  assert.equal((await show(band, "poll")).starts, start.starts);
+  await show(band, "progress", { stage: 2, rev: 4, picks: [4, 5] });
+  assert.equal((await show(a, "poll")).stage, 4);
+  await show(b, "event", { kind: "rocket" });
+  assert.equal(
+    (await show(a, "poll", { after: heard.serial })).events.at(-1).kind,
+    "rocket",
+  );
+  await show(band, "progress", { stage: 3, rev: 8, picks: [17, 3] });
+  const reset = await show(a, "score");
+  assert.equal(reset.starts, 0);
+  assert(!reset.score);
+});
+
+test("Only a host can close a Duo room. A stale host code still closes its own concert", async () => {
+  const secret = "Y".repeat(24);
+  const { ticket } = await show({ secret }, "open", { stage: 0, rev: 0 });
+  const host = await api(
+    { a: "create", name: "Mai", x: { showKey: secret } },
+    "/api",
+  );
+  const old = host.id;
+  const peer = await api(
+    { a: "join", name: "T", id: old, x: { invite: host.s.invite } },
+    "/api",
+  );
+  await api({ a: "closeRoom", id: old, token: peer.token }, "/api", 403);
+  await show({ ticket }, "close", {}, 403);
+  const roll = await api(
+    { a: "rotateInvite", ...host, x: { invite: host.s.invite } },
+    "/api",
+  );
+  const closed = await api(
+    { a: "closeRoom", id: old, roomKey: host.s.invite, token: host.token },
+    "/api",
+  );
+  assert(closed.closed);
+  await api({ a: "poll", id: roll.id, token: peer.token }, "/api", 404);
+  await show({ ticket }, "info", {}, 404);
+});

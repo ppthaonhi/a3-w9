@@ -186,7 +186,11 @@ function saves() {
 }
 function chooseSave() {
   const list = saves();
-  if (list.length === 1) return resumeGame(list[0].key);
+  if (!list.length) {
+    dialog.close();
+    lobby();
+    return;
+  }
   modal(tr("Continue", "Chơi tiếp"), '<div class="saveList"></div>');
   for (const v of list) {
     const row = document.createElement("button");
@@ -212,8 +216,89 @@ function chooseSave() {
       esc(preview.slice(0, 28)) +
       "</small></span>";
     row.onclick = () => resumeGame(v.key);
-    $(".saveList").append(row);
+    const wrap = document.createElement("div");
+    wrap.className = "saveSlot";
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "removeSave";
+    remove.setAttribute(
+      "aria-label",
+      tr("Delete", "Xoá") + " " + title + " · " + (v.s.title || when),
+    );
+    remove.title = tr("Delete", "Xoá");
+    remove.innerHTML = icon("X");
+    remove.onclick = () => confirmRemoveSave(v, title);
+    wrap.append(row, remove);
+    $(".saveList").append(wrap);
   }
+}
+function confirmRemoveSave(v, label) {
+  const host = v.id && v.me === 0;
+  const message = host
+    ? tr(
+        "This closes the room for both players and the audience, and removes your save.",
+        "Phòng sẽ đóng với cả hai người chơi và khán giả. Bản lưu của bạn sẽ bị xoá.",
+      )
+    : v.id
+      ? tr(
+          "Remove this save from this device? Your partner’s room will stay open.",
+          "Xoá bản lưu trên máy này? Phòng của bạn chơi cùng vẫn mở.",
+        )
+      : tr(
+          "This removes the solo save and closes its audience link.",
+          "Bản lưu Solo sẽ bị xoá và vé khán giả sẽ hết hiệu lực.",
+        );
+  modal(
+    host
+      ? tr("Delete room?", "Xoá phòng?")
+      : tr("Delete save?", "Xoá bản lưu?"),
+    `<p class="saveName"><b>${esc(label)} · ${esc(v.s.title || "DOOME")}</b></p><p>${message}</p>
+ <div class="actions"><button class="btn cancelDelete">${tr("Cancel", "Huỷ")}</button><button class="btn primary confirmDelete">${tr("Delete", "Xoá")}</button></div>`,
+  );
+  const back = $(".cancelDelete"),
+    remove = $(".confirmDelete");
+  back.onclick = chooseSave;
+  back.focus();
+  remove.onclick = async () => {
+    back.disabled = remove.disabled = true;
+    remove.innerHTML = loadingInline(tr("Deleting…", "Đang xoá…"));
+    try {
+      if (host) {
+        const response = await fetch("/api", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: AbortSignal.timeout(8000),
+          body: JSON.stringify({
+            a: "closeRoom",
+            id: v.id,
+            token: v.token,
+            roomKey: v.s.roomKey || v.s.invite,
+          }),
+        });
+        const result = await response.json();
+        if (
+          !result.closed &&
+          result.error !== "Không tìm thấy phòng" &&
+          result.error !== "Phiên đã hết hạn"
+        )
+          throw Error();
+      } else if (!v.id && v.s.showKey)
+        await studioRequest("show", { a: "close", secret: v.s.showKey });
+      localStorage.removeItem(v.key);
+      if (sessionStorage.activeSong === v.key)
+        sessionStorage.removeItem("activeSong");
+      chooseSave();
+    } catch {
+      back.disabled = remove.disabled = false;
+      remove.textContent = tr("Retry", "Thử lại");
+      toast(
+        tr(
+          "Could not close the room. Check your connection.",
+          "Chưa thể đóng phòng. Kiểm tra kết nối nhé.",
+        ),
+      );
+    }
+  };
 }
 async function resumeGame(key) {
   if (busy || !localStorage[key]) return;
@@ -258,6 +343,7 @@ async function resumeGame(key) {
           v.me = 0;
           delete v.token;
           delete v.id;
+          delete v.s.showKey;
           localStorage[key] = JSON.stringify(v);
           resumeGame(key);
         };
@@ -291,7 +377,8 @@ async function resumeGame(key) {
 }
 function leave() {
   saveProgress();
-  if (!guestId && !demoConcert) sessionStorage.removeItem("activeSong");
+  if (!spectator && !guestId && !demoConcert)
+    sessionStorage.removeItem("activeSong");
   slot = null;
   farmWindow().location.href = location.pathname;
 }

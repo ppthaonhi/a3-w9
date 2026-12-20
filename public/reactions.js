@@ -104,7 +104,7 @@ function installReactions(section) {
     buttons = {};
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const palette = ["#ff7495", "#ffdd6d", "#a0eeff", "#84f1bd", "#fffced"];
-  const duo = !!(id && token);
+  const duo = !!(id && token && !venue.joined());
   let active = [],
     raf,
     lastTap,
@@ -145,6 +145,7 @@ function installReactions(section) {
         clearCombo = setTimeout(() => delete button.dataset.combo, 1150);
       }
       launch(key, false);
+      if (venue.joined()) sendFanEvent(key);
       postReaction(key);
       if (duo)
         api("cheer", album?.ref ? { type: key, share: album.ref } : key).catch(
@@ -383,7 +384,7 @@ function installReactions(section) {
   // Keep concert traffic separate from the saved game and stop on a remix or exit.
   let lastCheer = null;
   async function receive() {
-    if (!tray.isConnected) return;
+    if (!tray.isConnected || venue.joined()) return;
     if (!document.hidden) {
       try {
         const result = await api("cheers", { after: lastCheer });

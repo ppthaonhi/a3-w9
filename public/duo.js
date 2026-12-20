@@ -16,7 +16,8 @@ function resetGameURL() {
     window.parent.history.replaceState(null, "", location.pathname);
 }
 function startDuo() {
-  if (!isOwnerPreview) return room("create", { title: s.title });
+  if (!isOwnerPreview)
+    return room("create", { title: s.title, showKey: s.showKey });
   const hash = new URLSearchParams({ name: nameLocal, title: s.title, lang });
   farmWindow().location.assign(publicFarmOrigin + "/#new-duo?" + hash);
 }
@@ -30,7 +31,7 @@ function openDuoHandoff() {
     applyPrefs();
     lobby();
   }
-  room("create", { title: s.title });
+  room("create", { title: s.title, showKey: s.showKey });
 }
 // Only the room's address goes in a link. A player's access token stays on their device.
 function duoAddress(id, ref) {
@@ -153,6 +154,13 @@ function invitePrompt(info, message = "") {
 }
 function joinFromLobby() {
   const input = $(".join input");
+  try {
+    const link = new URL(input.value);
+    const watch = link.searchParams.get("watch");
+    if (watch && /^[\w-]{24}$/.test(watch) && link.origin === location.origin) {
+      return farmWindow().location.assign(audienceURL(watch));
+    }
+  } catch {}
   const info = parseInvite(input.value);
   if (!info)
     return toast(
@@ -265,6 +273,7 @@ function sharedRoomLink() {
   extra.className = "roomExtra";
   extra.innerHTML = `<p>${icon("Music2")} ${esc(s.title || "Duo")}</p><button class="btn copyRoom">${icon("Link")}${tr("Copy invite link", "Chép liên kết mời")}</button>
  <input class="copyFallback" readonly aria-label="${tr("Invite link", "Link mời")}">`;
+  extra.insertAdjacentHTML("beforeend", audienceButton());
   dialog.append(extra);
   const input = extra.querySelector("input"),
     button = extra.querySelector("button");

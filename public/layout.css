@@ -1,4 +1,4 @@
-/* One outlined wordmark, including the cracked display glyphs. */
+/* The lobby and the stage rail share the solid uppercase DOOME wordmark. */
 .logo .wordmark {
   width: min(74vh, 65vw);
   line-height: 0;

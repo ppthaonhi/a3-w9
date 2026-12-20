@@ -1,7 +1,7 @@
-/* The four Funky Crack display capitals used in the name. */
+/* Native uppercase letters use the solid style of Funky Crack. */
 @font-face {
   font-family: "Funky Crack";
-  src: url("funky-crack-display.woff2") format("woff2");
+  src: url("funky-crack-solid.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: block;
@@ -23,14 +23,11 @@
   line-height: 1;
   color: var(--cream);
   transform: translateY(-0.075em) rotate(-2deg);
-  /* Slim the fissures and keep the coral backing visible through every cut. */
-  -webkit-text-stroke: 0.006em var(--cream);
+  -webkit-text-stroke: 0.036em var(--coral);
+  paint-order: stroke fill;
   text-shadow:
-    -0.017em 0 var(--coral),
-    0.017em 0 var(--coral),
-    0 -0.017em var(--coral),
     0 0.019em var(--coral),
-    0 0.045em var(--coral);
+    0 0.04em var(--coral);
   filter: drop-shadow(0.005em 0.025em var(--dark));
 }
 

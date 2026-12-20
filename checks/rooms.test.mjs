@@ -80,8 +80,10 @@ test("Room and album codes use distinct square tiles, coral eyes and the sheep",
     assert.match(drawing, /fill="#ed697d"/);
   }
 });
-test("DOOME uses the uppercase display font on the lobby, rail and concert sign", async () => {
-  const font = await fetchSite("/funky-crack-display.woff2");
+test("The lobby, rail and concert sign use the solid Funky Crack uppercase subset", async () => {
+  const html = await (await fetchSite("/")).text();
+  assert.match(html, /href="funky-crack-solid\.woff2"/);
+  const font = await fetchSite("/funky-crack-solid.woff2");
   assert.equal(font.headers.get("content-type"), "font/woff2");
   assert.equal(
     new TextDecoder().decode((await font.arrayBuffer()).slice(0, 4)),
@@ -90,7 +92,7 @@ test("DOOME uses the uppercase display font on the lobby, rail and concert sign"
   const layout = await (await fetchSite("/layout.css")).text();
   assert.match(
     layout,
-    /font-family: "Funky Crack";\s+src: url\("funky-crack-display\.woff2"\)/,
+    /font-family: "Funky Crack";\s+src: url\("funky-crack-solid\.woff2"\)/,
   );
   const art = await (await fetchSite("/art.js")).text();
   assert.match(art, /class="wordmark">DOOME<\/h1>/);

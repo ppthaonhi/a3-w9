@@ -381,13 +381,13 @@ function installReactions(section) {
     if (active.length) raf = requestAnimationFrame(frame);
   }
   // Keep concert traffic separate from the saved game and stop on a remix or exit.
-  let lastCheer=null;
+  let lastCheer = null;
   async function receive() {
     if (!tray.isConnected) return;
     if (!document.hidden) {
       try {
-        const result = await api("cheers", {after:lastCheer});
-        if(result.after!=null) lastCheer=result.after;
+        const result = await api("cheers", { after: lastCheer });
+        if (result.after != null) lastCheer = result.after;
         if (!tray.isConnected || result.error || !result.items) return;
         result.items.forEach((item, i) => {
           const key = typeof item === "string" ? item : item.type;

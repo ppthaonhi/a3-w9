@@ -44,7 +44,7 @@ function newSong() {
     if (entered && entered !== nameLocal) localStorage.nameLocal = entered;
     nameLocal = entered || freshSuggestion("name");
     s.title = $("#songTitle").value.trim();
-    if (duo) room("create", { title: s.title });
+    if (duo) startDuo();
     else solo();
   };
   $(".soloMode").onclick = () => choose(false);
@@ -360,7 +360,7 @@ function linkLive() {
   closeStream();
   if (!album?.ref || !window.EventSource) return;
   const feed = (liveStream = new EventSource(
-    "/api/songs/" + album.ref + "/events?listener="+listener,
+    "/api/songs/" + album.ref + "/events?listener=" + listener,
   ));
   feed.onmessage = (e) => {
     if (feed !== liveStream) return;

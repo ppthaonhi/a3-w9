@@ -231,7 +231,10 @@ async function sendAction(a, x) {
   try {
     const r = await api(a, x);
     if (r.error) {
-      if (a === "poll" && ["Không tìm thấy phòng","Phiên đã hết hạn"].includes(r.error)) {
+      if (
+        a === "poll" &&
+        ["Không tìm thấy phòng", "Phiên đã hết hạn"].includes(r.error)
+      ) {
         roomGone = true;
         showExpired();
         return;
@@ -776,7 +779,12 @@ const demoConcert =
   !code && new URLSearchParams(location.search).has("concert");
 bootDone();
 if (guestId) loadShared(guestId);
-else if (code!==null) invitePrompt(parseInvite(location.href));
+else if (code !== null) invitePrompt(parseInvite(location.href));
+else if (
+  location.origin === publicFarmOrigin &&
+  location.hash.startsWith("#new-duo?")
+)
+  openDuoHandoff();
 else if (demoConcert) {
   s.stage = 4;
   s.names = [nameLocal];

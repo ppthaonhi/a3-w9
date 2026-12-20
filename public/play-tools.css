@@ -515,22 +515,113 @@ dialog:has(.settingsGrid) > h2 {
   }
 }
 
-.joinDuo{display:grid;gap:.9em;max-width:360px;margin:0 auto}
-.joinDuo .joinNow{min-height:46px;font-size:1.05em;justify-content:center}
-.joinDuo .returnHost{font-size:.9em;text-decoration:underline;text-underline-offset:3px}
-.invitedCode{display:flex;gap:.55em;align-items:center;justify-content:center}
-.invitedCode strong{font-size:1.25em;letter-spacing:.09em;padding:.05em .65em;background:var(--sky);border-radius:1em}
-.joinDuo .joinStatus{margin:0;color:#8d2346;font-weight:600;font-size:.94em}
-.joinDuo .joinStatus:empty{display:none}
-.duoMark {display:flex;justify-content:center}
-.duoMark svg{height:min(11vh,92px);width:auto}
-.duoMark svg+svg{scale:-1 1;margin-left:-.25em}
-.roomExtra .copyFallback{width:100%;margin-top:.85em;font-size:16px}
-.invite .roomQR{width:44%;max-width:185px;flex-shrink:0}
-.invite>div+div{min-width:0;overflow-wrap:anywhere}
-.invite .btn{font-size:clamp(.95rem,4vw,1.16rem);padding:.46em .74em}
-@media(max-width:420px){
- dialog:has(.invite){padding:1em}
- dialog:has(.invite) h2{font-size:1.23em;}
+.joinDuo {
+  display: grid;
+  gap: 0.9em;
+  max-width: 360px;
+  margin: 0 auto;
+}
+.joinDuo .joinNow {
+  min-height: 46px;
+  font-size: 1.05em;
+  justify-content: center;
+}
+.joinDuo .returnHost {
+  font-size: 0.9em;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.invitedCode {
+  display: flex;
+  gap: 0.55em;
+  align-items: center;
+  justify-content: center;
+}
+.invitedCode strong {
+  font-size: 1.25em;
+  letter-spacing: 0.09em;
+  padding: 0.05em 0.65em;
+  background: var(--sky);
+  border-radius: 1em;
+}
+.joinDuo .joinStatus {
+  margin: 0;
+  color: #8d2346;
+  font-weight: 600;
+  font-size: 0.94em;
+}
+.joinDuo .joinStatus:empty {
+  display: none;
+}
+.duoMark {
+  display: flex;
+  justify-content: center;
+}
+.duoMark svg {
+  height: min(11vh, 92px);
+  width: auto;
+}
+.duoMark svg + svg {
+  scale: -1 1;
+  margin-left: -0.25em;
+}
+.roomExtra .copyFallback {
+  width: 100%;
+  margin-top: 0.85em;
+  font-size: 16px;
+}
+.invite .roomQR {
+  width: 44%;
+  max-width: 185px;
+  flex-shrink: 0;
+}
+.invite > div + div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.invite .btn {
+  font-size: clamp(0.95rem, 4vw, 1.16rem);
+  padding: 0.46em 0.74em;
+}
+@media (max-width: 420px) {
+  dialog:has(.invite) {
+    padding: 1em;
+  }
+  dialog:has(.invite) h2 {
+    font-size: 1.23em;
+  }
 }
 
+.roomExtra .copyFallback {
+  display: block;
+  user-select: all;
+  color: var(--dark);
+  background: #fff;
+  width: min(100%, 372px);
+  margin: 1em auto 0.3em;
+  padding: 0.63em 0.8em;
+  font:
+    500 0.95em/1.5 "Be Vietnam Pro",
+    sans-serif;
+  letter-spacing: 0;
+  cursor: text;
+}
+.roomExtra .shareRoom {
+  margin-left: 0.54em;
+  background: var(--sky);
+  padding-inline: 0.65em;
+}
+.roomExtra .shareRoom .ico {
+  margin-right: 0;
+}
+.roomExtra .copyRoom {
+  max-width: 100%;
+}
+@media (max-width: 440px) {
+  .roomExtra .copyRoom {
+    padding: 0.6em 0.77em;
+  }
+  .roomExtra .copyFallback {
+    font-size: 16px;
+  }
+}

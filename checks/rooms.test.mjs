@@ -25,14 +25,20 @@ const api = async (a, room, x) => {
 test("Room and album codes use distinct square tiles, coral eyes and the sheep", async () => {
   const ref = "0123456789ABCDEFGHIJKLMN";
   for (const query of ["room=Q-950&invite=", "listen="]) {
-    const link = "https://example.com/?" + query + ref;
+    const link =
+      "https://doome-music-farm.ampleopossum1.chatgpt.site/?" + query + ref;
     const drawing = await (
       await fetchSite("/qr?u=" + encodeURIComponent(link))
     ).text();
+    // A 33 x 33 matrix plus a four-module quiet zone on all four sides.
+    assert.match(drawing, /viewBox="0 0 41 41"/);
     const cells = drawing.match(
-      /<rect x="\d+" y="\d+" width="\.90" height="\.90"/g,
+      /<rect x="\d+" y="\d+" width="\.\d+" height="\.\d+"/g,
     );
-    assert.ok(cells?.length > 100, "QR data must render as separate tiles");
+    assert.ok(
+      cells?.length > 100 && cells.length < 550,
+      "Compact, separate data tiles",
+    );
     assert.equal((drawing.match(/width="7" height="7"/g) || []).length, 3);
     assert.equal(
       (drawing.match(/width="3" height="3"[^>]+fill="#d94b64"/g) || []).length,
@@ -41,8 +47,8 @@ test("Room and album codes use distinct square tiles, coral eyes and the sheep",
     assert.match(drawing, /fill="#ed697d"/);
   }
 });
-test("DOOME uses a real capital title face on the lobby, rail and concert sign", async () => {
-  const font = await fetchSite("/funky-crack-title.woff2");
+test("DOOME uses the uppercase display font on the lobby, rail and concert sign", async () => {
+  const font = await fetchSite("/funky-crack-display.woff2");
   assert.equal(font.headers.get("content-type"), "font/woff2");
   assert.equal(
     new TextDecoder().decode((await font.arrayBuffer()).slice(0, 4)),
@@ -51,7 +57,7 @@ test("DOOME uses a real capital title face on the lobby, rail and concert sign",
   const layout = await (await fetchSite("/layout.css")).text();
   assert.match(
     layout,
-    /font-family: "Funky Crack";\s+src: url\("funky-crack-title\.woff2"\)/,
+    /font-family: "Funky Crack";\s+src: url\("funky-crack-display\.woff2"\)/,
   );
   const art = await (await fetchSite("/art.js")).text();
   assert.match(art, /class="wordmark">DOOME<\/h1>/);

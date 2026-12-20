@@ -330,7 +330,7 @@ $("#land").innerHTML =
   '<div id="truck">' +
   truck() +
   "</div>";
-// The uppercase set of Funky Crack is solid. Its lowercase is distressed.
+// The display subset maps the cracked capitals to the actual uppercase title.
 function wordmark(compact = false) {
   return compact
     ? '<div class="stageBrand">DOOME</div>'

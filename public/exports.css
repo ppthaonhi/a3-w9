@@ -116,17 +116,8 @@ dialog:has(.album) .close {
 .album .copySong {
   padding-inline: 0.55em;
 }
-.album .listenLink > div:last-child {
-  flex: 1;
-}
 .album .roomQR {
-  width: 28%;
-  height: auto;
-  aspect-ratio: 1;
-}
-.album .roomQR img {
-  display: block;
-  width: 100%;
+  flex: 0 0 min(27%, 132px);
 }
 .album .listenLink input {
   font-size: 0.84em;

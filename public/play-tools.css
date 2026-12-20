@@ -494,15 +494,6 @@ dialog:has(.settingsGrid) > h2 {
   margin-top: 0.85em;
   font-size: 16px;
 }
-.invite .roomQR {
-  width: 44%;
-  max-width: 185px;
-  flex-shrink: 0;
-}
-.invite > div + div {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
 .invite .btn {
   font-size: clamp(0.95rem, 4vw, 1.16rem);
   padding: 0.46em 0.74em;
@@ -759,6 +750,9 @@ dialog:has(.invite) h2 {
   margin: 0.12em 0 0.5em;
 }
 .invite {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   margin: 0.5em 0 0.85em;
   padding: 0.74em;
   gap: 1.12em;
@@ -769,7 +763,7 @@ dialog:has(.invite) h2 {
 .invite .zoomCode,
 .zoomCode:enabled:hover {
   display: block;
-  flex: 0 0 48%;
+  flex: 0 0 min(41%, 156px);
   cursor: zoom-in;
   background: white;
   border-radius: 1.1em;
@@ -779,18 +773,10 @@ dialog:has(.invite) h2 {
   overflow: hidden;
   scale: 1;
 }
-.zoomCode .roomQR {
-  width: 100%;
-  max-width: none;
-  aspect-ratio: 1;
-}
-.roomQR img {
-  height: auto;
-  display: block;
-}
 .pairInfo {
-  flex: 1;
   min-width: 0;
+  flex: 0 1 49%;
+  overflow-wrap: anywhere;
 }
 .pairInfo p {
   text-align: left;
@@ -851,7 +837,7 @@ dialog:has(.invite) .roomExtra .copyFallback {
   padding: 0.44em 0.65em;
 }
 dialog.scanMode:has(.invite) {
-  width: min(94vw, 96dvh, 560px);
+  width: min(94vw, 96dvh, 520px);
   max-height: 96dvh;
   padding: 0.65em;
 }
@@ -915,7 +901,7 @@ dialog.scanMode .close {
     max-width: calc(100% - 4em);
   }
   .invite .zoomCode {
-    flex-basis: min(48%, 50dvh);
+    flex-basis: min(41%, 41dvh, 156px);
   }
   .invite .btn {
     font-size: 1.1em;

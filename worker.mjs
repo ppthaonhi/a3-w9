@@ -1,5 +1,5 @@
 import assets from "embedded:assets";
-import qr from "embedded:qr";
+import qr from "./shared/room-qr.cjs";
 import qrLink from "./shared/qr-link.cjs";
 import { fresh, change, cheerTypes } from "./shared/game.cjs";
 import { liveInput, cleanSignal } from "./shared/live.mjs";

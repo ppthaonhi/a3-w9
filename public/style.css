@@ -397,7 +397,6 @@ output:empty {
 .still * {
   animation: none !important;
 }
-.invite,
 .strings,
 .score,
 footer {
@@ -405,9 +404,6 @@ footer {
   align-items: center;
   justify-content: center;
   gap: 1em;
-}
-.invite {
-  margin: 1em 0;
 }
 [data-stage] #truck {
   display: none;

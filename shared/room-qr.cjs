@@ -1,6 +1,10 @@
+const { create } = require("qrcode/lib/core/qrcode.js");
+
 // Individual navy tiles and three coral-centred finders. The empty border is
 // four modules wide on every side, including when the QR is enlarged.
-module.exports = function roomQR({ modules }) {
+module.exports = function roomQR(link) {
+  // Both links fit QR version 4 at level M without shortening their references.
+  const { modules } = create(link, { errorCorrectionLevel: "M" });
   const n = modules.size,
     side = n + 8,
     mid = n / 2;
@@ -20,14 +24,14 @@ module.exports = function roomQR({ modules }) {
         (x >= n - 7 && y < 7)
       )
         continue;
-      tiles += `<rect x="${x}" y="${y}" width=".90" height=".90" rx=".20"/>`;
+      tiles += `<rect x="${x}" y="${y}" width=".935" height=".935" rx=".21"/>`;
     }
   }
-  const mark = Math.min(12, n * 0.25);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${side} ${side}" width="450" height="450">
+  const mark = Math.min(12, n * 0.23);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${side} ${side}" width="410" height="410">
  <rect width="100%" height="100%" fill="white"/>
  <g transform="translate(4 4)" fill="${ink}">
- <g transform="translate(.050 .050)">${tiles}</g>
+ <g transform="translate(.0325 .0325)">${tiles}</g>
  ${finder(0, 0)}${finder(n - 7, 0)}${finder(0, n - 7)}
  <g transform="translate(${mid} ${mid}) scale(${mark / 100})">
  <circle r="53" fill="white"/><circle r="46" fill="#f8f4b6"/>

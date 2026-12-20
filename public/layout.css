@@ -1,7 +1,7 @@
-/* Only the four capital letters used in the game name. */
+/* The four Funky Crack display capitals used in the name. */
 @font-face {
   font-family: "Funky Crack";
-  src: url("funky-crack-title.woff2") format("woff2");
+  src: url("funky-crack-display.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: block;
@@ -22,13 +22,16 @@
   font-size: min(23vh, 20.4vw);
   line-height: 1;
   color: var(--cream);
-  transform: rotate(-2deg);
-  -webkit-text-stroke: 0.042em var(--coral);
-  paint-order: stroke fill;
+  transform: translateY(-0.075em) rotate(-2deg);
+  /* Slim the fissures and keep the coral backing visible through every cut. */
+  -webkit-text-stroke: 0.006em var(--cream);
   text-shadow:
+    -0.017em 0 var(--coral),
+    0.017em 0 var(--coral),
+    0 -0.017em var(--coral),
     0 0.019em var(--coral),
-    0 0.038em var(--coral);
-  filter: drop-shadow(0.006em 0.031em var(--dark));
+    0 0.045em var(--coral);
+  filter: drop-shadow(0.005em 0.025em var(--dark));
 }
 
 /* Avoid selection handles, drag previews and the browser's long-press menu

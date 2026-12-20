@@ -215,18 +215,14 @@
 .roomQR {
   display: grid;
   place-items: center;
-  max-width: 40%;
-  min-height: 5em;
+  aspect-ratio: 1;
+  min-width: 0;
 }
 .roomQR img {
+  display: block;
   width: 100%;
+  height: auto;
   border-radius: 8px;
-}
-.invite {
-  gap: 0.7em;
-}
-.invite p {
-  margin: 0.5em 0;
 }
 .roomExtra .ico,
 .partnerStatus .ico {
@@ -286,11 +282,6 @@ footer .btn[aria-pressed="true"] {
 footer:has(.previewChords),
 footer:has(.openChoir) {
   gap: 0.65em;
-}
-.masked .ico {
-  width: 40%;
-  height: 40%;
-  color: #b6dfec;
 }
 .stalls .audible {
   filter: drop-shadow(0 0 8px #fff9ac);
@@ -466,9 +457,6 @@ footer:has(.openChoir) {
 .countRow svg {
   width: 2.2em;
   aspect-ratio: 1;
-}
-.listenLink .roomQR {
-  max-width: 34%;
 }
 .listenLink > div:last-child {
   min-width: 0;

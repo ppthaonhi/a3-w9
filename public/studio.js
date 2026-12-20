@@ -56,18 +56,6 @@ function showExpired() {
     `<p>${tr("Your part is saved on this device. Reopen it from Continue to play solo.", "Máy đã lưu phần của bạn. Mở mục Chơi tiếp để chuyển sang Solo.")}</p>${btn(tr("Lobby", "Về sảnh"), "leave()", "House")}`,
   );
 }
-async function copyText(value, el) {
-  try {
-    await navigator.clipboard.writeText(value);
-    el.innerHTML = icon("Check") + tr("Copied", "Đã chép");
-  } catch {
-    const input = document.createElement("input");
-    input.value = value;
-    input.readOnly = true;
-    el.after(input);
-    input.select();
-  }
-}
 function updatePartner() {
   const partner = 1 - me,
     done = s.ready.includes(partner);

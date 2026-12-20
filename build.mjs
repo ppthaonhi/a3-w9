@@ -1,5 +1,5 @@
 import { build } from "esbuild";
-import { mkdir, readFile, readdir, writeFile, cp, rm } from "node:fs/promises";
+import { mkdir, readFile, readdir, cp, rm } from "node:fs/promises";
 import { extname } from "node:path";
 const types = {
   ".html": "text/html; charset=utf-8",
@@ -22,39 +22,24 @@ await mkdir("dist/server", { recursive: true });
 await mkdir("dist/.openai", { recursive: true });
 await cp(".openai/hosting.json", "dist/.openai/hosting.json");
 await cp("drizzle", "dist/drizzle", { recursive: true });
-const options = {
+await build({
+  entryPoints: ["worker.mjs"],
   bundle: true,
   format: "esm",
   target: "es2022",
   platform: "browser",
   minify: true,
   legalComments: "inline",
-};
-const qr = await build({
-  ...options,
-  stdin: {
-    contents: `import {create} from 'qrcode/lib/core/qrcode.js';import render from './shared/room-qr.cjs';export default t=>render(create(t,{errorCorrectionLevel:"Q"}));`,
-    resolveDir: process.cwd(),
-  },
-  write: false,
-});
-const source = await readFile("worker.mjs", "utf8");
-await build({
-  ...options,
-  stdin: { contents: source, resolveDir: process.cwd() },
   plugins: [
     {
       name: "embedded",
       setup(b) {
-        b.onResolve({ filter: /^embedded:/ }, (args) => ({
+        b.onResolve({ filter: /^embedded:assets$/ }, ({ path }) => ({
           namespace: "embedded",
-          path: args.path,
+          path,
         }));
-        b.onLoad({ filter: /.*/, namespace: "embedded" }, (args) => ({
-          contents:
-            args.path === "embedded:qr"
-              ? qr.outputFiles[0].text
-              : "export default " + JSON.stringify(files),
+        b.onLoad({ filter: /.*/, namespace: "embedded" }, () => ({
+          contents: "export default " + JSON.stringify(files),
         }));
       },
     },

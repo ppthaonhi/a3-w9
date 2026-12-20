@@ -1,0 +1,32 @@
+import {index,integer,sqliteTable,text} from "drizzle-orm/sqlite-core";
+export const rooms=sqliteTable("rooms",{
+ code:text("code").primaryKey(),
+ ref:text("ref").notNull().unique(),
+ host:text("host").notNull(),
+ guest:text("guest"),
+ game:text("game").notNull(),
+ stage:integer("stage").notNull(),
+ version:integer("version").notNull(),
+ seen:integer("seen").notNull()
+},t=>[index("active_rooms").on(t.seen)]);
+export const gestures=sqliteTable("gestures",{
+ room:text("room").notNull().references(()=>rooms.ref,{onDelete:"cascade"}),
+ player:integer("player").notNull(),
+ n:integer("n").primaryKey({autoIncrement:true}),
+ at:integer("at").notNull(),
+ data:text("data").notNull(),
+},t=>[index("player_stream").on(t.room,t.player,t.n),index("active_gestures").on(t.at)]);
+export const sessions=sqliteTable("sessions",{id:text("id").primaryKey(),mode:text("mode").notNull(),stage:integer("stage").notNull()});
+export const songs=sqliteTable("songs",{
+ id:text("id").primaryKey(),
+ source:text("source").notNull().unique(),
+ payload:text("payload").notNull(),
+ plays:integer("plays").notNull().default(0),
+ counts:text("counts").notNull().default('{}'),
+ serial:integer("serial").notNull().default(0),
+ last:text("last"),
+ updated:integer("updated").notNull().default(0)
+});
+export const counters=sqliteTable("counters",{type:text("type").primaryKey(),n:integer("n").notNull()});
+export const listeners=sqliteTable("listeners",{id:text("id").primaryKey(),seen:integer("seen").notNull()});
+

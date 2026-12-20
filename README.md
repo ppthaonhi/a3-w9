@@ -8,3 +8,5 @@ Start a new Duo game and copy the invitation or scan the QR code. Opening a link
 
 See public/credits.txt for music samples, recordings, fonts and other assets.
 
+
+For the hosting archive place the Worker in dist/server, the manifest in dist/.openai, and the generated SQL and its metadata in the top-level drizzle directory.

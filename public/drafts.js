@@ -2,7 +2,21 @@
 // The writing desk is private. Only the pinned part is ever sent to Duo.
 function draftButton() {
   const title = tr("Drafts", "Bản nháp");
-  return `<button class="draftButton round" type="button" title="${title}" aria-label="${title}" aria-haspopup="dialog" onclick="openDrafts()">${icon("BookOpen")}<span>${title}</span></button>`;
+  const content =
+    screen === 1
+      ? icon("BookOpen") + `<span>${title}</span>`
+      : svg(
+          24,
+          24,
+          path(
+            "M20 4H5.5a1.5 1.5 0 0 1 0-3H19v3M4 2.5V21a2 2 0 0 0 2 2h15V4h-1M13 4v9l2-1.4L17 13V4",
+            "none",
+            "currentColor",
+            1.8,
+          ),
+          'class="ico" aria-hidden="true"',
+        );
+  return `<button class="draftButton round" type="button" title="${title}" aria-label="${title}" aria-haspopup="dialog" onclick="openDrafts()">${content}</button>`;
 }
 function currentPart() {
   const own = (item) => item.p === me;

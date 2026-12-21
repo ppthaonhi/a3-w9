@@ -69,7 +69,7 @@ async function showAPI(
       events: [],
       next: 0,
       serial: 0,
-      seconds: 15,
+      seconds: body.lobby === true ? 0 : 15,
       doors: 0,
       mixed: 0,
       starts: 0,

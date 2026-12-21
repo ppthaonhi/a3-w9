@@ -335,6 +335,18 @@ body[data-stage]:not([data-stage="4"]) footer .btn:disabled {
   border-color: #75909e;
   background: #dfebec;
 }
+body[data-stage]:not([data-stage="4"]) footer .btn.stageReady {
+  min-width: 7.6em;
+  background: var(--coral);
+  transition:
+    background-color 0.22s,
+    opacity 0.22s,
+    box-shadow 0.22s;
+}
+body[data-stage]:not([data-stage="4"]) footer .btn.stageReady:disabled {
+  background: white;
+  opacity: 0.6;
+}
 body[data-stage]:not([data-stage="4"]) footer .btn:last-child {
   position: absolute;
   right: var(--gutter);
@@ -988,7 +1000,13 @@ body[data-stage="3"] main:has(.rec[aria-pressed="true"])::after {
 [data-stage="3"] .rec {
   white-space: nowrap;
 }
+[data-stage="3"] .shortRecLabel {
+  display: none;
+}
 @media (max-width: 1170px), (max-height: 610px) {
+  [data-stage="3"] .shortRecLabel {
+    display: inline;
+  }
   [data-stage="3"] .fullRecLabel {
     display: none;
   }
@@ -1103,7 +1121,7 @@ body[data-stage]:not([data-stage="4"]) nav .draftButton {
   display: none;
 }
 @media (min-width: 1140px) and (min-aspect-ratio: 3/2) {
-  body[data-stage]:not([data-stage="4"]) nav .draftButton {
+  body[data-stage="1"] nav .draftButton {
     width: auto;
     aspect-ratio: auto;
     padding: 0 0.72em;

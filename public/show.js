@@ -25,9 +25,6 @@ const liveTitle = () => tr("Live concert", "Buổi diễn trực tiếp");
 const passTitle = () => tr("Invite audience", "Mời khán giả");
 const audienceTitle = () => tr("Audience", "Khán giả");
 const audienceURL = (ticket) => location.origin + "/?watch=" + ticket;
-function audienceButton() {
-  return `<button type="button" class="inviteFans" onclick="audiencePass()"><span>${icon("Radio")}</span><span><strong>${passTitle()}</strong><small>${tr("Concert QR & start timer", "QR buổi diễn và hẹn giờ")}</small></span><b class="fanTotal" aria-live="polite">${venue.state?.people.length || 0}</b></button>`;
-}
 function audienceNav() {
   if (
     !screen ||
@@ -211,6 +208,7 @@ function advanceShow() {
   if (spectator || guestId || demoConcert || !s.showKey) return;
   const data = showProgress();
   venue.pending = (async () => {
+    if (openingTicket) await openingTicket.catch(() => {});
     for (let i = 0; i < 3; i++) {
       try {
         return await hallCall("progress", data);
@@ -245,8 +243,7 @@ function refreshSeats() {
   }
   const seatList = $(".frontRow");
   if (seatList) paintSeats(seatList, info);
-  const pass = $(".guestPass");
-  if (pass?.open) {
+  for (const pass of document.querySelectorAll("dialog[open]")) {
     const field = pass.querySelector(".delayOptions");
     if (field && !field.dataset.busy) {
       field.disabled = !!info.starts;
@@ -254,6 +251,128 @@ function refreshSeats() {
         option.checked = +option.value === info.seconds;
     }
   }
+}
+// One audience ticket per performance. Room redraws (e.g. a partner joining)
+// reuse the same ticket, including an in-flight opening request.
+let openingTicket;
+async function lobbyTicket() {
+  const body = dialog.querySelector(".lobbyPass");
+  if (!body) return;
+  if (isOwnerPreview) {
+    body.textContent = tr(
+      "Audience tickets are available in the public game.",
+      "Vé khán giả có trên bản công khai.",
+    );
+    return;
+  }
+  body.innerHTML = loadingInline(
+    tr("Opening the concert…", "Đang mở buổi diễn…"),
+  );
+  s.showKey ??= uid();
+  venue.stopped = false;
+  try {
+    if (!venue.joined() || venue.state.title !== s.title) {
+      openingTicket ??= hallCall("open", {
+        ...showProgress(),
+        lobby: true,
+      }).finally(() => {
+        openingTicket = null;
+      });
+      await openingTicket;
+    }
+    if (!body.isConnected || !dialog.open || screen) return;
+    renderAudienceTicket(dialog, body, venue.state);
+  } catch {
+    if (!body.isConnected || !dialog.open) return;
+    body.innerHTML = `<p>${tr("Audience QR unavailable.", "Chưa tải được QR khán giả.")}</p><button class="btn retryTicket">${tr("Retry", "Thử lại")}</button>`;
+    body.querySelector("button").onclick = lobbyTicket;
+  }
+}
+function renderAudienceTicket(pass, body, data, close) {
+  const embedded = !close;
+  const link = audienceURL(data.ticket);
+  const secondsLabel = (n) =>
+    n === 0
+      ? tr("No extra wait", "Không chờ thêm")
+      : n < 60
+        ? n + tr(" seconds", " giây")
+        : n / 60 + tr(n === 60 ? " minute" : " minutes", " phút");
+  const intro = embedded
+    ? ""
+    : `<h2>${icon("Radio")}${liveTitle()}</h2>
+   <p class="passIntro">${tr("Share this ticket with listeners. They can watch from Stage 4 while you write and play.", "Gửi vé này cho khán giả. Họ có thể xem sân khấu ở chặng 4 trong lúc bạn sáng tác.")}</p>`;
+  body.innerHTML =
+    intro +
+    `<div class="passTicket"><button type="button" class="passCode" aria-label="${tr("Enlarge QR code", "Phóng to mã QR")}"><span class="roomQR"></span><span class="qrCaption">${icon("Search")}${tr("Enlarge", "Phóng to")}</span></button>
+    <div class="passFields">
+      <div class="passSeats">${icon("Radio")}${embedded ? passTitle() : audienceTitle()} <b class="fanTotal">${data.people.length}</b></div>
+      <fieldset class="delayOptions"><legend>${tr("Wait after Stage 3", "Chờ sau chặng 3")}</legend><div>${[0, 10, 15, 30, 60, 120, 180, 300].map((n) => `<label title="${secondsLabel(n)}"><input type="radio" name="delay" value="${n}" aria-label="${secondsLabel(n)}" ${n === data.seconds ? "checked" : ""}><span>${n < 60 ? n + "s" : n / 60 + "m"}</span></label>`).join("")}</div></fieldset>
+      <button class="btn passCopy" type="button">${icon("Link")}${tr("Copy link", "Chép liên kết")}</button>
+      <input class="ticketURL" readonly aria-label="${tr("Audience link", "Liên kết khán giả")}">
+    </div>
+   </div>` +
+    (embedded
+      ? ""
+      : `<p class="passDetail">${tr("Audience only. Your Duo partner needs the separate room code.", "Vé chỉ để xem. Bạn chơi Duo cần mã phòng riêng.")}</p>
+   <button class="btn primary passDone">${icon("Check")}${tr("Done", "Xong")}</button>`);
+  const find = (q) => body.querySelector(q);
+  const code = find(".passCode"),
+    field = find(".delayOptions"),
+    input = find(".ticketURL");
+  input.value = link;
+  input.hidden = embedded;
+  input.onclick = input.onfocus = () => input.select();
+  withQR(find(".roomQR"), link);
+  const enlarge = embedded
+    ? tr("Enlarge audience QR", "Phóng to QR khán giả")
+    : tr("Enlarge QR code", "Phóng to mã QR");
+  code.setAttribute("aria-label", enlarge);
+  code.onclick = () => {
+    const zoom = pass.classList.toggle("passZoom");
+    const msg = zoom ? tr("Back", "Trở lại") : tr("Enlarge", "Phóng to");
+    code.setAttribute("aria-label", zoom ? msg : enlarge);
+    find(".qrCaption").innerHTML = icon(zoom ? "ArrowLeft" : "Search") + msg;
+  };
+  if (!embedded)
+    pass.oncancel = (e) => {
+      if (pass.classList.contains("passZoom")) {
+        e.preventDefault();
+        code.click();
+      }
+    };
+  find(".passCopy").onclick = async (e) => {
+    const b = e.currentTarget;
+    try {
+      await navigator.clipboard.writeText(link);
+      b.innerHTML = icon("Check") + tr("Copied", "Đã chép");
+    } catch {
+      input.hidden = false;
+      input.focus();
+      input.select();
+    }
+  };
+  const done = find(".passDone");
+  field.onchange = async (e) => {
+    field.dataset.busy = "true";
+    field.disabled = true;
+    if (done) done.disabled = true;
+    try {
+      await hallCall("delay", { seconds: +e.target.value });
+    } catch {
+      toast(
+        tr(
+          "Could not set the timer. Please try again.",
+          "Chưa đặt được giờ. Hãy thử lại.",
+        ),
+      );
+    } finally {
+      delete field.dataset.busy;
+      refreshSeats();
+      if (done) done.disabled = false;
+    }
+  };
+  if (done) done.onclick = close;
+  refreshSeats();
 }
 async function audiencePass() {
   if ($(".guestPass")) return;
@@ -287,75 +406,7 @@ async function audiencePass() {
   try {
     const data = await hallCall("open", showProgress());
     if (!pass.isConnected) return;
-    const link = audienceURL(data.ticket);
-    const secondsLabel = (n) =>
-      n === 0
-        ? tr("No extra wait", "Không chờ thêm")
-        : n < 60
-          ? n + tr(" seconds", " giây")
-          : n / 60 + tr(n === 60 ? " minute" : " minutes", " phút");
-    body.innerHTML = `<h2>${icon("Radio")}${liveTitle()}</h2>
-   <p class="passIntro">${tr("Share this ticket with listeners. They can watch from Stage 4 while you write and play.", "Gửi vé này cho khán giả. Họ có thể xem sân khấu ở chặng 4 trong lúc bạn sáng tác.")}</p>
-   <div class="passTicket"><button type="button" class="passCode" aria-label="${tr("Enlarge QR code", "Phóng to mã QR")}"><span class="roomQR"></span><span class="qrCaption">${icon("Search")}${tr("Enlarge", "Phóng to")}</span></button>
-    <div class="passFields">
-      <div class="passSeats">${icon("Users")}${audienceTitle()} <b class="fanTotal">${data.people.length}</b></div>
-      <fieldset class="delayOptions"><legend>${tr("Wait after Stage 3", "Chờ sau chặng 3")}</legend><div>${[0, 10, 15, 30, 60, 120, 180, 300].map((n) => `<label title="${secondsLabel(n)}"><input type="radio" name="delay" value="${n}" aria-label="${secondsLabel(n)}" ${n === data.seconds ? "checked" : ""}><span>${n < 60 ? n + "s" : n / 60 + "m"}</span></label>`).join("")}</div></fieldset>
-      <button class="btn passCopy" type="button">${icon("Link")}${tr("Copy link", "Chép liên kết")}</button>
-      <input class="ticketURL" readonly aria-label="${tr("Audience link", "Liên kết khán giả")}">
-    </div>
-   </div><p class="passDetail">${tr("Audience only. Your Duo partner needs the separate room code.", "Vé chỉ để xem. Bạn chơi Duo cần mã phòng riêng.")}</p>
-   <button class="btn primary passDone">${icon("Check")}${tr("Done", "Xong")}</button>`;
-    const find = (q) => body.querySelector(q);
-    const code = find(".passCode"),
-      field = find(".delayOptions"),
-      input = find(".ticketURL");
-    input.value = link;
-    input.onclick = input.onfocus = () => input.select();
-    withQR(find(".roomQR"), link);
-    code.onclick = () => {
-      const zoom = pass.classList.toggle("passZoom");
-      const msg = zoom ? tr("Back", "Trở lại") : tr("Enlarge", "Phóng to");
-      code.setAttribute(
-        "aria-label",
-        zoom ? msg : tr("Enlarge QR code", "Phóng to mã QR"),
-      );
-      find(".qrCaption").innerHTML = icon(zoom ? "ArrowLeft" : "Search") + msg;
-    };
-    pass.oncancel = (e) => {
-      if (pass.classList.contains("passZoom")) {
-        e.preventDefault();
-        code.click();
-      }
-    };
-    find(".passCopy").onclick = async (e) => {
-      const b = e.currentTarget;
-      try {
-        await navigator.clipboard.writeText(link);
-        b.innerHTML = icon("Check") + tr("Copied", "Đã chép");
-      } catch {
-        input.focus();
-        input.select();
-      }
-    };
-    field.onchange = async (e) => {
-      field.dataset.busy = "true";
-      field.disabled = true;
-      find(".passDone").disabled = true;
-      try {
-        await hallCall("delay", { seconds: +e.target.value });
-      } catch {
-        find(".passDetail").textContent = tr(
-          "Could not set the timer. Please try again.",
-          "Chưa đặt được giờ. Hãy thử lại.",
-        );
-      } finally {
-        delete field.dataset.busy;
-        refreshSeats();
-        find(".passDone").disabled = false;
-      }
-    };
-    find(".passDone").onclick = close;
-    refreshSeats();
+    renderAudienceTicket(pass, body, data, close);
   } catch {
     body.innerHTML = `<p>${tr("Could not open the concert. Check your connection.", "Không mở được buổi diễn. Kiểm tra kết nối nhé.")}</p><button class="btn primary">${tr("Retry", "Thử lại")}</button>`;
     body.querySelector("button").onclick = () => {
@@ -597,12 +648,14 @@ function paintSeats(list, info) {
   // A reaction changes the room version but normally leaves every seat intact.
   const last = list.seating;
   if (
-    last && last.me === info.me &&
+    last &&
+    last.me === info.me &&
     last.people.length === info.people.length &&
-    info.people.every((p, i) =>
-      p.id === last.people[i].id && p.name === last.people[i].name
+    info.people.every(
+      (p, i) => p.id === last.people[i].id && p.name === last.people[i].name,
     )
-  ) return;
+  )
+    return;
   list.seating = { me: info.me, people: info.people };
   const first = !list.childElementCount;
   // Preserve each guest's element, animation phase and scroll position across polls.

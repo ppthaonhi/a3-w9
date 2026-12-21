@@ -92,6 +92,7 @@ function switchLanguage(v) {
   settings();
 }
 let slot,
+  triedBass = false,
   draftBook = {},
   draft,
   songPlan,
@@ -110,6 +111,7 @@ function saveProgress() {
         token,
         draft,
         draftBook,
+        triedBass,
         songPlan,
         mixChoice,
         playhead,
@@ -129,6 +131,7 @@ function saveProgress() {
 }
 function beginSave() {
   draftBook = {};
+  triedBass = false;
   slot = prefix + Date.now() + "." + Math.random().toString(36).slice(2);
   saveProgress();
 }
@@ -375,6 +378,7 @@ async function resumeGame(key) {
     token,
     draft,
     draftBook = {},
+    triedBass = false,
     songPlan,
     mixChoice,
     playhead = 0,

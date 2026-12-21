@@ -36,25 +36,29 @@ function newSong() {
     tr("Create game", "Tạo trò chơi"),
     `<div class="setup">
  ${randomField(tr("Song title", "Tên bài hát"), "songTitle", s.title || freshSuggestion("title"), 64, "title")}
- <div class="modeButtons"><button class="btn primary soloMode">${icon("UserRound")}Solo</button><button class="btn duoMode">${icon("Users")}Duo</button></div>
+ <div class="modeButtons"><button class="btn soloMode">${icon("UserRound")}Solo</button><button class="btn duoMode">${icon("Users")}Duo</button></div>
  </div>`,
   );
   const choose = (duo) => {
     if (busy) return;
     s.title = $("#songTitle").value.trim() || freshSuggestion("title");
-    if (duo) startDuo();
-    else {
-      modal(
-        "Solo",
-        `<div class="soloSetup">
+    if (duo) return startDuo();
+    modal(
+      "Solo",
+      `<div class="soloSetup">
         <strong>${icon("Music2")} ${esc(s.title)}</strong>
-        ${audienceButton()}
+        <div class="lobbyPass"></div>
         <div class="actions"><button class="btn backMode">${tr("Back", "Quay lại")}</button><button class="btn primary startSolo">${icon("Play")}${tr("Play", "Chơi")}</button></div>
       </div>`,
-      );
-      $(".startSolo").onclick = solo;
-      $(".backMode").onclick = newSong;
-    }
+    );
+    $(".startSolo").onclick = solo;
+    $(".backMode").onclick = newSong;
+    dialog.oncancel = (e) => {
+      if (!dialog.classList.contains("passZoom")) return;
+      e.preventDefault();
+      dialog.querySelector(".passCode")?.click();
+    };
+    lobbyTicket();
   };
   $(".soloMode").onclick = () => choose(false);
   $(".duoMode").onclick = () => choose(true);

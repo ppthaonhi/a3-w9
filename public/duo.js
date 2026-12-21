@@ -265,16 +265,17 @@ function sharedRoomLink() {
       ? tr("Back to room", "Về phòng")
       : tr("Enlarge QR code", "Phóng to mã QR");
     zoom.setAttribute("aria-label", label);
-    caption.innerHTML = icon(open ? "ArrowLeft" : "Search") + label;
+    caption.innerHTML =
+      icon(open ? "ArrowLeft" : "Search") +
+      (open ? label : tr("Enlarge", "Phóng to"));
   }
   showCode(false);
   zoom.onclick = () => showCode(!dialog.classList.contains("scanMode"));
   const extra = document.createElement("div");
   extra.className = "roomExtra";
-  extra.innerHTML = `<p>${icon("Music2")} ${esc(s.title || "Duo")}</p><button class="btn copyRoom">${icon("Link")}${tr("Copy invite link", "Chép liên kết mời")}</button>
- <input class="copyFallback" readonly aria-label="${tr("Invite link", "Link mời")}">`;
-  extra.insertAdjacentHTML("beforeend", audienceButton());
-  dialog.append(extra);
+  extra.innerHTML = `<button class="btn copyRoom" aria-label="${tr("Copy Duo link", "Chép liên kết Duo")}">${icon("Link")}${tr("Copy link", "Chép liên kết")}</button>
+ <input class="copyFallback" hidden readonly aria-label="${tr("Invite link", "Link mời")}">`;
+  dialog.querySelector(".pairInfo").append(extra);
   const input = extra.querySelector("input"),
     button = extra.querySelector("button");
   input.value = link;
@@ -293,6 +294,7 @@ function sharedRoomLink() {
         await navigator.share({ title: "DOOME Duo", url: link });
       } catch (e) {
         if (e.name !== "AbortError") {
+          input.hidden = false;
           input.focus();
           input.select();
         }
@@ -307,9 +309,7 @@ function sharedRoomLink() {
       input.hidden = false;
       input.focus();
       input.select();
-      button.innerHTML =
-        icon("Copy") +
-        tr("Select and copy below", "Chọn và chép link bên dưới");
+      button.innerHTML = icon("Copy") + tr("Copy below", "Chép bên dưới");
     }
   };
 }

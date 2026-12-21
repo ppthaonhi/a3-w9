@@ -333,8 +333,11 @@ function playBass(i) {
 // allowing hover audio. Never queue silent hovers for a later user gesture.
 let scaleStep = 0;
 function musicalLogo(mark) {
-  const scale = [60, 62, 64, 65, 67, 69, 71];
-  const names = ["Do", "Re", "Mi", "Fa", "Sol", "La", "Si"];
+  const scale = [60, 62, 64, 65, 67, 69, 71, 72];
+  const names = tr(
+    ["Do", "Re", "Mi", "Fa", "Sol", "La", "Si", "Do′"],
+    ["Đô", "Rê", "Mi", "Fa", "Sol", "La", "Si", "Đố"],
+  );
   const label = document.createElement("span");
   label.className = "scaleTone";
   label.setAttribute("aria-hidden", "true");

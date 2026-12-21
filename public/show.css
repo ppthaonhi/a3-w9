@@ -17,56 +17,6 @@ body:not([data-stage]):not(.still) .windLeaves {
   }
 }
 /* Tickets stay separate from the code used to play together. */
-.inviteFans {
-  width: 100%;
-  border: 2px solid #a4bfcb;
-  border-radius: 16px;
-  background: #e1f4fa;
-  padding: 0.64em 0.85em;
-  text-align: left;
-  gap: 0.75em;
-  font-size: 0.94em;
-}
-.inviteFans span:first-child {
-  display: grid;
-  place-items: center;
-  flex: none;
-  border-radius: 50%;
-  background: var(--coral);
-  width: 2.35em;
-  aspect-ratio: 1;
-}
-.inviteFans span:nth-child(2) {
-  flex: 1;
-}
-.inviteFans small {
-  display: block;
-  color: #415872;
-  font-size: 0.85em;
-  margin-top: 0.08em;
-}
-.inviteFans:hover {
-  border-color: #456988;
-}
-.roomExtra .inviteFans {
-  margin-top: 0.8em;
-  font-size: 0.88em;
-  width: auto;
-  display: flex;
-  margin-inline: auto;
-  padding: 0.4em 0.85em;
-  border-radius: 2em;
-}
-.roomExtra .inviteFans span:first-child {
-  width: auto;
-  background: none;
-}
-.roomExtra .inviteFans small {
-  display: none;
-}
-.roomExtra .inviteFans .ico {
-  margin: 0;
-}
 body[data-stage] nav .round.hallLink {
   position: relative;
   background: #ffe4e7;
@@ -817,14 +767,6 @@ body[data-stage] nav .hallLink b:not(:empty) {
 .soloSetup > strong .ico {
   color: #be284a;
 }
-.inviteFans .fanTotal {
-  background: #fff;
-  border-radius: 999px;
-  color: #284563;
-  padding: 0.25em 0.64em;
-  min-width: 1.8em;
-  text-align: center;
-}
 .delayOptions {
   padding: 0;
   margin: 0;
@@ -1049,4 +991,230 @@ body[data-stage] nav .hallLink b:not(:empty) {
 }
 [data-stage="4"]:after {
   display: none;
+}
+
+/* Both invitation types are visible as soon as a mode is chosen. */
+dialog:has(.soloSetup):not(.passZoom) {
+  width: min(94vw, 670px);
+  padding: 1.35em 1.7em;
+}
+dialog:has(.duoTickets):not(.scanMode, .passZoom) {
+  width: min(96vw, 1050px);
+  padding: 1.5em 1.55em;
+  font-size: clamp(14px, 1.52vw, 18px);
+}
+dialog:has(.duoTickets, .soloSetup) > h2 {
+  margin: 0 1.3em 0.6em;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.duoTickets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1em;
+}
+.duoTickets + .readyGroup {
+  margin-top: 1em;
+}
+.duoTickets .invite,
+.duoTickets .passTicket {
+  height: 100%;
+  padding: 0.85em;
+  gap: 0.94em;
+  margin: 0;
+}
+.duoTickets .invite {
+  border: 2px solid #f3c6ce;
+}
+.lobbyPass .passTicket {
+  border: 2px solid #b8dbe7;
+}
+.lobbyPass .ticketURL[hidden],
+.roomExtra .copyFallback[hidden] {
+  display: none;
+}
+.lobbyPass .passFields {
+  gap: 0.74em;
+}
+.duoTickets .zoomCode,
+.duoTickets .passCode {
+  flex: 0 0 44%;
+  min-width: 0;
+}
+.duoTickets .delayOptions > div {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.duoTickets .delayOptions span {
+  height: clamp(26px, 4.25vh, 37px);
+}
+.partnerTitle {
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 0.44em;
+  color: #354f63;
+  font-size: 0.94em;
+}
+.partnerTitle .ico {
+  color: #c93554;
+}
+.lobbyPass .passSeats .ico {
+  color: #147ba1;
+}
+.duoTickets .passSeats b {
+  padding: 0.12em 0.5em;
+}
+.duoTickets .codeRow {
+  flex-wrap: nowrap;
+  margin: 0.65em 0;
+  gap: 0.48em;
+}
+.duoTickets .codeRow .btn {
+  flex: 1;
+  padding: 0.48em 0.3em;
+  gap: 0.35em;
+  min-width: 0;
+  font-size: min(1em, 8.8cqi);
+}
+.duoTickets .codeRow .roll {
+  width: 2.55em;
+  min-width: 32px;
+}
+.duoTickets .roomExtra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4em;
+  margin-top: 0.76em;
+}
+.duoTickets .roomExtra .btn {
+  padding: 0.5em 0.4em;
+  gap: 0.38em;
+  background: var(--sky);
+  box-shadow: 0 3px var(--dark);
+  white-space: nowrap;
+  font-size: 0.92em;
+}
+.duoTickets .roomExtra .ico {
+  margin: 0;
+}
+.duoTickets .copyRoom {
+  flex: 1;
+}
+.duoTickets .shareRoom {
+  min-width: 2.65em;
+}
+@container (max-width: 182px) {
+  .copyRoom .ico,
+  .codeRow .btn .ico {
+    display: none;
+  }
+}
+@media (max-height: 560px), (max-width: 850px) {
+  dialog:has(.duoTickets, .soloSetup):not(.scanMode, .passZoom) {
+    font-size: clamp(12px, 3.45dvh, 15px);
+    padding: 0.95em 1.1em;
+  }
+  dialog:has(.duoTickets, .soloSetup) > h2 {
+    font-size: 1.4em;
+    margin-bottom: 0.48em;
+  }
+  .soloSetup {
+    gap: 0.72em;
+    margin: 0.25em 0;
+  }
+  .soloSetup .actions {
+    margin: 0;
+  }
+  .lobbyPass .passCode {
+    width: min(34%, 42dvh);
+  }
+  .soloSetup .passTicket {
+    padding: 0.65em 0.9em;
+    gap: 1.1em;
+  }
+  .duoTickets {
+    gap: 0.65em;
+  }
+  .duoTickets .invite,
+  .duoTickets .passTicket {
+    padding: 0.66em;
+    gap: 0.68em;
+  }
+  .duoTickets .zoomCode,
+  .duoTickets .passCode {
+    flex-basis: min(43%, 42dvh);
+  }
+  .lobbyPass .passFields {
+    gap: 0.5em;
+  }
+  .lobbyPass .qrCaption,
+  .duoTickets .qrCaption {
+    padding: 0.31em 0.12em;
+    font-size: 12px;
+  }
+  .lobbyPass .delayOptions span {
+    height: clamp(23px, 6.5dvh, 30px);
+    font-size: 11px;
+  }
+  .duoTickets .codeRow :is(.btn, .roll) {
+    min-height: 31px;
+  }
+  .duoTickets .codeRow .btn {
+    font-size: 1em;
+    letter-spacing: 0.02em;
+  }
+  .duoTickets .roomExtra {
+    margin-top: 0.55em;
+  }
+  .lobbyPass .passCopy,
+  .duoTickets .roomExtra .btn {
+    padding: 0.52em 0.36em;
+    min-height: 31px;
+  }
+  .duoTickets + .readyGroup {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1em;
+    margin-top: 0.7em;
+  }
+  .readyGroup .btn,
+  .soloSetup .actions .btn {
+    padding: 0.44em 0.95em;
+    min-height: 34px;
+  }
+}
+@media (max-width: 670px) and (orientation: portrait) {
+  .duoTickets {
+    grid-template-columns: 1fr;
+  }
+  .soloSetup .delayOptions > div {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+dialog.scanMode .lobbyPass,
+dialog.passZoom:has(.lobbyPass) > :is(h2, .readyGroup),
+dialog.passZoom .soloSetup > :not(.lobbyPass),
+dialog.passZoom .duoTickets .invite {
+  display: none;
+}
+dialog:is(.scanMode, .passZoom) .duoTickets {
+  display: block;
+}
+dialog.passZoom:has(.lobbyPass) {
+  width: min(94vw, 96dvh - 2.5em, 665px);
+  padding: 0.65em;
+}
+.passZoom .soloSetup {
+  margin: 0;
+}
+.passZoom .lobbyPass .passTicket {
+  border: 0;
+  padding: 0;
+}
+.passZoom .lobbyPass .passCode {
+  width: 100%;
+  flex-basis: 100%;
 }

@@ -131,8 +131,8 @@ function syncRecorder(normalTip) {
         " · 1/2"
       : votes.length
         ? tr(
-            `${peer} is ready to record. Tap Ready to join.`,
-            `${peer} đã sẵn sàng thu. Bấm Sẵn sàng để cùng thu.`,
+            `${peer} is ready to record. Tap the record button to join.`,
+            `${peer} đã sẵn sàng thu. Bấm nút thu bass để cùng thu.`,
           ) + " · 1/2"
         : normalTip;
   status.setAttribute("role", "status");
@@ -182,8 +182,8 @@ function recordControl() {
       : voted
         ? tr("Cancel", "Huỷ")
         : tr(
-            'Ready<span class="fullRecLabel"> to record</span>',
-            'Sẵn sàng<span class="fullRecLabel"> thu</span>',
+            '<span class="fullRecLabel">Ready to record</span><span class="shortRecLabel">Rec</span>',
+            '<span class="fullRecLabel">Sẵn sàng thu</span><span class="shortRecLabel">Thu bass</span>',
           );
   const hint =
     recording || !id
@@ -320,6 +320,7 @@ function bassStage() {
   );
   const record = $(".studioTools .rec");
   record.disabled = !!id && (recorderPending() || !!s.ready.length);
+  updateReady();
   document
     .querySelectorAll(".studioTools button:not(.rec)")
     .forEach(

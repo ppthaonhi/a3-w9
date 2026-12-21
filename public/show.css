@@ -801,7 +801,7 @@ body[data-stage] nav .hallLink b:not(:empty) {
 .artistView .reactionLayer {
   z-index: 2;
 }
-.artistView .stageReveal {
+.concertRoom .stageReveal {
   position: absolute;
   inset: 0;
   pointer-events: none;

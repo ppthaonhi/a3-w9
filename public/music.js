@@ -165,6 +165,10 @@ async function renderSong(remix) {
     saveProgress();
   }
   if (remix) {
+    if (remix.stamp && !remix.at) {
+      remix.at = await readyForSet(remix.stamp);
+      if (!remix.at || obsolete()) return;
+    }
     if (remix.at) {
       premiere = remix.at;
       await new Promise((r) =>

@@ -552,7 +552,12 @@ function showConcert(
    <button type="button" class="round shareButton" aria-haspopup="dialog" title="${tr("Share", "Chia sẻ")}" aria-label="${tr("Share", "Chia sẻ")}">${icon("Share2")}</button>
    <button type="button" class="round downloadButton" aria-haspopup="dialog" title="${tr("Download", "Tải xuống")}" aria-label="${tr("Download", "Tải xuống")}">${icon("Download")}</button></div><div class="cheers" role="group" aria-label="${tr("Cheer for the band", "Cổ vũ ban nhạc")}"></div></div>`;
   if (cast.venue) attachAudience(sec);
-  if (artist && premiere && !remix && !prefs.still) {
+  if (
+    (artist || remix?.stamp) &&
+    premiere &&
+    (!remix || remix.stamp) &&
+    !prefs.still
+  ) {
     sec.insertAdjacentHTML(
       "beforeend",
       `<svg class="stageReveal" viewBox="-487 0 974 520" preserveAspectRatio="none" aria-hidden="true">${velvetDrape(0, 532)}</svg>`,

@@ -95,10 +95,25 @@ async function chooseEncore() {
       return;
     }
   }
-  const sameSong = (row) =>
-    row.s.title === here.s.title &&
-    JSON.stringify(songParts(row.s)) === JSON.stringify(songParts(here.s));
-  const records = [here, ...library.filter((row) => !sameSong(row))];
+  // Replayed scores have fresh note IDs. Compare the musical contents, not save metadata.
+  const signature = ({ s: t }) =>
+    JSON.stringify([
+      t.title,
+      t.names,
+      t.guitarStyle,
+      t.loopBpm,
+      t.picks.map((p) => p.x),
+      songParts(t).notes.map((n) => n.text),
+      t.bass.map((n) => [n.x, n.ms, n.curve]),
+      t.names.map((_, i) => t.voices?.[i] ?? null),
+    ]);
+  const seen = new Set();
+  const records = [here, ...library].filter((row) => {
+    const key = signature(row);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
   const list = records
     .map((row, i) => {
       const name = esc(row.s.title || "DOOME");
@@ -211,6 +226,20 @@ async function songFinished(sec) {
     );
   }
 }
+async function readyForSet(stamp) {
+  await hallCall("ready", { mixed: stamp });
+  while (
+    venue.joined() &&
+    venue.state.encore === stamp &&
+    !venue.state.intermission
+  ) {
+    if (venue.state.starts) return venue.state.starts;
+    if (Date.now() - venue.lastSeen > 20000)
+      throw Error("Concert connection lost");
+    await new Promise((resolve) => setTimeout(resolve, 80));
+  }
+  return null;
+}
 async function playScore(score, at, stamp = 0) {
   const { game, mix, plan } = score;
   if (dialog.open) dialog.close();
@@ -228,7 +257,13 @@ async function playScore(score, at, stamp = 0) {
   album = null;
   heard = false;
   reactionCounts = {};
-  await finalSong({ at, choice: mix, stamp });
+  const card = sec.querySelector(".curtainCard");
+  if (card) card.inert = true;
+  try {
+    await finalSong({ at, choice: mix, stamp });
+  } finally {
+    if (card) card.inert = false;
+  }
   if (sec.isConnected && stamp === venue.state?.encore) loadedSet = stamp;
 }
 async function loadSet(info) {

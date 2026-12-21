@@ -231,6 +231,7 @@ async function showAPI(
           intermission: false,
         });
         delete v.arrangement;
+        delete v.bandReady;
         for (const fan of v.people) fan.ready = false;
         score = null;
       } else {
@@ -240,7 +241,10 @@ async function showAPI(
         v.picks = song.game.picks.map((t) => t.x);
         v.title = song.game.title;
         v.encore = v.mixed = Math.max(now, v.mixed + 1);
-        v.starts = now + 2350;
+        // Unlike the premiere, the selected record has not been rendered by the band yet.
+        v.starts = 0;
+        v.bandReady = false;
+        for (const fan of v.people) fan.ready = false;
         v.intermission = false;
         delete v.arrangement;
         v.events = [];
@@ -312,8 +316,11 @@ async function showAPI(
       v.arrangement = body.mix;
       v.mixed = Math.max(now, v.mixed + 1);
       v.starts = now + 1700;
-    } else if (a === "ready" && seat) {
-      if (v.mixed && body.mixed === v.mixed) seat.ready = true;
+    } else if (a === "ready" && (seat || (musician && v.encore))) {
+      if (v.mixed && body.mixed === v.mixed) {
+        if (seat) seat.ready = true;
+        else v.bandReady = true;
+      }
     } else if (a === "event") {
       const { kind, index } = body;
       if (kind === "mic" || kind === "dance") {
@@ -340,10 +347,11 @@ async function showAPI(
     if (
       v.mixed &&
       !v.starts &&
+      (!v.encore || v.bandReady || now >= v.mixed + 15000) &&
       (now >= v.mixed + 8000 ||
         v.people.every((t) => t.attending === false || t.ready))
     ) {
-      v.starts = now + 3550;
+      v.starts = now + (v.encore ? 1250 : 3550);
     }
     const state = JSON.stringify(v);
     const changed =

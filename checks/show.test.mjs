@@ -428,7 +428,10 @@ test("A concert can replay a different score without moving listeners, then end 
     mix: "bossa",
     title: "Second song",
   });
-  assert(!next.intermission && next.starts > next.now && next.encore > mixed);
+  assert(!next.intermission && !next.starts && next.encore > mixed);
+  assert.equal((await show(fan, "ready", { mixed: next.mixed })).starts, 0);
+  const scheduled = await show(band, "ready", { mixed: next.mixed });
+  assert(scheduled.starts > scheduled.now);
   await show(band, "finish", { mixed }, 409);
   await show(band, "endShow", { mixed }, 409);
   await show(band, "progress", {
@@ -442,7 +445,7 @@ test("A concert can replay a different score without moving listeners, then end 
   assert.deepEqual(second.picks, [1, 9]);
   assert.equal(second.score.mix, "bossa");
   assert.equal(second.people[0].name, "Lou");
-  assert.equal(second.starts, next.starts);
+  assert.equal(second.starts, scheduled.starts);
   assert(!JSON.stringify(second).includes(band.secret));
   await show(band, "endShow", { mixed: next.mixed });
   assert((await show(fan, "poll")).ended);

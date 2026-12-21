@@ -72,7 +72,19 @@ async function showAPI(
   const { a, secret, ticket, visitor } = body;
   const musician = valid(secret);
   if (!musician && !valid(ticket)) return failure(400);
-  if (["progress", "open", "mix", "remix"].includes(a) && !musician)
+  if (
+    [
+      "progress",
+      "open",
+      "mix",
+      "remix",
+      "finish",
+      "encore",
+      "endShow",
+      "newSet",
+    ].includes(a) &&
+    !musician
+  )
     return failure(403);
   if (a === "close") {
     if (!musician) return failure(403);
@@ -132,6 +144,37 @@ async function showAPI(
     // Retire the old wait setting on the first visit to a saved concert.
     delete v.seconds;
     delete v.doors;
+    // An ended pass stays readable so old QR codes can explain what happened.
+    if (v.ended) {
+      if (
+        ![
+          "join",
+          "poll",
+          "info",
+          "endShow",
+          "progress",
+          "open",
+          "leave",
+        ].includes(a)
+      )
+        return failure(409);
+      return {
+        status: 200,
+        data: {
+          ticket: row.ticket,
+          version: row.version,
+          now: Date.now(),
+          stage: 4,
+          title: v.title,
+          ended: true,
+          mixed: v.mixed,
+          people: [],
+          events: [],
+          picks: [],
+          serial: v.serial,
+        },
+      };
+    }
     const prevStage = v.stage;
     v.people = v.people.filter((t) => t.seen > now - 25000);
     let seat = null;
@@ -159,8 +202,52 @@ async function showAPI(
       } else if (!seat) return failure(401);
       if (now - seat.seen > 6500) seat.seen = now;
     }
-    let score;
-    if (a === "open" || a === "progress") {
+    let score, nextKey;
+    if (["finish", "encore", "endShow", "newSet"].includes(a)) {
+      if (v.stage !== 4 || body.mixed !== v.mixed) return failure(409);
+      if (a === "endShow") {
+        v.ended = true;
+        v.people = [];
+        v.events = [];
+        score = null;
+      } else if (!v.starts || now < v.starts) return failure(409);
+      else if (a === "finish") {
+        v.intermission = true;
+      } else if (!v.intermission) return failure(409);
+      else if (a === "newSet") {
+        // Reuse the audience ticket without giving a previous save control of a new song.
+        if (!valid(body.nextKey) || body.nextKey === secret)
+          return failure(400);
+        nextKey = body.nextKey;
+        Object.assign(v, {
+          stage: 0,
+          rev: -1,
+          title: "",
+          picks: [],
+          events: [],
+          starts: 0,
+          mixed: 0,
+          encore: 0,
+          intermission: false,
+        });
+        delete v.arrangement;
+        for (const fan of v.people) fan.ready = false;
+        score = null;
+      } else {
+        const song = snapshot(body);
+        if (!song) return failure(400);
+        score = JSON.stringify(song);
+        v.picks = song.game.picks.map((t) => t.x);
+        v.title = song.game.title;
+        v.encore = v.mixed = Math.max(now, v.mixed + 1);
+        v.starts = now + 2350;
+        v.intermission = false;
+        delete v.arrangement;
+        v.events = [];
+      }
+    } else if ((a === "open" || a === "progress") && v.encore) {
+      // A reconnect from the original game must not overwrite the live set.
+    } else if (a === "open" || a === "progress") {
       if (!progress(v, body)) return failure(400);
       if (v.stage !== prevStage) score = null;
     } else if (a === "fanReady") {
@@ -191,7 +278,12 @@ async function showAPI(
       }
     } else if (a === "remix") {
       // Only the genre changes. Keep the canonical score, voices and cover intact.
-      if (v.stage !== 4 || !v.starts || body.mixed !== v.mixed)
+      if (
+        v.intermission ||
+        v.stage !== 4 ||
+        !v.starts ||
+        body.mixed !== v.mixed
+      )
         return failure(409);
       if (
         ![
@@ -260,7 +352,8 @@ async function showAPI(
       (musician && now - row.seen > 60000);
     if (changed) {
       const result = await store.run(
-        "UPDATE shows SET state=?,version=version+1,seen=?,score=CASE WHEN ? THEN ? ELSE score END WHERE ticket=? AND version=?",
+        "UPDATE shows SET secret=COALESCE(?,secret),state=?,version=version+1,seen=?,score=CASE WHEN ? THEN ? ELSE score END WHERE ticket=? AND version=?",
+        nextKey ?? null,
         state,
         now,
         score === undefined ? 0 : 1,
@@ -288,6 +381,8 @@ async function showAPI(
       title: v.title,
       mixed: v.mixed,
       arrangement: v.arrangement,
+      intermission: v.intermission,
+      encore: v.encore,
       starts: v.starts,
     };
     if (a !== "info") {

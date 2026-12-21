@@ -78,10 +78,15 @@ function home() {
   }
   modal(
     tr("Back to lobby?", "Về sảnh?"),
-    tr(
-      "<p>Your progress will be saved on this device.</p>",
-      "<p>Tiến trình sẽ được lưu trên thiết bị này.</p>",
-    ) + btn(tr("Lobby", "Về sảnh"), "leave()", "House"),
+    (liveBand()
+      ? tr(
+          "<p>This ends the live concert for everyone. Your song will stay saved on this device.</p>",
+          "<p>Buổi diễn sẽ kết thúc với tất cả mọi người. Bài hát vẫn được lưu trên máy này.</p>",
+        )
+      : tr(
+          "<p>Your progress will be saved on this device.</p>",
+          "<p>Tiến trình sẽ được lưu trên thiết bị này.</p>",
+        )) + btn(tr("Lobby", "Về sảnh"), "leave()", "House"),
   );
 }
 function lobby(mode = false) {
@@ -1053,6 +1058,7 @@ else if (
   location.hash.startsWith("#new-duo?")
 )
   openDuoHandoff();
+else if (new URLSearchParams(location.search).has("compose")) startComposer();
 else if (demoConcert) {
   s.stage = 4;
   s.names = [nameLocal];

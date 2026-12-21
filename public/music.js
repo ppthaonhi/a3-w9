@@ -34,6 +34,12 @@ async function finalSong(remix = false) {
 }
 async function renderSong(remix) {
   let sec = $("section");
+  const rendering = s;
+  const obsolete = () =>
+    rendering !== s ||
+    (venue.joined() && (venue.state.intermission || venue.state.ended)) ||
+    (venue.stopped && venue.state?.ended) ||
+    (remix?.stamp && venue.state?.encore !== remix.stamp);
   const firstNight =
     !remix &&
     !guestId &&
@@ -58,6 +64,7 @@ async function renderSong(remix) {
     songPlan === undefined ? api("song", data).catch(() => null) : songPlan,
     preloadStrings(),
   ]);
+  if (obsolete()) return;
   songPlan = plan;
   if (!ready) {
     if (remix) throw new Error("Instrument bank unavailable");
@@ -148,11 +155,11 @@ async function renderSong(remix) {
   report(tr("Balancing the sound…", "Đang cân bằng âm lượng…"));
   await new Promise((r) => setTimeout(r, 25));
   levelRecording(buffer);
-  if (prep && prep !== prepStage) return;
+  if (obsolete() || (prep && prep !== prepStage)) return;
   let premiere = prep
     ? await openCurtain(prep, { title, mix: form.style.id, plan })
     : null;
-  if (prep && prep !== prepStage) return;
+  if (obsolete() || (prep && prep !== prepStage)) return;
   if (!spectator && firstNight) {
     s.performed = true;
     saveProgress();
@@ -166,6 +173,7 @@ async function renderSong(remix) {
     }
     if (!sec.isConnected || screen !== 4 || mixChoice !== remix.choice) return;
   }
+  if (obsolete()) return;
   showConcert(sec, {
     premiere,
     title,

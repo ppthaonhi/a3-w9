@@ -169,6 +169,62 @@ function reactionClip(key) {
   return clip;
 }
 
+const liveSamples = new Map();
+function liveEffect(key) {
+  if (!liveSamples.has(key)) {
+    const file = key === "clap" ? "crowd.mp3" : "fireworks.mp3";
+    liveSamples.set(
+      key,
+      fetch(file, { signal: AbortSignal.timeout(8000) })
+        .then((r) => {
+          if (!r.ok) throw Error(file);
+          return r.arrayBuffer();
+        })
+        .then((bytes) => audio.decodeAudioData(bytes))
+        .catch(() => {
+          liveSamples.delete(key);
+          return null;
+        }),
+    );
+  }
+  return liveSamples.get(key);
+}
+// Guests can reach the band even when their sheep is outside the visible row.
+function showFanReaction(ev, people) {
+  const sec = $("section.artistView");
+  if (
+    !sec ||
+    sec.querySelector(".finale") ||
+    document.hidden ||
+    prefs.emojis === false
+  )
+    return;
+  const who = people.find((fan) => fan.id === ev.by);
+  if (!who) return;
+  const art = cheerStickers()[ev.kind];
+  const badge = document.createElement("div");
+  badge.className = "fanGift";
+  const image = art
+    ? svg(64, 64, art[1])
+    : icon(ev.kind === "mic" ? "AudioLines" : "Music2");
+  const label = art
+    ? art[0]
+    : ev.kind === "mic"
+      ? tr("Mic check", "Thử mic")
+      : tr("Dance", "Nhảy");
+  badge.innerHTML = `${image}<strong>${esc(who.name)}</strong><span>${esc(label)}</span>`;
+  let feed = sec.querySelector(".fanGifts");
+  if (!feed) {
+    feed = document.createElement("div");
+    feed.className = "fanGifts";
+    feed.setAttribute("role", "log");
+    if (prefs.still) feed.classList.add("noMotion");
+    sec.append(feed);
+  }
+  while (feed.childElementCount >= 3) feed.firstElementChild.remove();
+  feed.append(badge);
+  setTimeout(() => badge.remove(), 2750);
+}
 function installReactions(section) {
   const tray = section.querySelector(".cheers"),
     art = cheerStickers();
@@ -198,7 +254,8 @@ function installReactions(section) {
   const duo = !!(id && token && !venue.joined());
   let lastSound = -Infinity,
     lastLocal = -Infinity,
-    lastClap = -Infinity;
+    lastClap = -Infinity,
+    lastBurst = -Infinity;
   const audible = () =>
     tray.isConnected &&
     !document.hidden &&
@@ -206,24 +263,31 @@ function installReactions(section) {
     vol > 0 &&
     prefs.emoteSound !== false &&
     prefs.emojis !== false;
-  if (audible()) audienceAudio();
+  if (audible()) {
+    liveEffect("clap");
+    liveEffect("fireworks");
+  }
   async function playReaction(key, partner) {
     if (!audible()) return;
     const now = performance.now();
     // Reserve headroom for a local tap even in a busy room.
     if (partner ? now - lastSound < 330 : now - lastLocal < 160) return;
     const clap = key === "clap";
-    if (clap && now - lastClap < 460) return;
+    const burst = key === "fireworks";
+    if ((clap && now - lastClap < 860) || (burst && now - lastBurst < 1180))
+      return;
     if (partner && audio.state !== "running") return;
     lastSound = now;
     if (!partner) lastLocal = now;
     if (clap) lastClap = now;
+    if (burst) lastBurst = now;
     if (audio.state !== "running") {
       await audio.resume();
       if (!audible() || lastSound !== now || performance.now() - now > 250)
         return;
     }
-    const clip = clap ? await audienceAudio() : reactionClip(key);
+    const sample = clap || burst ? await liveEffect(key) : null;
+    const clip = sample || (clap ? await audienceAudio() : reactionClip(key));
     if (
       !clip ||
       !audible() ||
@@ -234,7 +298,12 @@ function installReactions(section) {
     const source = audio.createBufferSource();
     source.buffer = clip;
     const at = audio.currentTime;
-    if (clap) {
+    if (sample) {
+      const level = gain(audio, master, clap ? 0.33 : 0.39);
+      source.connect(level);
+      source.playbackRate.value = 0.96 + Math.random() * 0.08;
+      source.start(at);
+    } else if (clap) {
       // Start inside the applause, past the recording's long fade-in.
       const level = gain(audio, master, 0);
       level.gain.setValueAtTime(0, at);

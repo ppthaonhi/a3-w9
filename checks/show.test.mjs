@@ -385,3 +385,92 @@ test("Guests walk and dress only their own sheep, Ready survives edits and the s
   await show(a, "walk", { at: [1, 2, -1] }, 409);
   await show(a, "dress", look, 409);
 });
+
+async function openedSet(secret) {
+  const band = { secret };
+  const { ticket } = await show(band, "open", {
+    stage: 4,
+    title: "First song",
+    rev: 1,
+    picks: [17, 3],
+  });
+  const fan = { ticket, visitor: "w".repeat(24) };
+  await show(fan, "join", { name: "Lou", accent: 4, fleece: 3, outfit: 1 });
+  const { mixed } = await show(band, "mix", {
+    game,
+    rev: 1,
+    title: "First song",
+  });
+  await show(fan, "ready", { mixed });
+  await show(band, "finish", { mixed }, 409);
+  // Advance the scheduled start without relying on timers in the test runner.
+  DB.db
+    .prepare(
+      "UPDATE shows SET state=json_set(state,'$.starts',1) WHERE ticket=?",
+    )
+    .run(ticket);
+  return { fan, band, mixed };
+}
+
+test("A concert can replay a different score without moving listeners, then end for everyone", async () => {
+  const { fan, band, mixed } = await openedSet("q".repeat(24));
+  for (const action of ["finish", "endShow", "encore", "newSet"])
+    await show(fan, action, { mixed }, 403);
+  await show(band, "encore", { mixed, game }, 409);
+  const stopped = await show(band, "finish", { mixed });
+  assert(stopped.intermission);
+  assert((await show(fan, "poll")).intermission);
+  await show(band, "remix", { mixed, mix: "rock" }, 409);
+  await show(band, "encore", { mixed, game: {} }, 400);
+  const next = await show(band, "encore", {
+    mixed,
+    game: { ...game, showKey: band.secret, picks: [{ x: 1 }, { x: 9 }] },
+    mix: "bossa",
+    title: "Second song",
+  });
+  assert(!next.intermission && next.starts > next.now && next.encore > mixed);
+  await show(band, "finish", { mixed }, 409);
+  await show(band, "endShow", { mixed }, 409);
+  await show(band, "progress", {
+    stage: 4,
+    title: "First song",
+    rev: 1,
+    picks: [17, 3],
+  });
+  const second = await show(fan, "score");
+  assert.equal(second.title, "Second song");
+  assert.deepEqual(second.picks, [1, 9]);
+  assert.equal(second.score.mix, "bossa");
+  assert.equal(second.people[0].name, "Lou");
+  assert.equal(second.starts, next.starts);
+  assert(!JSON.stringify(second).includes(band.secret));
+  await show(band, "endShow", { mixed: next.mixed });
+  assert((await show(fan, "poll")).ended);
+  assert((await show(fan, "info")).ended);
+  assert((await show(fan, "join", { name: "Late" })).ended);
+  assert.equal(
+    DB.db.prepare("SELECT score FROM shows WHERE ticket=?").get(fan.ticket)
+      .score,
+    null,
+  );
+  await show(fan, "event", { kind: "heart" }, 409);
+});
+test("Starting a new song keeps guest outfits, ticket and seats while retiring the previous save", async () => {
+  const { band, fan, mixed } = await openedSet("J".repeat(24));
+  const nextKey = "X".repeat(24);
+  const before = await show(band, "finish", { mixed });
+  const after = await show(band, "newSet", { mixed, nextKey });
+  assert.equal(after.ticket, before.ticket);
+  assert.equal(after.stage, 0);
+  assert.equal(after.starts, 0);
+  assert.equal(after.mixed, 0);
+  assert.deepEqual(after.people, before.people);
+  assert(!(await show(fan, "score")).score);
+  await show(band, "close");
+  await show({ secret: nextKey }, "open", {
+    stage: 0,
+    rev: 0,
+    title: "New set",
+  });
+  assert.equal((await show(fan, "poll")).title, "New set");
+});

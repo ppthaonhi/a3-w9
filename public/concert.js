@@ -707,11 +707,16 @@ function showConcert(
     poseBass(
       active ? bassCues.find((c) => pos >= c.at && pos < c.at + c.len) : null,
     );
-    if (pos >= duration && playing) {
-      pause();
-      return;
-    }
+    if (pos >= duration && playing) return finish();
     if (playing) frame = requestAnimationFrame(update);
+  }
+  function finish() {
+    if (!playing) return;
+    pause();
+    playhead = pos = duration;
+    update();
+    saveProgress();
+    if (!demoConcert && !guestId) songFinished(sec);
   }
   function pause() {
     cancelAnimationFrame(frame);
@@ -720,6 +725,7 @@ function showConcert(
         duration,
         Math.max(0, audio.currentTime - startAt),
       );
+    if (src) src.onended = null;
     src?.stop();
     src = null;
     applauseSource?.stop();
@@ -744,6 +750,10 @@ function showConcert(
     startAt = audio.currentTime + delay - pos;
     src.start(audio.currentTime + delay, pos);
     const take = src;
+    // Web Audio can finish while animation frames are suspended in a background tab.
+    take.onended = () => {
+      if (src === take) finish();
+    };
     claps.then((clip) => {
       // A paused, replaced or scrubbed source must not start its own applause.
       if (!clip || src !== take || !playing) return;
@@ -778,7 +788,11 @@ function showConcert(
     pause();
     pos = value;
     if (run && value < duration) play();
-    else update();
+    else {
+      update();
+      if (run && value >= duration && !guestId && !demoConcert)
+        songFinished(sec);
+    }
     saveProgress();
   };
   update();
@@ -801,6 +815,7 @@ function showConcert(
     play();
   sec.dataset.genre = style.id;
   sec.dataset.mixed = String(venue.state?.mixed || 0);
+  if (premiere && pos >= duration) queueMicrotask(() => songFinished(sec));
   if (guestId || spectator) {
     const guestLabel = $(".mixPick");
     guestLabel.outerHTML = `<span class="mixPick guestMix">${icon("Headphones")}${style.name}</span>`;
@@ -932,6 +947,9 @@ function syncArrangement() {
   const sec = $("section");
   if (
     !venue.joined() ||
+    info.intermission ||
+    info.ended ||
+    loadingSet ||
     !info.arrangement ||
     !info.starts ||
     screen !== 4 ||

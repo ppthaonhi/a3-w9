@@ -79,13 +79,26 @@ async function hallCall(a, props = {}) {
   if (info.unchanged) {
     venue.online = true;
     document.body.classList.remove("hallOffline");
+    if (venue.state && !venue.stopped && syncSet(venue.state)) return info;
     if (spectator && venue.state?.attending && venue.state.mixed && !guestMix)
       loadLiveMix(venue.state.mixed);
     return info;
   }
   if (a !== "info" && !venue.stopped) {
-    receiveHall(info);
-    if (a === "join" || a === "fanReady" || a === "event") notifyHall();
+    if (
+      [
+        "join",
+        "fanReady",
+        "event",
+        "finish",
+        "endShow",
+        "newSet",
+        "encore",
+        "remix",
+      ].includes(a)
+    )
+      notifyHall();
+    if (a !== "newSet") receiveHall(info);
   }
   return info;
 }
@@ -99,7 +112,18 @@ function receiveHall(info) {
   venue.online = true;
   venue.serial = info.serial;
   document.body.classList.remove("hallOffline");
+  if (info.ended) {
+    // A saved, completed concert can still be listened to privately.
+    if (!spectator && !past && s.performed) {
+      venue.state = null;
+      venue.stopped = true;
+      controls();
+    } else syncSet(info);
+    return;
+  }
   if (spectator && past?.stage === 4 && info.stage < 4) {
+    loadedSet = loadingSet = 0;
+    venue.visitedRoom = venue.offeredConcert = false;
     stopConcert();
     prepStage?.destroy();
     album = null;
@@ -120,13 +144,15 @@ function receiveHall(info) {
     if (ev.kind === "mic" || ev.kind === "dance") sheepSolo(ev.index, ev.kind);
     else $(".cheers")?.cheer?.(ev.kind, true, ev.by);
     hopGuest(ev.by);
+    if (musicianView() && ev.by) showFanReaction(ev, info.people);
   }
+  if (!venue.poll) queueHall();
+  if (spectator) syncFanSetup(info);
+  if (syncSet(info)) return;
   if (spectator) {
-    syncFanSetup(info);
     if (info.attending && info.mixed && !guestMix) loadLiveMix(info.mixed);
   }
   syncArrangement();
-  if (!venue.poll) queueHall();
 }
 // Nearby tabs only exchange a wake-up. The server remains authoritative across devices.
 let hallNotice, discoverTimer;
@@ -212,7 +238,10 @@ async function pollHall() {
     } else if (error.message === "404") {
       venue.stopped = true;
       if (spectator) expiredPass();
-      else toast(tr("The audience link expired.", "Vé khán giả đã hết hạn."));
+      else if (screen === 4 && venue.state?.intermission) {
+        controls();
+        curtain($("section"), true);
+      } else toast(tr("The audience link expired.", "Vé khán giả đã hết hạn."));
     } else if (Date.now() - venue.lastSeen > 5000) {
       document.body.classList.add("hallOffline");
       venue.online = false;
@@ -510,6 +539,7 @@ async function welcomeFan() {
       return;
     }
     const info = await hallCall("info");
+    if (info.ended) return receiveHall(info);
     modal(
       esc(info.title || liveTitle()),
       `<form class="fanEntry">
@@ -1040,7 +1070,15 @@ async function loadLiveMix(stamp) {
   guestMix = stamp;
   try {
     const result = await hallCall("score");
-    if (!result.score || result.mixed !== stamp || guestMix !== stamp) return;
+    if (
+      !result.score ||
+      result.ended ||
+      result.intermission ||
+      result.encore ||
+      result.mixed !== stamp ||
+      guestMix !== stamp
+    )
+      return;
     const { game, mix, plan } = result.score;
     s = game;
     s.stage = 4;
@@ -1107,7 +1145,9 @@ function offerAudioSync(sec, at, duration, play) {
     icon("Volume2") + tr("Tap to hear the show", "Chạm để bật âm thanh");
   activate.onclick = () => {
     audio.resume();
-    play(Math.max(0, (venue.now() - at) / 1000) % duration);
+    const pos = Math.max(0, (venue.now() - at) / 1000);
+    if (pos >= duration) songFinished(sec);
+    else play(pos);
     activate.remove();
   };
   sec.append(activate);

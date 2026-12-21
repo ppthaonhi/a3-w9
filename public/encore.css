@@ -1,0 +1,265 @@
+/* The curtain belongs to the stage. Keep the sound and home controls accessible. */
+.finale,
+.lastDrape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.finale {
+  z-index: 12;
+  display: grid;
+  place-items: center;
+  padding: 9vh 0 2vh;
+}
+.finale .halfCurtain {
+  transform: none;
+  animation: shutCurtain 0.94s cubic-bezier(0.35, 0.1, 0.22, 1) both;
+}
+.curtainCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.05em;
+  color: var(--dark);
+  background: var(--cream);
+  border: 3px solid var(--dark);
+  border-radius: 1.45em;
+  font-size: calc(clamp(15px, 2.45vh, 20px) * var(--size));
+  padding: 1.65em 1.85em;
+  width: min(90vw, 32em);
+  max-height: 85vh;
+  overflow: auto;
+  text-align: center;
+  box-shadow:
+    0 0.36em var(--dark),
+    0 1em 2em #4013415e;
+  animation: cardAfterSong 0.34s 0.79s ease-out both;
+}
+@keyframes cardAfterSong {
+  from {
+    opacity: 0;
+    transform: translateY(1em);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.curtainCard h2 {
+  margin: 0;
+  font-size: 1.56em;
+  line-height: 1.22;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.03em;
+}
+.curtainCard p {
+  margin: 0;
+  max-width: 27em;
+  color: #40556c;
+  font-weight: 500;
+}
+.curtainCard small {
+  display: block;
+  color: #b83253;
+  font-weight: 700;
+  font-size: 0.85em;
+  margin-bottom: 0.26em;
+}
+.recordSummary {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  text-align: left;
+  width: 100%;
+}
+.curtainVinyl {
+  background: repeating-radial-gradient(
+    #151833,
+    #151833 3px,
+    #30324f 4px,
+    #181a35 5px
+  );
+  width: 5.6em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  flex: none;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0.17em #14132834;
+}
+.curtainVinyl > svg {
+  width: 59%;
+  height: 59%;
+  border-radius: 50%;
+}
+.curtainMark {
+  display: grid;
+  place-items: center;
+  font-size: 1.7em;
+  width: 2em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #ffdae1;
+  color: #c83257;
+}
+.curtainActions,
+.curtainTools {
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  gap: 0.7em;
+  width: 100%;
+  flex-wrap: wrap;
+}
+.curtainCard .btn {
+  font-size: 1em;
+  padding: 0.68em 0.75em;
+  min-height: 2.65em;
+  flex: 1 1 auto;
+}
+.curtainCard .btn.sky {
+  background: var(--sky);
+}
+.curtainTools {
+  border-top: 1px dashed #90a5af;
+  margin-top: 0.2em;
+  padding-top: 0.68em;
+  gap: 0.25em;
+}
+.curtainTools .btn {
+  border: 0;
+  box-shadow: none;
+  font-size: 0.9em;
+  padding: 0.34em 0.45em;
+  min-height: 2em;
+}
+.curtainTools .btn:is(:hover, :focus-visible) {
+  background: #daedf3;
+}
+.curtainTools .endLobby {
+  color: #ad2a4b;
+}
+.setList {
+  display: grid;
+  gap: 0.65em;
+  text-align: left;
+  overflow: auto;
+  max-height: 50vh;
+  padding: 0.2em 0.4em 0.5em;
+  touch-action: pan-y;
+}
+.setList button {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.78em;
+  border-radius: 0.86em;
+  background: #e0f2f7;
+  border: 2px solid #96bfce;
+  text-align: left;
+  padding: 0.7em 0.85em;
+  color: var(--dark);
+  font-size: 1em;
+}
+.setList button:is(:first-child, :hover, :focus-visible) {
+  background: #ffdce2;
+  border-color: var(--coral);
+}
+.setList button span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.setList small {
+  display: block;
+  margin-top: 0.16em;
+  color: #475d6c;
+}
+.setList svg:first-child {
+  font-size: 1.6em;
+}
+.fanGifts {
+  position: absolute;
+  z-index: 5;
+  right: 2.3%;
+  top: 17%;
+  display: flex;
+  align-items: flex-end;
+  flex-direction: column;
+  gap: 0.36em;
+  pointer-events: none;
+  font-size: calc(clamp(12px, 2vh, 17px) * var(--size));
+}
+.fanGift {
+  display: flex;
+  align-items: center;
+  gap: 0.48em;
+  padding: 0.32em 0.88em 0.32em 0.36em;
+  border-radius: 2em;
+  color: var(--cream);
+  border: 1.5px solid #fbb5c9;
+  box-shadow: 0 3px 0 #12152b65;
+  background: #202449ee;
+  animation: giftIn 2.7s both;
+}
+.fanGift strong {
+  overflow: hidden;
+  max-width: 12vw;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.fanGift span {
+  font-size: 0.89em;
+  color: #f9c9d5;
+}
+.fanGift svg {
+  width: 2em;
+  height: 2em;
+}
+@keyframes giftIn {
+  0% {
+    opacity: 0;
+    transform: translateX(0.6em);
+  }
+  9%,
+  82% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-0.5em);
+  }
+}
+.noMotion:is(.finale, .fanGifts) * {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .finale .halfCurtain,
+  .curtainCard,
+  .fanGift {
+    animation: none;
+  }
+}
+@media (max-height: 480px) {
+  .curtainCard {
+    gap: 0.7em;
+    padding: 1em 1.3em;
+  }
+  .curtainCard h2 {
+    font-size: 1.35em;
+  }
+  .curtainVinyl {
+    width: 4.5em;
+  }
+  .curtainTools {
+    padding-top: 0.4em;
+  }
+  .fanGifts {
+    top: 20%;
+  }
+  .fanGift:nth-last-child(3) {
+    display: none;
+  }
+}

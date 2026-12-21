@@ -100,7 +100,7 @@ let slot,
   playhead = 0;
 const prefix = "doome.save.";
 function saveProgress() {
-  if (!slot) return;
+  if (!slot || playingArchive) return;
   try {
     localStorage.setItem(
       slot,
@@ -394,6 +394,11 @@ async function resumeGame(key) {
   if (s.stage === 2 && draft) writeNote(draft.id, draft.text);
 }
 function leave() {
+  if (musicianView() && !venue.stopped && s.showKey)
+    return changeSet("endShow");
+  returnToLobby();
+}
+function returnToLobby() {
   saveProgress();
   if (!spectator && !guestId && !demoConcert)
     sessionStorage.removeItem("activeSong");

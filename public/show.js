@@ -377,93 +377,35 @@ async function mountLobbyInvite() {
     box.querySelector("button").onclick = mountLobbyInvite;
   }
 }
-async function lobbyTicket() {
-  const body = dialog.querySelector(".lobbyPass");
-  if (!body) return;
-  if (isOwnerPreview) {
-    body.textContent = tr(
-      "Audience tickets are available in the public game.",
-      "Vé khán giả có trên bản công khai.",
-    );
-    return;
-  }
-  body.innerHTML = loadingInline(
-    tr("Opening the concert…", "Đang mở buổi diễn…"),
-  );
+// The mode dialogs only need the concert timer. The ticket stays in the lobby.
+async function setupConcertWait() {
+  const body = dialog.querySelector(".concertSetup");
+  if (!body || isOwnerPreview) return;
+  body.innerHTML = loadingInline(tr("Loading timer…", "Đang tải hẹn giờ…"));
   try {
     const data = await ensureLobbyTicket();
     if (!data || !body.isConnected || !dialog.open || screen) return;
-    renderAudienceTicket(dialog, body, venue.state);
+    body.innerHTML = `<div class="waitHeading"><span id="waitTitle">${tr("Wait after Stage 3", "Chờ sau chặng 3")}</span>
+      <span class="waitCount">${icon("Users")}${audienceTitle()} <b class="fanTotal">${data.people.length}</b></span></div>
+      ${concertTimer(data, true)}`;
+    bindConcertTimer(body);
   } catch {
     if (!body.isConnected || !dialog.open) return;
-    body.innerHTML = `<p>${tr("Audience QR unavailable.", "Chưa tải được QR khán giả.")}</p><button class="btn retryTicket">${tr("Retry", "Thử lại")}</button>`;
-    body.querySelector("button").onclick = lobbyTicket;
+    body.innerHTML = `<button type="button" class="btn retryTicket">${icon("RefreshCw")}${tr("Retry timer", "Tải lại hẹn giờ")}</button>`;
+    body.querySelector("button").onclick = setupConcertWait;
   }
 }
-function renderAudienceTicket(pass, body, data, close) {
-  const embedded = !close;
-  const link = audienceURL(data.ticket);
+function concertTimer(data, compact = false) {
   const secondsLabel = (n) =>
     n === 0
       ? tr("No extra wait", "Không chờ thêm")
       : n < 60
         ? n + tr(" seconds", " giây")
         : n / 60 + tr(n === 60 ? " minute" : " minutes", " phút");
-  const intro = embedded
-    ? ""
-    : `<h2>${icon("Radio")}${liveTitle()}</h2>
-   <p class="passIntro">${tr("Share this ticket with listeners. They can watch from Stage 4 while you write and play.", "Gửi vé này cho khán giả. Họ có thể xem sân khấu ở chặng 4 trong lúc bạn sáng tác.")}</p>`;
-  body.innerHTML =
-    intro +
-    `<div class="passTicket"><button type="button" class="passCode" aria-label="${tr("Enlarge QR code", "Phóng to mã QR")}"><span class="roomQR"></span><span class="qrCaption">${icon("Search")}${tr("Enlarge", "Phóng to")}</span></button>
-    <div class="passFields">
-      <div class="passSeats">${icon("Radio")}${embedded ? passTitle() : audienceTitle()} <b class="fanTotal">${data.people.length}</b></div>
-      <fieldset class="delayOptions"><legend>${tr("Wait after Stage 3", "Chờ sau chặng 3")}</legend><div>${[0, 10, 15, 30, 60, 120, 180, 300].map((n) => `<label title="${secondsLabel(n)}"><input type="radio" name="delay" value="${n}" aria-label="${secondsLabel(n)}" ${n === data.seconds ? "checked" : ""}><span>${n < 60 ? n + "s" : n / 60 + "m"}</span></label>`).join("")}</div></fieldset>
-      <button class="btn passCopy" type="button">${icon("Link")}${tr("Copy link", "Chép liên kết")}</button>
-      <input class="ticketURL" readonly aria-label="${tr("Audience link", "Liên kết khán giả")}">
-    </div>
-   </div>` +
-    (embedded
-      ? ""
-      : `<p class="passDetail">${tr("Audience only. Your Duo partner needs the separate room code.", "Vé chỉ để xem. Bạn chơi Duo cần mã phòng riêng.")}</p>
-   <button class="btn primary passDone">${icon("Check")}${tr("Done", "Xong")}</button>`);
-  const find = (q) => body.querySelector(q);
-  const code = find(".passCode"),
-    field = find(".delayOptions"),
-    input = find(".ticketURL");
-  input.value = link;
-  input.hidden = embedded;
-  input.onclick = input.onfocus = () => input.select();
-  withQR(find(".roomQR"), link);
-  const enlarge = embedded
-    ? tr("Enlarge audience QR", "Phóng to QR khán giả")
-    : tr("Enlarge QR code", "Phóng to mã QR");
-  code.setAttribute("aria-label", enlarge);
-  code.onclick = () => {
-    const zoom = pass.classList.toggle("passZoom");
-    const msg = zoom ? tr("Back", "Trở lại") : tr("Enlarge", "Phóng to");
-    code.setAttribute("aria-label", zoom ? msg : enlarge);
-    find(".qrCaption").innerHTML = icon(zoom ? "ArrowLeft" : "Search") + msg;
-  };
-  if (!embedded)
-    pass.oncancel = (e) => {
-      if (pass.classList.contains("passZoom")) {
-        e.preventDefault();
-        code.click();
-      }
-    };
-  find(".passCopy").onclick = async (e) => {
-    const b = e.currentTarget;
-    try {
-      await navigator.clipboard.writeText(link);
-      b.innerHTML = icon("Check") + tr("Copied", "Đã chép");
-    } catch {
-      input.hidden = false;
-      input.focus();
-      input.select();
-    }
-  };
-  const done = find(".passDone");
+  return `<fieldset class="delayOptions" ${compact ? 'aria-labelledby="waitTitle"' : ""}>${compact ? "" : `<legend>${tr("Wait after Stage 3", "Chờ sau chặng 3")}</legend>`}<div>${[0, 10, 15, 30, 60, 120, 180, 300].map((n) => `<label title="${secondsLabel(n)}"><input type="radio" name="delay" value="${n}" aria-label="${secondsLabel(n)}" ${n === data.seconds ? "checked" : ""}><span>${n < 60 ? n + "s" : n / 60 + "m"}</span></label>`).join("")}</div></fieldset>`;
+}
+function bindConcertTimer(body, done) {
+  const field = body.querySelector(".delayOptions");
   field.onchange = async (e) => {
     field.dataset.busy = "true";
     field.disabled = true;
@@ -483,8 +425,55 @@ function renderAudienceTicket(pass, body, data, close) {
       if (done) done.disabled = false;
     }
   };
-  if (done) done.onclick = close;
   refreshSeats();
+}
+function renderAudienceTicket(pass, body, data, close) {
+  const link = audienceURL(data.ticket);
+  body.innerHTML = `<h2>${icon("Radio")}${liveTitle()}</h2>
+   <p class="passIntro">${tr("Share this ticket with listeners. They can watch from Stage 4 while you write and play.", "Gửi vé này cho khán giả. Họ có thể xem sân khấu ở chặng 4 trong lúc bạn sáng tác.")}</p>
+   <div class="passTicket"><button type="button" class="passCode"><span class="roomQR"></span><span class="qrCaption">${icon("Search")}${tr("Enlarge", "Phóng to")}</span></button>
+    <div class="passFields">
+      <div class="passSeats">${icon("Radio")}${audienceTitle()} <b class="fanTotal">${data.people.length}</b></div>
+      ${concertTimer(data)}
+      <button class="btn passCopy" type="button">${icon("Link")}${tr("Copy link", "Chép liên kết")}</button>
+      <input class="ticketURL" readonly aria-label="${tr("Audience link", "Liên kết khán giả")}">
+    </div>
+   </div>
+   <p class="passDetail">${tr("Audience only. Your Duo partner needs the separate room code.", "Vé chỉ để xem. Bạn chơi Duo cần mã phòng riêng.")}</p>
+   <button class="btn primary passDone">${icon("Check")}${tr("Done", "Xong")}</button>`;
+  const find = (q) => body.querySelector(q);
+  const code = find(".passCode"),
+    input = find(".ticketURL");
+  input.value = link;
+  input.onclick = input.onfocus = () => input.select();
+  withQR(find(".roomQR"), link);
+  const enlarge = tr("Enlarge QR code", "Phóng to mã QR");
+  code.setAttribute("aria-label", enlarge);
+  code.onclick = () => {
+    const zoom = pass.classList.toggle("passZoom");
+    const msg = zoom ? tr("Back", "Trở lại") : tr("Enlarge", "Phóng to");
+    code.setAttribute("aria-label", zoom ? msg : enlarge);
+    find(".qrCaption").innerHTML = icon(zoom ? "ArrowLeft" : "Search") + msg;
+  };
+  pass.oncancel = (e) => {
+    if (pass.classList.contains("passZoom")) {
+      e.preventDefault();
+      code.click();
+    }
+  };
+  find(".passCopy").onclick = async (e) => {
+    const b = e.currentTarget;
+    try {
+      await navigator.clipboard.writeText(link);
+      b.innerHTML = icon("Check") + tr("Copied", "Đã chép");
+    } catch {
+      input.focus();
+      input.select();
+    }
+  };
+  const done = find(".passDone");
+  bindConcertTimer(body, done);
+  done.onclick = close;
 }
 async function audiencePass() {
   if ($(".guestPass")) return;

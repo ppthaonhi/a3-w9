@@ -145,13 +145,13 @@
   z-index: 4;
   top: 3.5vh;
   left: 2.6vw;
-  min-height: clamp(40px, 6.2vh, 58px);
-  font-size: clamp(14px, calc(2.38vh * var(--size)), 22px);
+  min-height: var(--lobby-tool);
+  font-size: clamp(14px, calc(2.1vh * var(--size)), 18px);
   font-weight: 700;
-  padding: 0 1em;
+  padding: 0 0.88em;
   background: var(--cream);
   border-radius: 99px;
-  border: 3px solid var(--dark);
+  border: 2px solid var(--dark);
   box-shadow: 0 3px var(--dark);
 }
 [data-stage] #backendButton,

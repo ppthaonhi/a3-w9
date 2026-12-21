@@ -47,18 +47,13 @@ function newSong() {
       "Solo",
       `<div class="soloSetup">
         <strong>${icon("Music2")} ${esc(s.title)}</strong>
-        <div class="lobbyPass"></div>
+        <div class="concertSetup"></div>
         <div class="actions"><button class="btn backMode">${tr("Back", "Quay lại")}</button><button class="btn primary startSolo">${icon("Play")}${tr("Play", "Chơi")}</button></div>
       </div>`,
     );
     $(".startSolo").onclick = solo;
     $(".backMode").onclick = newSong;
-    dialog.oncancel = (e) => {
-      if (!dialog.classList.contains("passZoom")) return;
-      e.preventDefault();
-      dialog.querySelector(".passCode")?.click();
-    };
-    lobbyTicket();
+    setupConcertWait();
   };
   $(".soloMode").onclick = () => choose(false);
   $(".duoMode").onclick = () => choose(true);

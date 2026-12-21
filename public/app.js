@@ -39,7 +39,7 @@ function toast(t) {
   timer = setTimeout(() => ($("output").textContent = ""), 2400);
 }
 function modal(t, b) {
-  dialog.classList.remove("scanMode", "passZoom");
+  dialog.classList.remove("scanMode");
   dialog.innerHTML =
     btn("", "dialog.close()", "X", "close") + "<h2>" + t + "</h2>" + b;
   dialog.querySelector(".close").ariaLabel = tr("Close", "Đóng");
@@ -154,7 +154,7 @@ function invite() {
     .join("");
   modal(
     `Duo · ${esc(s.title || tr("Your song", "Bài hát của bạn"))}`,
-    `<div class="duoTickets"><div class="invite"><button type="button" class="zoomCode"><span class="roomQR"></span><span class="qrCaption"></span></button><div class="pairInfo"><div class="partnerTitle">${icon("Users")}${tr("Duo partner", "Bạn chơi Duo")}</div>${names}<div class="codeRow" aria-live="polite">${btn(id, "copyCode(this)", "Copy")}${roll}</div></div></div><div class="lobbyPass"></div></div>` +
+    `<div class="duoTickets"><div class="invite"><button type="button" class="zoomCode"><span class="roomQR"></span><span class="qrCaption"></span></button><div class="pairInfo"><div class="partnerTitle">${icon("Users")}${tr("Duo partner", "Bạn chơi Duo")}</div>${names}<div class="codeRow" aria-live="polite">${btn(id, "copyCode(this)", "Copy")}${roll}</div></div></div><div class="concertSetup"></div>` +
       '<div class="readyGroup" aria-live="polite">' +
       (s.names.length < 2
         ? loadingInline(tr("Waiting for a friend…", "Đang chờ bạn vào phòng…"))
@@ -171,17 +171,15 @@ function invite() {
                 "btn primary",
               )) +
           `<small>${tr("Both players must be ready", "Cả hai cùng bấm sẵn sàng")} · ${s.ready.length}/2</small>`) +
-      "</div>",
+      "</div></div>",
   );
   sharedRoomLink();
-  lobbyTicket();
+  setupConcertWait();
   dialog.querySelector(".close").onclick = () => leave();
   dialog.oncancel = (e) => {
     if (!s.stage) {
       e.preventDefault();
-      if (dialog.classList.contains("passZoom"))
-        dialog.querySelector(".passCode")?.click();
-      else if (dialog.classList.contains("scanMode")) $(".zoomCode").click();
+      if (dialog.classList.contains("scanMode")) $(".zoomCode").click();
     }
   };
 }
@@ -241,7 +239,7 @@ function solo() {
   start();
 }
 function start() {
-  dialog.classList.remove("scanMode", "passZoom");
+  dialog.classList.remove("scanMode");
   dialog.oncancel = null;
   dialog.close();
   document.body.classList.add("go");

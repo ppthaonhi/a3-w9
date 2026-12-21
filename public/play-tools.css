@@ -20,9 +20,9 @@
   font-size: 1em;
 }
 :is(.rollField, .codeRow) .roll {
-  width: 2.72em;
-  min-width: 43px;
-  min-height: 43px;
+  width: 2.55em;
+  min-width: 39px;
+  min-height: 39px;
   flex: none;
   border: 2px solid var(--dark);
   border-radius: 14px;
@@ -286,8 +286,8 @@ label.settingRow {
   white-space: nowrap;
 }
 .settingSegments button {
-  padding: 0 0.65em;
-  min-height: clamp(32px, 10dvh, 40px);
+  padding: 0 0.58em;
+  min-height: clamp(32px, 9.5dvh, 37px);
   font-size: 0.9em;
   border-radius: 9px;
 }

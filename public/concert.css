@@ -556,13 +556,13 @@
     0 6px #10132abf,
     0 8px 19px #10132a77;
   border-radius: 80px;
-  padding: clamp(8px, 1.5vh, 16px);
+  padding: clamp(7px, 1.25vh, 13px);
 }
 .emote {
   position: relative;
   flex: none;
   border-radius: 50%;
-  width: clamp(44px, 7.4vh, 66px);
+  width: clamp(42px, 6.4vh, 57px);
   aspect-ratio: 1;
   background: #3c417a;
   border: 1.5px solid #636baf;

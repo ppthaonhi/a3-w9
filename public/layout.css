@@ -195,8 +195,8 @@ body[data-stage]:not([data-stage="4"]) {
   --stepTop: var(--topSpace);
   --railHeight: calc(var(--stepSize) + 2 * var(--topSpace));
   --gutter: clamp(16px, 3.15vw, 72px);
-  --dock: clamp(64px, 10.4vh, 100px);
-  --control: clamp(38px, 6.45vh, 62px);
+  --dock: clamp(62px, 9.5vh, 92px);
+  --control: clamp(37px, 5.6vh, 54px);
   --tagSize: clamp(13px, calc(2.18vh * var(--size)), 20px);
   --headingGap: clamp(10px, 2.7vh, 32px);
 }
@@ -266,7 +266,7 @@ body[data-stage]:not([data-stage="4"]) nav .round {
   box-shadow: none;
   width: var(--stepSize);
   height: var(--stepSize);
-  font-size: clamp(16px, 2.55vh, 26px);
+  font-size: clamp(16px, 2.32vh, 23px);
   background: transparent;
 }
 body[data-stage]:not([data-stage="4"]) nav .round:hover {
@@ -325,9 +325,9 @@ body[data-stage]:not([data-stage="4"]) footer .btn {
   line-height: 1.15;
   border: 2px solid;
   box-shadow: 0 3px var(--dark);
-  border-radius: 1.15em;
-  padding: 0.48em 1.18em;
-  gap: 0.55em;
+  border-radius: 1em;
+  padding: 0.42em 1em;
+  gap: 0.45em;
 }
 body[data-stage]:not([data-stage="4"]) footer .btn:disabled {
   box-shadow: 0 3px #8ca3ad;
@@ -336,7 +336,7 @@ body[data-stage]:not([data-stage="4"]) footer .btn:disabled {
   background: #dfebec;
 }
 body[data-stage]:not([data-stage="4"]) footer .btn.stageReady {
-  min-width: 7.6em;
+  min-width: 7em;
   background: var(--coral);
   transition:
     background-color 0.22s,
@@ -829,10 +829,6 @@ body[data-stage="2"] main:has(.editor) .loft {
 
 /* Bass. Four contiguous lanes make a glissando possible even on a wide
    screen. Only the painted sheep changes shape, never the input surface. */
-body[data-stage="3"]:not([data-stage="4"]) {
-  --dock: clamp(68px, 10.4vh, 100px);
-  --control: clamp(36px, 5.9vh, 60px);
-}
 body[data-stage="3"] main section {
   display: block;
   inset: calc(22vh + 8px) 5vw calc(var(--dock) + 3vh);
@@ -1020,11 +1016,11 @@ body[data-stage="3"] main .studio:has(.rec[aria-pressed="true"]) .tape {
   background: #ffe2e4;
 }
 [data-stage="3"] .studioTools {
-  gap: 0.9em;
+  gap: 0.76em;
   justify-content: center;
 }
 [data-stage="3"] .studioTools button {
-  padding: 0.44em 1.1em;
+  padding: 0.38em 0.89em;
   min-height: 0;
   height: var(--control);
   border-radius: 1.3em;

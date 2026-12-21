@@ -3,7 +3,7 @@
   color: #fffced;
   border: 1px solid #707dac;
   background: #343c68;
-  width: clamp(42px, 5.9vh, 54px);
+  width: clamp(40px, 5.42vh, 49px);
   display: inline-flex;
   align-items: center;
   justify-content: center;

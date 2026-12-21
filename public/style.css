@@ -61,6 +61,9 @@
   --coral: #ed697d;
   --dark: #202e42;
   --u: min(1vh, 1.5vw);
+  --lobby-tool: clamp(38px, 5.5vh, 50px);
+  --button-shadow: 0 3px var(--dark);
+  --button-radius: 0.88em;
 }
 body {
   margin: 0;
@@ -164,7 +167,7 @@ button {
     filter 0.18s;
 }
 button:enabled:hover {
-  scale: 1.045;
+  scale: 1.03;
   filter: brightness(1.05);
 }
 button:enabled:active {
@@ -182,7 +185,7 @@ button:disabled {
 nav {
   position: absolute;
   display: flex;
-  gap: 13px;
+  gap: clamp(9px, 1.4vh, 13px);
   right: 2.6vw;
   z-index: 4;
 }
@@ -193,29 +196,32 @@ nav {
 .round,
 .btn,
 .join {
-  border: 3px solid var(--dark);
+  border: 2px solid var(--dark);
   background: var(--cream);
-  border-radius: 20px;
-  box-shadow: 0 5px var(--dark);
+  border-radius: var(--button-radius);
+  box-shadow: var(--button-shadow);
 }
 .round {
-  width: clamp(40px, 6.2vh, 58px);
+  width: var(--lobby-tool);
   aspect-ratio: 1;
   border-radius: 50%;
-  font-size: clamp(17px, 2.85vh, 24px);
+  font-size: clamp(16px, 2.45vh, 21px);
   box-shadow: 0 3px var(--dark);
 }
 .btn,
 .join {
-  padding: 0.6em 1.25em;
-  font-size: calc(clamp(16px, 2.5vh, 24px) * var(--size));
+  padding: 0.5em 1.05em;
+  font-size: calc(clamp(16px, 2.25vh, 20px) * var(--size));
+}
+.btn {
+  gap: 0.44em;
 }
 .primary {
   background: var(--coral);
   color: var(--dark);
   box-shadow:
-    inset 0 3px #fffced36,
-    0 5px var(--dark);
+    inset 0 2px #fffced36,
+    var(--button-shadow);
 }
 .logo {
   position: absolute;
@@ -240,20 +246,18 @@ nav {
 }
 .menu {
   position: absolute;
-  top: 34%;
-  width: clamp(290px, 39vh, 420px);
+  top: 35.2%;
+  width: clamp(253px, 35.5vh, 355px);
   left: 50%;
   translate: -50%;
   display: grid;
-  gap: 2vh;
+  gap: clamp(11px, 1.76vh, 19px);
 }
 .menu .btn,
 .join {
-  height: 7.3vh;
-  min-height: 42px;
-  border-radius: 18px;
+  height: clamp(42px, 6.45vh, 62px);
   padding: 0;
-  font-size: calc(clamp(18px, 2.8vh, 30px) * var(--size));
+  font-size: calc(clamp(18px, 2.5vh, 24px) * var(--size));
 }
 .join {
   display: flex;
@@ -264,7 +268,7 @@ nav {
   width: 47%;
   text-transform: uppercase;
   text-align: center;
-  font-size: 0.82em;
+  font-size: max(14px, 0.84em);
   outline: none;
   letter-spacing: 0.04em;
 }
@@ -275,11 +279,11 @@ nav {
   flex: 1;
   height: 100%;
   background: var(--cream);
-  border-left: 3px solid var(--dark);
-  font-size: 0.85em;
+  border-left: 2px solid var(--dark);
+  font-size: 0.9em;
 }
 .back {
-  font-size: calc(clamp(14px, 2vh, 21px) * var(--size));
+  font-size: clamp(14px, calc(1.88vh * var(--size)), 17px);
   text-shadow: 0 1px var(--cream);
 }
 dialog {
@@ -372,15 +376,18 @@ output:empty {
   }
 }
 @media (max-height: 570px) {
+  :root {
+    --lobby-tool: 33px;
+  }
   .menu {
-    width: 240px;
+    width: 218px;
     gap: 11px;
     top: 31%;
   }
   .menu .btn,
   .join {
-    min-height: 32px;
-    font-size: calc(15px * var(--size));
+    height: clamp(32px, 8.8vh, 39px);
+    font-size: max(14px, calc(15px * var(--size)));
     border-radius: 12px;
     box-shadow: 0 2px var(--dark);
   }
@@ -794,9 +801,6 @@ textarea {
   .disc {
     width: 43vh;
   }
-  .round {
-    width: 33px;
-  }
   .score {
     bottom: 0;
   }
@@ -870,7 +874,7 @@ dialog a {
 .resume {
   background: var(--cream);
   justify-self: center;
-  padding: 0.4em 1.1em;
+  padding: 0.34em 1em;
   border: 2px solid;
   border-radius: 2em;
 }
@@ -955,6 +959,22 @@ div.disc + h2 {
   }
   .menu {
     gap: 7px;
+  }
+}
+@media (pointer: coarse) {
+  /* Keep the smaller game controls easy to tap without expanding the artwork. */
+  .menu .btn,
+  .resume,
+  body:not([data-stage]) nav .round {
+    position: relative;
+  }
+  .menu .btn::before,
+  .resume::before,
+  body:not([data-stage]) nav .round::before,
+  #backendButton::before {
+    content: "";
+    position: absolute;
+    inset: -4px;
   }
 }
 .pen {

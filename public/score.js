@@ -730,7 +730,8 @@ function automaticMix(picks) {
 function songForm(n, barSec, lines, bass) {
   const cycle = n === 2 ? 4 : n;
   const pre = n === 3 ? 3 : 2;
-  const target = Math.max(40 / barSec, Math.min(34, lines), bass / 2);
+  const opening = barSec > 3.2 ? 1 : 2;
+  const target = Math.max(40 / barSec - opening, Math.min(34, lines), bass / 2);
   const extra = Math.max(0, Math.round((target - 4 * cycle - pre - 2) / n));
   const sections = [],
     timeline = [];
@@ -746,6 +747,7 @@ function songForm(n, barSec, lines, bass) {
       });
     }
   }
+  add("intro", opening);
   add("verse1", cycle + n * Math.floor(extra / 2));
   add("pre", pre, n - pre);
   add("chorus", cycle);
@@ -754,19 +756,25 @@ function songForm(n, barSec, lines, bass) {
   add("outro", 2);
   // Reserve a line per section when possible. Longer verses take a
   // proportional share of the rest. Repeat just the hook at the end.
-  const firstPass = sections[4].start;
+  const sung = sections.filter((s) =>
+    ["verse1", "pre", "chorus", "verse2"].includes(s.kind),
+  );
+  const firstPass = sung.reduce((total, s) => total + s.count, 0);
   const reserved = lines >= 4 ? 1 : 0;
   const freeLines = lines - 4 * reserved;
-  for (const [index, section] of sections.slice(0, 4).entries()) {
-    const first = Math.floor((section.start * freeLines) / firstPass);
+  for (const [index, section] of sung.entries()) {
+    const offset = section.start - opening;
+    const first = Math.floor((offset * freeLines) / firstPass);
     const after = Math.floor(
-      ((section.start + section.count) * freeLines) / firstPass,
+      ((offset + section.count) * freeLines) / firstPass,
     );
     section.line = index * reserved + first;
     section.lines = lines ? Math.max(1, reserved + after - first) : 0;
   }
-  sections[4].line = sections[2].line;
-  sections[4].lines = sections[2].lines;
+  const hook = sung.find((s) => s.kind === "chorus");
+  const reprise = sections.find((s) => s.kind === "final");
+  reprise.line = hook.line;
+  reprise.lines = hook.lines;
   return { timeline, sections, bars: timeline.length };
 }
 function lyricIndex(form, seconds) {
@@ -874,6 +882,75 @@ function keys(ctx, out) {
     }
   };
 }
+// Open with the player's voicing. One leisurely thumb roll, a breath,
+// then a picked response. No lead, vocals or rhythm section under it.
+function nylonIntro(ctx, out, shape, t, beat, steps, index, soloBar, rng) {
+  const span = (beat * steps) / 2;
+  const melody = [];
+  const play = (note, pulse, v, ring, delay = 0) => {
+    const { midi, string } = note;
+    pluckGuitar(
+      ctx,
+      out,
+      midi,
+      string,
+      t + (pulse * beat) / 2 + delay,
+      v,
+      ring,
+      rng() * 1.8 - 0.9,
+    );
+  };
+  if (index === 0) {
+    const roll = Math.min(0.29, beat * 0.4);
+    shape.forEach((n, i) => {
+      const offset = roll * (i / (shape.length - 1)) ** 0.8;
+      play(
+        n,
+        0,
+        i === 0 ? 0.8 : i === shape.length - 1 ? 0.72 : 0.58,
+        span - beat * 0.36 - offset,
+        offset,
+      );
+    });
+    melody.push({ pulse: 0, midi: shape.at(-1).midi });
+    if (soloBar) {
+      play(shape.at(-2), steps - 3, 0.52, 1.1 * beat);
+      melody.push({ pulse: steps - 3, midi: shape.at(-2).midi });
+    }
+  } else {
+    const figure =
+      steps === 6
+        ? [
+            [0, 0],
+            [1, -3],
+            [2, -2],
+            [3, -1],
+            [4, -2],
+          ]
+        : [
+            [0, 0],
+            [1, -3],
+            [2, -2],
+            [3, -1],
+            [5, -2],
+            [6, -3],
+          ];
+    for (const [p, k] of figure) {
+      const note = shape.at(k);
+      play(
+        note,
+        p,
+        p === 0 ? 0.81 : p === 3 ? 0.76 : 0.58,
+        ((steps - p - 0.72) * beat) / 2,
+        rng() * 0.009,
+      );
+      // The thumb is the accompaniment, the upper strings carry the answer.
+      if (p) melody.push({ pulse: p, midi: note.midi });
+    }
+  }
+  return melody;
+}
+
 function arrange(
   ctx,
   mix,
@@ -924,7 +1001,7 @@ function arrange(
       second = kind === "verse2";
     const chorus = kind === "chorus" || kind === "final",
       finale = kind === "final";
-    const intro = bar === 0,
+    const verse = kind === "verse1",
       lift = pre && i === count - 1;
     if (chorus && !i) previous = 67;
     const { shape, triad, x, tones } = progression[j];
@@ -936,6 +1013,20 @@ function arrange(
       bass: [],
     };
     sheet.measures.push(measure);
+    if (kind === "intro") {
+      measure.melody = nylonIntro(
+        ctx,
+        mix.guitar,
+        shape,
+        bar * barSec,
+        beat,
+        steps,
+        i,
+        count === 1,
+        rng,
+      );
+      continue;
+    }
 
     const t = bar * barSec,
       unit = beat / 2;
@@ -953,20 +1044,31 @@ function arrange(
 
     // Make space for the attack of real nylon strings. Build up the band in
     // stages and let the final chord decay without a synth drone under it.
-    const intensity =
-      intro || ending
+    // Bass enters alone under the first line. Add percussion and keys on
+    // subsequent bars, then open the full rhythm section at the chorus.
+    const build = i / Math.max(1, count - 1);
+    const intensity = ending
+      ? 0
+      : finale
+        ? 1
+        : chorus
+          ? 0.94
+          : pre
+            ? 0.61 + 0.24 * build
+            : second
+              ? 0.66
+              : i === 0
+                ? 0
+                : 0.22 + 0.31 * build;
+    backing = intensity * (verse ? 0.42 : 0.64);
+    vocal =
+      instrumental || ending
         ? 0
-        : finale
-          ? 1
-          : chorus
-            ? 0.9
-            : pre
-              ? 0.56 + (0.34 * i) / count
-              : second
-                ? 0.66
-                : 0.42;
-    backing = intensity * 0.64;
-    vocal = instrumental || intro || ending ? 0 : chorus ? 0.68 : 0.46;
+        : chorus
+          ? 0.68
+          : verse
+            ? 0.31 + 0.15 * build
+            : 0.46;
     const rest = lift || (!ending && !chorus && i === count - 1);
 
     const pick = (p, k, amp, ring) => {
@@ -1013,7 +1115,7 @@ function arrange(
               ? 0.8 + (0.18 * i) / count
               : second
                 ? 0.83
-                : 0.88;
+                : 0.7 + 0.12 * build;
         if (rest || ending) {
           // Open an eighth-note gap before the downbeat. Let the thumb lead
           // the climb, then reverse the figure on the way home.
@@ -1059,7 +1161,7 @@ function arrange(
             );
         }
       }
-    } else if (!ending && (bar === 0 || j === 1 || (finale && j % 2 === 0)))
+    } else if (!ending && ((verse && !i) || j === 1 || (finale && j % 2 === 0)))
       pickPattern(
         ctx,
         mix.guitar,
@@ -1186,9 +1288,18 @@ function arrange(
         strum(3, 0.22, 2.95, true);
       } else pick(0, 0, 0.39, 5);
     }
-    const hits = intro
-      ? []
-      : ending
+    if (lift) {
+      // Three short pickups, then clear the final eighth for the downbeat.
+      for (const [k, p] of [steps - 3, steps - 2.5, steps - 2].entries())
+        drum(1, at(p), 0.032 + k * 0.027);
+    }
+    if (chorus && !i) {
+      drum(2, t, 0.103);
+      if (guitarMode && guitarStyle !== "strum")
+        brush(ctx, mix.guitar, shape, t, 0.36, beat * 1.75, false, rng);
+    }
+    const hits =
+      ending || (verse && !i)
         ? [0]
         : rest
           ? style.bass.filter((p) => p < steps - 2)
@@ -1239,13 +1350,11 @@ function arrange(
       ? [0]
       : ending
         ? [0, steps - 3]
-        : intro
-          ? [2, steps - 2]
-          : chorus
-            ? hook
-            : pre
-              ? [0, 2, steps - 2]
-              : style.melody[variation].filter((p) => !rest || p < steps - 1);
+        : chorus
+          ? hook
+          : pre
+            ? [0, 2, steps - 2]
+            : style.melody[variation].filter((p) => !rest || p < steps - 1);
     for (const [k, pulse] of rhythm.entries()) {
       const slot = (j % length) * 8 + pulse;
       const m = melody?.[slot];
@@ -1320,6 +1429,7 @@ if (typeof module !== "undefined")
     harmonize,
     guitarHarmony,
     guitarBar,
+    nylonIntro,
     parts,
     voicing,
     pc,

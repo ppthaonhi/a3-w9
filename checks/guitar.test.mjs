@@ -249,7 +249,7 @@ test("Each concert keeps the chosen progression and repeats the chorus lyrics be
           const { sections, timeline, barSec, bars } = form;
           assert.equal(
             sections.map((s) => s.kind).join("/"),
-            "verse1/pre/chorus/verse2/final/outro",
+            "intro/verse1/pre/chorus/verse2/final/outro",
           );
           assert.equal(timeline.length, bars);
           for (const s of sections.filter((s) =>
@@ -259,8 +259,16 @@ test("Each concert keeps the chosen progression and repeats the chorus lyrics be
               assert.equal(timeline[s.start + i].chord, i % n);
           }
           assert.equal(timeline.at(-1).chord, n + 1);
+          const [opening, first, , hook, , final, outro] = sections;
+          assert.equal(opening.count, barSec > 3.2 ? 1 : 2);
+          assert.deepEqual(
+            Array.from(timeline.slice(0, opening.count), (b) => b.chord),
+            opening.count === 1 ? [0] : [0, 1],
+          );
+          assert.equal(lyricIndex(form, 0), -1);
+          assert.equal(lyricIndex(form, opening.count * barSec - 0.01), -1);
           const indices = new Set();
-          for (let i = 0; i < sections[4].start * 8; i++)
+          for (let i = first.start * 8; i < final.start * 8; i++)
             indices.add(lyricIndex(form, (i * barSec) / 8));
           if (lines)
             assert.deepEqual(
@@ -270,15 +278,15 @@ test("Each concert keeps the chosen progression and repeats the chorus lyrics be
           else assert.deepEqual([...indices], [-1]);
           if (lines === 4)
             assert.deepEqual(
-              Array.from(sections.slice(0, 4), (s) => s.line),
+              Array.from(sections.slice(1, 5), (s) => s.line),
               [0, 1, 2, 3],
             );
-          for (let i = 0; i < sections[2].count; i += 0.25)
+          for (let i = 0; i < hook.count; i += 0.25)
             assert.equal(
-              lyricIndex(form, (sections[2].start + i) * barSec),
-              lyricIndex(form, (sections[4].start + i) * barSec),
+              lyricIndex(form, (hook.start + i) * barSec),
+              lyricIndex(form, (final.start + i) * barSec),
             );
-          assert.equal(lyricIndex(form, sections[5].start * barSec), -1);
+          assert.equal(lyricIndex(form, outro.start * barSec), -1);
           assert.equal(lyricIndex(form, form.duration), -1);
         }
 });
@@ -299,4 +307,120 @@ test("Waltz parts place the thumb and strums on three beats", () => {
     sandbox.plucks.map((note) => note[1]),
     [0, 1, 2, 2.5],
   );
+});
+
+test("Opening is a single rolled voicing with an optional answer, followed by space", () => {
+  const { nylonIntro } = sandbox.module.exports;
+  for (let x = 0; x < 24; x++) {
+    const shape = voicing(x);
+    for (const [beat, steps] of [
+      [0.5, 6],
+      [0.77, 8],
+      [1, 8],
+    ]) {
+      const span = (beat * steps) / 2;
+      for (const i of [0, 1]) {
+        sandbox.plucks.length = 0;
+        const line = nylonIntro(
+          null,
+          null,
+          shape,
+          0,
+          beat,
+          steps,
+          i,
+          span > 3.2,
+          () => 0.5,
+        );
+        const notes = sandbox.plucks;
+        assert(notes.length >= 4);
+        assert(line.length > 0);
+        for (const [midi, t, len] of notes) {
+          assert(shape.some((n) => n.midi === midi));
+          assert(t >= 0 && len > 0 && t + len < span);
+        }
+        if (i === 0) {
+          assert.deepEqual(
+            notes.slice(0, shape.length).map((n) => n[0]),
+            Array.from(shape, (n) => n.midi),
+          );
+          assert(notes[shape.length - 1][1] < 0.31);
+        }
+      }
+    }
+  }
+});
+
+test("Live guitar responds immediately, follows the changing chords and hands the beat back to the band", () => {
+  const taps = [],
+    brushes = [],
+    fades = [],
+    drums = [];
+  const scene = {
+    pluckGuitar(ctx, out, midi, string, time, v, len) {
+      taps.push({ midi, time, v, len });
+      return { detune: { setValueAtTime() {}, linearRampToValueAtTime() {} } };
+    },
+    brush(ctx, out, shape, time) {
+      brushes.push(time);
+    },
+  };
+  vm.runInNewContext(source("score") + "\n" + source("spotlight"), scene);
+  const band = {
+    gain: {
+      cancelScheduledValues() {},
+      setTargetAtTime(v, time) {
+        fades.push([v, time]);
+      },
+    },
+  };
+  const list = picks([0, 7, 21, 5]);
+  const { progression } = guitarHarmony(list, "original");
+  for (const bpm of [60, 94, 180])
+    for (const genre of ["folk", "pop"]) {
+      const form = composition(list, genre, null, 4, 8, bpm);
+      const patterns = new Set();
+      for (const [cue, kind] of ["pre", "verse2", "final"].entries()) {
+        const position =
+          form.sections.find((s) => s.kind === kind).start * form.barSec +
+          form.barSec * 0.94;
+        for (const part of [1, 2, 3]) {
+          taps.length = brushes.length = fades.length = drums.length = 0;
+          scene.playConcertRiff(
+            { currentTime: 0 },
+            {},
+            band,
+            (...args) => drums.push(args),
+            form,
+            progression,
+            position,
+            cue,
+            part,
+            part === 3,
+          );
+          assert(brushes[0] < 0.02);
+          assert(taps.length >= 5 && taps.at(-1).time >= form.beat * 2);
+          assert(fades[0][0] < 0.5);
+          const [endLevel, endTime] = fades.at(-1);
+          assert.equal(endLevel, 1);
+          assert(drums.some(([index, t]) => index === 0 && t === endTime));
+          assert(
+            Math.abs(
+              Math.round((position + endTime) / form.beat) -
+                (position + endTime) / form.beat,
+            ) < 1e-6,
+          );
+          for (const { time, midi, v, len } of taps) {
+            const bar =
+              form.timeline[Math.floor((position + time) / form.barSec + 1e-8)];
+            assert(progression[bar.chord].tones.includes(midi % 12));
+            assert(len > 0 && v > 0 && v <= 1);
+          }
+          patterns.add(
+            JSON.stringify(taps.map((n) => [n.midi, Math.round(n.time * 100)])),
+          );
+        }
+      }
+      assert.equal(patterns.size, 9);
+    }
 });

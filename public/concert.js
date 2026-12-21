@@ -564,7 +564,8 @@ function showConcert(
     );
   }
   installReactions(sec);
-  const spotlight = installSpotlight(sec, form, artist);
+  const concert = concertMix(audio, master);
+  const spotlight = installSpotlight(sec, form, artist || demoConcert, concert);
   const scenery = $(".scenery"),
     seek = $("#seek"),
     toggle = $(".toggle"),
@@ -701,7 +702,7 @@ function showConcert(
     }
     const active = playing && audio.currentTime >= startAt;
     sec.classList.toggle("live", active);
-    spotlight(pos, active);
+    spotlight(pos, active, startAt);
     sec.classList.toggle("encore", active && pos > duration - encoreDuration);
     pose(
       active
@@ -750,7 +751,7 @@ function showConcert(
     inserted = true;
     src = audio.createBufferSource();
     src.buffer = buffer;
-    src.connect(master);
+    src.connect(concert.band);
     startAt = audio.currentTime + delay - pos;
     src.start(audio.currentTime + delay, pos);
     const take = src;
@@ -781,6 +782,7 @@ function showConcert(
   stopConcert = () => {
     pause();
     observer.disconnect();
+    concert.disconnect();
     cancelAnimationFrame(frame);
     closeStream();
     stopConcert = () => {};

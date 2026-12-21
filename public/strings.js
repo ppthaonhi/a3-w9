@@ -181,6 +181,7 @@ function pluckGuitar(
   level.gain.linearRampToValueAtTime(0, time + length);
   src.start(time);
   src.stop(time + length + 0.004);
+  return src;
 }
 function brush(
   ctx,

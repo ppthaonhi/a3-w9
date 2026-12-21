@@ -60,10 +60,8 @@ async function renderSong(remix) {
     bass: s.bass.map((t) => t.x),
   };
   const reveal = new Promise((r) => setTimeout(r, remix ? 0 : 1200));
-  let [plan, ready] = await Promise.all([
-    songPlan === undefined ? api("song", data).catch(() => null) : songPlan,
-    preloadStrings(),
-  ]);
+  const plan = songPlan ?? null;
+  const ready = await preloadStrings();
   if (obsolete()) return;
   songPlan = plan;
   if (!ready) {

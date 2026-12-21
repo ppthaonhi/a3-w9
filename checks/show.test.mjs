@@ -386,7 +386,7 @@ test("Guests walk and dress only their own sheep, Ready survives edits and the s
   await show(a, "dress", look, 409);
 });
 
-async function openedSet(secret) {
+async function openedSet(secret, duet = false) {
   const band = { secret };
   const { ticket } = await show(band, "open", {
     stage: 4,
@@ -398,6 +398,7 @@ async function openedSet(secret) {
   await show(fan, "join", { name: "Lou", accent: 4, fleece: 3, outfit: 1 });
   const { mixed } = await show(band, "mix", {
     game,
+    duet,
     rev: 1,
     title: "First song",
   });
@@ -476,4 +477,20 @@ test("Starting a new song keeps guest outfits, ticket and seats while retiring t
     title: "New set",
   });
   assert.equal((await show(fan, "poll")).title, "New set");
+});
+
+test("Duo guitar replies survive retries and guest polls but never carry to another mix", async () => {
+  const { band, fan, mixed } = await openedSet("V".repeat(24), true);
+  const riff = { mixed, player: 0, index: 1 };
+  await show(fan, "riff", riff, 403);
+  await show(band, "riff", { ...riff, index: 3 }, 400);
+  await show(band, "riff", { ...riff, mixed: mixed - 1 }, 409);
+  const first = await show(band, "riff", riff);
+  assert.deepEqual(first.riffs, [0, 1, 0]);
+  assert.equal((await show(band, "riff", riff)).version, first.version);
+  await show(band, "riff", { ...riff, player: 1 });
+  assert.deepEqual((await show(fan, "poll")).riffs, [0, 3, 0]);
+  const remix = await show(band, "remix", { mixed, mix: "folk" });
+  assert.deepEqual(remix.riffs, [0, 0, 0]);
+  await show(band, "riff", riff, 409);
 });

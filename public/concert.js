@@ -560,10 +560,11 @@ function showConcert(
   ) {
     sec.insertAdjacentHTML(
       "beforeend",
-      `<svg class="stageReveal" viewBox="-487 0 974 520" preserveAspectRatio="none" aria-hidden="true">${velvetDrape(0, 532)}</svg>`,
+      `<svg class="stageReveal" viewBox="-479 0 958 520" preserveAspectRatio="none" aria-hidden="true">${velvetDrape(0, 532)}</svg>`,
     );
   }
   installReactions(sec);
+  const spotlight = installSpotlight(sec, form, artist);
   const scenery = $(".scenery"),
     seek = $("#seek"),
     toggle = $(".toggle"),
@@ -691,10 +692,7 @@ function showConcert(
     seek.style.setProperty("--filled", (100 * pos) / duration + "%");
     const index = form.chordTrack
       ? Math.min(bars - 1, Math.floor(pos / barSec))
-      : Math.min(
-          lines.length - 1,
-          Math.floor((pos / (barSec * bars)) * lines.length),
-        );
+      : lyricIndex(form, pos);
     if (line !== index) {
       line = index;
       lyric.textContent = form.chordTrack
@@ -703,6 +701,7 @@ function showConcert(
     }
     const active = playing && audio.currentTime >= startAt;
     sec.classList.toggle("live", active);
+    spotlight(pos, active);
     sec.classList.toggle("encore", active && pos > duration - encoreDuration);
     pose(
       active

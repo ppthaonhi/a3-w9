@@ -263,3 +263,168 @@
     display: none;
   }
 }
+
+/* Keep cues between the stage rail and the performers. */
+.riffPanel {
+  position: absolute;
+  z-index: 3;
+  top: calc(var(--stepTop) + var(--stepSize) + clamp(7px, 1.55vh, 18px));
+  left: 50%;
+  translate: -50%;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  gap: 0.6em;
+  font-size: calc(clamp(12px, 2.1vh, 18px) * var(--size));
+  pointer-events: none;
+}
+.riffPanel[hidden],
+.riffPanel [hidden] {
+  display: none;
+}
+.riffPanel > * {
+  font: inherit;
+  line-height: 1.15;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.46em 0.93em;
+  border-radius: 3em;
+  background: #1d2047ec;
+  color: #fffbea;
+  border: 1.5px solid #9a98c4;
+  box-shadow: 0 0.16em #17173a;
+}
+.riffPanel .riffTap,
+.riffPanel .riffReply {
+  font-weight: 700;
+  min-height: max(35px, 2.6em);
+  background: #fff1a4;
+  border: 2px solid #24224b;
+  color: #202244;
+}
+.riffPanel .riffTap {
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+  animation: riffBeat var(--beat) ease-out infinite;
+}
+.riffPanel .riffTap:hover,
+.riffPanel .riffTap:focus-visible {
+  background: #fffbee;
+}
+.riffPanel .riffTap:active {
+  scale: 0.96;
+}
+.riffPanel .ico {
+  width: 1.25em;
+  height: 1.25em;
+}
+.riffPanel[data-state="together"] .riffReply {
+  background: #a0efce;
+}
+.riffLights {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 17% 22%, #ffd76461, transparent 38%),
+    radial-gradient(ellipse at 83% 22%, #60e6ff70, transparent 38%);
+  animation: riffGlow 1.5s both ease-out;
+}
+.riffLights i {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: clamp(20px, 3.7vh, 52px);
+  aspect-ratio: 1;
+  background: #fff7ab;
+  clip-path: polygon(
+    50% 0%,
+    63% 37%,
+    100% 50%,
+    63% 63%,
+    50% 100%,
+    37% 63%,
+    0 50%,
+    37% 37%
+  );
+  animation: riffStars 1.25s ease-out both;
+}
+.riffLights i:nth-child(even) {
+  background: #fff;
+  width: 2.2vh;
+}
+@keyframes riffStars {
+  from {
+    transform: scale(0);
+  }
+  30% {
+    transform: translateY(-3vh) scale(1.15);
+  }
+  to {
+    transform: translateY(-11vh) scale(0.15) rotate(42deg);
+  }
+}
+@keyframes riffGlow {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  18%,
+  52% {
+    opacity: 1;
+  }
+}
+@keyframes riffBeat {
+  0% {
+    box-shadow:
+      0 0.16em #17173a,
+      0 0 0 0.05em #ffe685ba;
+  }
+  100% {
+    box-shadow:
+      0 0.16em #17173a,
+      0 0 0 0.6em #ffe68500;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .riffLights {
+    display: none;
+  }
+  .riffPanel .riffTap {
+    animation: none;
+  }
+}
+
+.riffPanel .riffTap {
+  position: relative;
+  overflow: hidden;
+}
+.riffTap i {
+  position: absolute;
+  bottom: 0;
+  left: 7%;
+  width: 86%;
+  height: 3px;
+  background: #dc4568;
+  transform-origin: left;
+  animation: riffTimer var(--countdown) linear forwards;
+}
+@keyframes riffTimer {
+  to {
+    transform: scaleX(0);
+  }
+}
+.still .riffPanel .riffTap,
+.still .riffTap i {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .riffTap i {
+    display: none;
+  }
+}

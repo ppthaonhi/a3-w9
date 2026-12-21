@@ -78,6 +78,7 @@ async function showAPI(
       "open",
       "mix",
       "remix",
+      "riff",
       "finish",
       "encore",
       "endShow",
@@ -117,7 +118,7 @@ async function showAPI(
   }
   if (a === "join" && !limit("entry" + ip, 90, 60000)) return failure(429);
   if (
-    a === "event" &&
+    (a === "event" || a === "riff") &&
     !limit("emote" + (musician ? secret : visitor) + ip, 7, 1000)
   )
     return failure(429);
@@ -175,6 +176,7 @@ async function showAPI(
         },
       };
     }
+    const previousMix = v.mixed;
     const prevStage = v.stage;
     v.people = v.people.filter((t) => t.seen > now - 25000);
     let seat = null;
@@ -278,6 +280,7 @@ async function showAPI(
         )
           return failure(400);
         score = JSON.stringify(song);
+        v.duet = body.duet === true;
         v.mixed = now;
       }
     } else if (a === "remix") {
@@ -321,6 +324,25 @@ async function showAPI(
         if (seat) seat.ready = true;
         else v.bandReady = true;
       }
+    } else if (a === "riff") {
+      const { player, index, mixed } = body;
+      if (
+        v.stage !== 4 ||
+        v.intermission ||
+        !v.starts ||
+        now < v.starts ||
+        mixed !== v.mixed
+      )
+        return failure(409);
+      if (
+        ![0, 1, 2].includes(index) ||
+        !(player === 0 || (player === 1 && v.duet))
+      )
+        return failure(400);
+      // Store both parts together so a slow poll or a burst of fan emotes
+      // cannot drop a tap. A retried request is idempotent.
+      v.riffs ??= [0, 0, 0];
+      v.riffs[index] |= 1 << player;
     } else if (a === "event") {
       const { kind, index } = body;
       if (kind === "mic" || kind === "dance") {
@@ -353,6 +375,7 @@ async function showAPI(
     ) {
       v.starts = now + (v.encore ? 1250 : 3550);
     }
+    if (v.mixed !== previousMix) delete v.riffs;
     const state = JSON.stringify(v);
     const changed =
       state !== row.state ||
@@ -394,6 +417,10 @@ async function showAPI(
       starts: v.starts,
     };
     if (a !== "info") {
+      if (v.mixed) {
+        out.duet = !!v.duet;
+        out.riffs = v.riffs || [0, 0, 0];
+      }
       out.me = seat?.id || 0;
       out.picks = v.picks;
       if (seat) out.attending = seat.attending !== false;

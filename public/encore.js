@@ -27,7 +27,7 @@ function curtain(sec, ended = false) {
     const cloth = velvetDrape(0, 532)
       .replaceAll("fold", "lastFold")
       .replaceAll("proscenium", "lastProscenium");
-    panel.innerHTML = `<svg class="lastDrape" aria-hidden="true" viewBox="-487 0 974 520" preserveAspectRatio="none">${cloth}</svg><div class="curtainCard" role="region" aria-live="polite"></div>`;
+    panel.innerHTML = `<svg class="lastDrape" aria-hidden="true" viewBox="-479 0 958 520" preserveAspectRatio="none">${cloth}</svg><div class="curtainCard" role="region" aria-live="polite"></div>`;
     for (const node of sec.children) node.inert = true;
     sec.append(panel);
   }

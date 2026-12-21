@@ -147,28 +147,132 @@ function greenRoomArt() {
       9 * Math.cos((Math.PI * x) / 1000),
     );
   });
-  const bloom = (x, y, i) =>
-    group(
-      x,
-      y,
-      0.7 + (i % 4) * 0.11,
-      path("M0 0V15L-7 9M0 13L7 7", "none", "#419873", 3) +
-        rep(5, (j) =>
-          dot(
-            5 * Math.cos(1.257 * j),
-            5 * Math.sin(1.257 * j),
-            4,
-            i % 3 ? milk : "#ed697d",
-          ),
-        ) +
-        dot(0, 0, 3, "#ffc454"),
+  // Paint the borders more densely than the walkable clearing. A fixed seed
+  // keeps every blade and flower in place when a guest reopens the wardrobe.
+  let state = 721;
+  const next = () => (state = (state * 16807) % 2147483647) / 2147483647;
+  const scatter = (n, draw) => rep(n, () => draw(next(), next(), next()));
+  const tuft = (x, y, size) => {
+    const a = next();
+    return group(
+      Math.round(x),
+      Math.round(y),
+      size.toFixed(2),
+      path(
+        a < 0.4
+          ? "M-10 1Q-9 -6 -16 -10Q-5 -8 -3 -2Q-3 -10 3 -15Q1 -7 3 -3Q7 -9 12 -8L7 1Z"
+          : a < 0.7
+            ? "M-6 0Q-5 -6 -11 -13Q-1 -10 0 -3Q3 -10 12 -11Q6 -7 5 0Z"
+            : "M-12 0Q-7 -1 -5 -8L-2 -2Q0 -8 8 -10Q4 -6 4 -2L14 -5L8 0Z",
+        next() < 0.37 ? "#faffb580" : "#33956869",
+      ),
+      Math.round(next() * 30 - 15),
     );
+  };
+  const flowers = [
+    [36, 228, 6],
+    [127, 193, 5],
+    [323, 217, 3],
+    [594, 188, 3],
+    [854, 210, 4],
+    [967, 259, 5],
+    [927, 438, 3],
+    [97, 483, 3],
+    [282, 359, 2],
+    [675, 485, 2],
+    [45, 598, 8],
+    [172, 640, 7],
+    [351, 619, 4],
+    [661, 636, 5],
+    [820, 599, 6],
+    [964, 608, 10],
+  ];
+  const bed = flowers
+    .map(([cx, cy, count]) =>
+      scatter(count, (a, b, c) => {
+        const y = cy + Math.round((b - 0.5) * (cy > 550 ? 66 : 36));
+        const r = (0.49 + (y - 180) * 0.00148) * (0.75 + c * 0.55);
+        const color = next();
+        const petals =
+          color < 0.53 ? milk : color < 0.8 ? "#f27580" : "#ffeb90";
+        return group(
+          cx + Math.round((a - 0.5) * Math.min(125, count * 19)),
+          y,
+          r.toFixed(2),
+          path("M0 1Q-3 -9 1 -20", "none", "#439871", 2.2) +
+            path(
+              "M-1 -1Q-11 -2 -11 -12Q-4 -11 -1 -5Q3 -13 10 -9Q5 -3 -1 -1",
+              "#58ac73",
+            ) +
+            group(
+              1,
+              -19,
+              1,
+              rep(5, (j) =>
+                group(0, 0, 1, dot(0, -5, 3.9, petals, 5.3), j * 72),
+              ) + dot(0, 0, 3.3, color < 0.53 ? "#ffb94a" : "#fff4ac"),
+              Math.round(a * 60),
+            ),
+          Math.round(next() * 52 - 26),
+        );
+      }),
+    )
+    .join("");
+  const meadow =
+    path("M0 159Q290 207 530 164T1000 139V650H0Z", "url(#fanField)") +
+    path(
+      "M0 168C330 201 536 127 1000 170V191C600 146 339 239 0 192Z",
+      "#529e6f42",
+    ) +
+    path(
+      "M0 198C140 248 295 177 545 220S829 223 1000 196V340C791 317 666 282 457 307S133 370 0 320Z",
+      "#eff4ad49",
+    ) +
+    path(
+      "M0 270C298 374 448 210 815 280S938 306 1000 287V480C660 350 297 545 0 411Z",
+      "url(#fanLight)",
+    ) +
+    path("M0 446Q168 564 493 527T1000 464V650H0Z", "#5cbd8f42") +
+    path(
+      "M0 560Q102 515 231 582T527 603T785 570T1000 532V650H0Z",
+      "#4bb68e57",
+    ) +
+    path(
+      "M0 647Q147 582 284 631Q450 672 648 610T1000 593V650H0Z",
+      "#429e7d52",
+    ) +
+    scatter(65, (a, b, c) =>
+      dot(
+        Math.round(a * 1000),
+        Math.round(194 + b * 438),
+        Math.round(5 + c * 22),
+        c > 0.45 ? "#f3ffbe44" : "#448f6530",
+        Math.round(1 + c * 1.7),
+      ),
+    ) +
+    scatter(52, (a, b, c) =>
+      tuft(a * 1000, 201 + b * 379, 0.33 + b * 0.46 + c * 0.25),
+    ) +
+    flowers
+      .map(([x, y, n]) =>
+        scatter(n + 2, (a, b, c) =>
+          tuft(
+            x + 150 * a - 75,
+            y + (b - 0.4) * 43,
+            0.3 + c * 0.56 + (y - 180) * 0.00145,
+          ),
+        ),
+      )
+      .join("") +
+    bed +
+    scatter(50, (a, b, c) => tuft(a * 1000, 654 - b * b * 44, 0.74 + c * 1.33));
   return svg(
     1000,
     650,
     `<defs>
     <linearGradient id="fanSky" x2="0" y2="1"><stop stop-color="#91d5ec"/><stop offset="1" stop-color="#ffedce"/></linearGradient>
     <linearGradient id="fanField" x2="0" y2="1"><stop stop-color="#bce5a0"/><stop offset=".52" stop-color="#a3dbac"/><stop offset="1" stop-color="#77c7a1"/></linearGradient>
+    <radialGradient id="fanLight" cx=".4" cy=".25" r=".71"><stop stop-color="#fffaca" stop-opacity=".44"/><stop offset="1" stop-color="#fffaca" stop-opacity="0"/></radialGradient>
     </defs>` +
       path("M0 0H1000V215H0Z", "url(#fanSky)") +
       dot(750, 74, 49, "#fff6c2") +
@@ -184,6 +288,7 @@ function greenRoomArt() {
       orchard(874, 147, 0.84, "#f4f0aa") +
       orchard(966, 142, 1.12, "#7ecd9e") +
       path("M0 122Q300 152 540 131Q840 112 1000 125V650H0Z", "url(#fanField)") +
+      meadow +
       path("M0 142H1000M0 159H1000", "none", milk, 9) +
       rep(17, (i) =>
         group(
@@ -196,20 +301,7 @@ function greenRoomArt() {
         ),
       ) +
       path("M0 4Q480 112 1000 4", "none", "#41627a", 3) +
-      flags +
-      rep(103, (i) =>
-        group(
-          (i * 157.43) % 1000,
-          185 + ((i * 71.5) % 467),
-          0.8 + (i % 4) * 0.08,
-          path(
-            "M0 1L-8 -8L-4 -1L-15 -5L-6 4H4L13 -6L3 -2L6 -11Z",
-            i % 3 ? "#599f7f5e" : "#fff7b695",
-          ),
-        ),
-      ) +
-      rep(44, (i) => bloom((i * 137.8) % 990, 185 + ((i * 99.1) % 467), i)) +
-      rep(38, (i) => bloom((i * 59.6) % 1000, 610 + Math.sin(i) * 28, i)),
+      flags,
     'class="greenArt" preserveAspectRatio="none" aria-hidden="true"',
   );
 }

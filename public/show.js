@@ -95,6 +95,7 @@ async function hallCall(a, props = {}) {
         "newSet",
         "encore",
         "remix",
+        "riff",
       ].includes(a)
     )
       notifyHall();
@@ -605,7 +606,10 @@ window.addEventListener("pageshow", (e) => {
 // Two halves of a lined velvet curtain. The marquee and footlights stay in front.
 function velvetDrape(y, bottom) {
   const h = bottom - y;
+  // Continue the lining past the hem and both clipped outer edges. It travels
+  // with each half so the reveal still opens onto the lit stage.
   const cloth =
+    path(`M-1 -3H498V${h + 6}H-1Z`, "#83204e") +
     path(
       `M0 0H486V${h - 14}Q239 ${h + 7} 0 ${h - 3}Z`,
       "#b92b56",
@@ -1098,6 +1102,7 @@ async function openCurtain(prep, record) {
     if (spectator) await hallCall("ready", { mixed: guestMix });
     else {
       await hallCall("mix", {
+        duet: !!(id && token),
         ...record,
         rev: s.v,
         game: songParts(s),

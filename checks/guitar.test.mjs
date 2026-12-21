@@ -231,3 +231,72 @@ test("Each concert genre has its own arrangement within its meter", () => {
       assert(p >= 0 && p < style.steps);
   }
 });
+
+test("Each concert keeps the chosen progression and repeats the chorus lyrics before the guitar ending", () => {
+  const { lyricIndex } = sandbox.module.exports;
+  for (const n of [2, 3, 4, 5, 6])
+    for (const style of styles)
+      for (const bpm of [60, 97, 180])
+        for (const lines of [0, 1, 4, 9, 48]) {
+          const form = composition(
+            picks([0, 7, 21, 5, 10, 3].slice(0, n)),
+            style.id,
+            null,
+            lines,
+            32,
+            bpm,
+          );
+          const { sections, timeline, barSec, bars } = form;
+          assert.equal(
+            sections.map((s) => s.kind).join("/"),
+            "verse1/pre/chorus/verse2/final/outro",
+          );
+          assert.equal(timeline.length, bars);
+          for (const s of sections.filter((s) =>
+            ["verse1", "verse2", "chorus", "final"].includes(s.kind),
+          )) {
+            for (let i = 0; i < s.count; i++)
+              assert.equal(timeline[s.start + i].chord, i % n);
+          }
+          assert.equal(timeline.at(-1).chord, n + 1);
+          const indices = new Set();
+          for (let i = 0; i < sections[4].start * 8; i++)
+            indices.add(lyricIndex(form, (i * barSec) / 8));
+          if (lines)
+            assert.deepEqual(
+              [...indices],
+              Array.from({ length: lines }, (_, i) => i),
+            );
+          else assert.deepEqual([...indices], [-1]);
+          if (lines === 4)
+            assert.deepEqual(
+              Array.from(sections.slice(0, 4), (s) => s.line),
+              [0, 1, 2, 3],
+            );
+          for (let i = 0; i < sections[2].count; i += 0.25)
+            assert.equal(
+              lyricIndex(form, (sections[2].start + i) * barSec),
+              lyricIndex(form, (sections[4].start + i) * barSec),
+            );
+          assert.equal(lyricIndex(form, sections[5].start * barSec), -1);
+          assert.equal(lyricIndex(form, form.duration), -1);
+        }
+});
+test("Waltz parts place the thumb and strums on three beats", () => {
+  sandbox.plucks.length = 0;
+  guitarBar(
+    null,
+    null,
+    { x: 0, shape: voicing(0) },
+    "strum",
+    0,
+    3,
+    1,
+    () => 0,
+    6,
+  );
+  assert.deepEqual(
+    sandbox.plucks.map((note) => note[1]),
+    [0, 1, 2, 2.5],
+  );
+});

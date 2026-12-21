@@ -167,7 +167,7 @@ function boardTruck(people) {
     const across = Math.min(cols, count - row * cols);
     const x =
       168 + ((i % cols) - (across - 1) / 2) * Math.min(111, 303 / across);
-    const y = 98 - (0.52 + rows - 1 - row) * 67 * size;
+    const y = 98 - (0.62 + rows - 1 - row) * 67 * size;
     let seat = seats.get(id);
     if (!seat) {
       seat = document.createElementNS("http://www.w3.org/2000/svg", "g");

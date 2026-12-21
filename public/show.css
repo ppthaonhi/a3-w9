@@ -1229,6 +1229,7 @@ dialog.passZoom:has(.lobbyPass) {
   );
   top: 33.7%;
   width: var(--ticket-width);
+  container-type: inline-size;
   display: grid;
   gap: 0.5em;
   padding: 0.68em;
@@ -1245,6 +1246,11 @@ dialog.passZoom:has(.lobbyPass) {
   align-items: center;
   gap: 0.38em;
 }
+.lobbyInviteTitle {
+  font-size: clamp(10px, 8.15cqi, 18px);
+  white-space: nowrap;
+  gap: 0.33em;
+}
 .lobbyInviteTitle > .ico {
   color: #c43652;
 }
@@ -1252,8 +1258,9 @@ dialog.passZoom:has(.lobbyPass) {
   margin-left: auto;
   font-variant-numeric: tabular-nums;
   border-radius: 1em;
-  padding: 0.26em 0.42em;
+  padding: 0.26em 0.33em;
   min-width: 1.74em;
+  font-size: 0.95em;
   background: var(--sky);
 }
 .lobbyInvite .showPass {

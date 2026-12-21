@@ -574,62 +574,7 @@ function closeNote() {
   saveProgress();
   render();
 }
-let hintId = 0,
-  prevHint = "";
-function keywordIdea(phrase, context) {
-  if (!phrase) return lang === "en" ? englishHint() : localHint(context);
-  const k = phrase.trim();
-  const lines = tr(
-    [
-      `I wrote “${k}” on a paper plane\nAnd watched it disappear into the rain`,
-      `I hear ${k} in the rhythm of our street\nA little song beneath our dancing feet`,
-      `${k}, a whisper through the pines\nI keep your name between the lines`,
-      `We called it ${k}, you and I\nTwo tiny lights against the sky`,
-      `${k} on the radio tonight\nThe windows hum beneath the city lights`,
-    ],
-    [
-      `Em viết “${k}” lên cánh diều xanh\nGửi theo mây trắng bay về phía anh`,
-      `${k} khẽ chạm vào câu hát\nĐể chiều nay gió mát ngang vai`,
-      `Gọi tên ${k} giữa lòng phố nhỏ\nCó ai về qua ngõ đợi ta`,
-      `Tôi cất ${k} vào trang vở cũ\nĐể đêm dài ấp ủ một giấc mơ`,
-      `${k} rơi vào miền ký ức\nNhịp tim nào còn thức cùng tôi`,
-    ],
-  );
-  const images = [
-    [
-      /rain|storm|mưa|giông/iu,
-      tr(
-        `${k} is keeping time on the windowpane\nI count the drops till you come home again`,
-        `${k} gõ nhịp bên thềm\nRơi trên mái ngói, rơi mềm vai em`,
-      ),
-    ],
-    [
-      /moon|sky|star|trăng|sao|tinh tú/iu,
-      tr(
-        `${k} paints the rooftops silver blue\nI leave the curtains open just for you`,
-        `${k} sáng cả vòm trời\nSoi nghiêng mái phố, soi lời chưa trao`,
-      ),
-    ],
-    [
-      /love|heart|yêu|tình/iu,
-      tr(
-        `${k} was a letter folded twice\nTwo names in pencil, one small paradise`,
-        `${k} trong nét mực xanh\nHai tên viết cạnh trên vành trang thơ`,
-      ),
-    ],
-    [
-      /summer|sun|hè|nắng/iu,
-      tr(
-        `${k}, bare feet on the shore\nWe chased the tide and asked for more`,
-        `${k} vương lại bên hiên\nTiếng ve cất giữ một miền tóc xanh`,
-      ),
-    ],
-  ];
-  const vivid = images.find(([match]) => match.test(k))?.[1];
-  if (vivid && vivid !== prevHint) return vivid;
-  const options = lines.filter((l) => l !== prevHint);
-  return options[Math.floor(Math.random() * options.length)];
-}
+let hintId = 0;
 async function hint(localOnly = false) {
   const area = $("#suggest"),
     input = $("textarea"),
@@ -637,22 +582,20 @@ async function hint(localOnly = false) {
   const serial = ++hintId;
   const lyrics = [...s.notes.map((t) => t.text), input.value];
   area.innerHTML = loadingInline(tr("Finding inspiration…", "Đang tìm ý…"));
-  const result = localOnly
-    ? null
-    : await api("hint", { language: lang, lyrics, keyword }).catch(() => null);
+  const request = { language: lang, lyrics, keyword };
+  const result =
+    !localOnly && document.documentElement.hasAttribute("data-lyric-api")
+      ? await api("hint", request).catch(() => null)
+      : null;
   if (!area.isConnected || serial !== hintId) return;
-  let idea = result?.hint;
-  if (
-    typeof idea !== "string" ||
-    !idea.trim() ||
-    !idea.toLowerCase().includes(keyword.toLowerCase())
-  ) {
-    for (let n = 0; n < 5; n++) {
-      idea = keywordIdea(keyword, lyrics.join(" "));
-      if (idea !== prevHint) break;
-    }
+  const idea = lyricCoach.suggest(request, result?.hint);
+  if (!idea) {
+    area.textContent = tr(
+      "Try another keyword for a new verse.",
+      "Thử đổi từ khoá để tìm câu mới nhé.",
+    );
+    return;
   }
-  prevHint = idea;
   area.innerHTML = `<p>${esc(idea)}</p><button>${icon("Plus")}${tr("Add to verse", "Thêm vào lời")}</button>`;
   area.querySelector("button").onclick = () => {
     const next =

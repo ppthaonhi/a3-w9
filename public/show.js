@@ -88,9 +88,7 @@ async function hallCall(a, props = {}) {
     if (
       a === "join" ||
       a === "fanReady" ||
-      a === "event" ||
-      a === "delay" ||
-      a === "skip"
+      a === "event"
     )
       notifyHall();
   }
@@ -266,14 +264,6 @@ function refreshSeats() {
   }
   const seatList = $(".frontRow");
   if (seatList) paintSeats(seatList, info);
-  for (const pass of document.querySelectorAll("dialog[open]")) {
-    const field = pass.querySelector(".delayOptions");
-    if (field && !field.dataset.busy) {
-      field.disabled = !!info.starts;
-      for (const option of field.querySelectorAll("input"))
-        option.checked = +option.value === info.seconds;
-    }
-  }
 }
 // One audience ticket per performance. Room redraws (e.g. a partner joining)
 // reuse the same ticket, including an in-flight opening request.
@@ -303,10 +293,7 @@ async function ensureLobbyTicket() {
   const key = (s.showKey ??= uid());
   venue.stopped = false;
   if (!venue.joined()) {
-    const request = (openingTicket ??= hallCall("open", {
-      ...showProgress(),
-      lobby: true,
-    }));
+    const request = (openingTicket ??= hallCall("open", showProgress()));
     try {
       await request;
     } finally {
@@ -377,55 +364,19 @@ async function mountLobbyInvite() {
     box.querySelector("button").onclick = mountLobbyInvite;
   }
 }
-// The mode dialogs only need the concert timer. The ticket stays in the lobby.
-async function setupConcertWait() {
-  const body = dialog.querySelector(".concertSetup");
-  if (!body || isOwnerPreview) return;
-  body.innerHTML = loadingInline(tr("Loading timer…", "Đang tải hẹn giờ…"));
+// Share the existing lobby ticket with the new performance. Only display the count here.
+async function showGuestCount() {
+  const box = dialog.querySelector(".concertSetup");
+  if (!box || isOwnerPreview) return;
   try {
     const data = await ensureLobbyTicket();
-    if (!data || !body.isConnected || !dialog.open || screen) return;
-    body.innerHTML = `<div class="waitHeading"><span id="waitTitle">${tr("Wait after Stage 3", "Chờ sau chặng 3")}</span>
-      <span class="waitCount">${icon("Users")}${audienceTitle()} <b class="fanTotal">${data.people.length}</b></span></div>
-      ${concertTimer(data, true)}`;
-    bindConcertTimer(body);
+    if (!data || !box.isConnected || !dialog.open || screen) return;
+    box.innerHTML = `${icon("Users")}${audienceTitle()} <b class="fanTotal">${data.people.length}</b>`;
   } catch {
-    if (!body.isConnected || !dialog.open) return;
-    body.innerHTML = `<button type="button" class="btn retryTicket">${icon("RefreshCw")}${tr("Retry timer", "Tải lại hẹn giờ")}</button>`;
-    body.querySelector("button").onclick = setupConcertWait;
+    if (!box.isConnected || !dialog.open) return;
+    box.innerHTML = `<button type="button" class="retryTicket">${icon("RefreshCw")}${tr("Reconnect audience", "Kết nối lại khán giả")}</button>`;
+    box.querySelector("button").onclick = showGuestCount;
   }
-}
-function concertTimer(data, compact = false) {
-  const secondsLabel = (n) =>
-    n === 0
-      ? tr("No extra wait", "Không chờ thêm")
-      : n < 60
-        ? n + tr(" seconds", " giây")
-        : n / 60 + tr(n === 60 ? " minute" : " minutes", " phút");
-  return `<fieldset class="delayOptions" ${compact ? 'aria-labelledby="waitTitle"' : ""}>${compact ? "" : `<legend>${tr("Wait after Stage 3", "Chờ sau chặng 3")}</legend>`}<div>${[0, 10, 15, 30, 60, 120, 180, 300].map((n) => `<label title="${secondsLabel(n)}"><input type="radio" name="delay" value="${n}" aria-label="${secondsLabel(n)}" ${n === data.seconds ? "checked" : ""}><span>${n < 60 ? n + "s" : n / 60 + "m"}</span></label>`).join("")}</div></fieldset>`;
-}
-function bindConcertTimer(body, done) {
-  const field = body.querySelector(".delayOptions");
-  field.onchange = async (e) => {
-    field.dataset.busy = "true";
-    field.disabled = true;
-    if (done) done.disabled = true;
-    try {
-      await hallCall("delay", { seconds: +e.target.value });
-    } catch {
-      toast(
-        tr(
-          "Could not set the timer. Please try again.",
-          "Chưa đặt được giờ. Hãy thử lại.",
-        ),
-      );
-    } finally {
-      delete field.dataset.busy;
-      refreshSeats();
-      if (done) done.disabled = false;
-    }
-  };
-  refreshSeats();
 }
 function renderAudienceTicket(pass, body, data, close) {
   const link = audienceURL(data.ticket);
@@ -434,7 +385,6 @@ function renderAudienceTicket(pass, body, data, close) {
    <div class="passTicket"><button type="button" class="passCode"><span class="roomQR"></span><span class="qrCaption">${icon("Search")}${tr("Enlarge", "Phóng to")}</span></button>
     <div class="passFields">
       <div class="passSeats">${icon("Radio")}${audienceTitle()} <b class="fanTotal">${data.people.length}</b></div>
-      ${concertTimer(data)}
       <button class="btn passCopy" type="button">${icon("Link")}${tr("Copy link", "Chép liên kết")}</button>
       <input class="ticketURL" readonly aria-label="${tr("Audience link", "Liên kết khán giả")}">
     </div>
@@ -471,9 +421,8 @@ function renderAudienceTicket(pass, body, data, close) {
       input.select();
     }
   };
-  const done = find(".passDone");
-  bindConcertTimer(body, done);
-  done.onclick = close;
+  find(".passDone").onclick = close;
+  refreshSeats();
 }
 async function audiencePass() {
   if ($(".guestPass")) return;
@@ -1088,7 +1037,7 @@ function mountWarmup() {
   sec.style.setProperty("--beat", ".65s");
   sec.innerHTML = `<div class="scenery"></div>
  <span class="mixPick roomBadge">${icon("Radio")}<span>${liveTitle()}</span><i></i><b class="fanTotal">0</b></span>
- <div class="callBoard"><div class="showKicker"></div><strong class="showName"></strong><div class="callStatus" role="status"></div><button class="startEarly" hidden>${icon("Play")}${tr("Start now", "Bắt đầu ngay")}</button></div>
+ <div class="callBoard"><div class="showKicker"></div><strong class="showName"></strong><div class="callStatus" role="status"></div></div>
  <div id="lyric"></div><div class="concertDock"><div class="cheers" role="group" aria-label="${tr("Cheer for the band", "Cổ vũ ban nhạc")}"></div></div>`;
   attachAudience(sec);
   installReactions(sec);
@@ -1104,8 +1053,7 @@ function mountWarmup() {
     board = $(".callBoard"),
     kicker = $(".showKicker"),
     name = $(".showName"),
-    status = $(".callStatus"),
-    start = $(".startEarly");
+    status = $(".callStatus");
   let stageNo = -1,
     chosen = [],
     renderKey,
@@ -1146,14 +1094,10 @@ function mountWarmup() {
       sec.classList.remove("drawingCurtain");
       curtainEnd = 0;
     }
-    const until = info?.until || 0;
     const at = counter || info?.starts || 0;
-    const remain = Math.max(0, Math.ceil((until - t) / 1000));
     const num = at ? Math.ceil((at - t) / 1000) : 0;
     const notReady = spectator && !info?.attending;
     const count = num > 0 && num <= 3 && prepStage?.ready;
-    const open = remain > 0 && !spectator && !at;
-    start.hidden = !open;
     board.classList.toggle("counting", !!count);
     if (count && num !== previousLabel && !prefs.still)
       name.animate(
@@ -1174,9 +1118,7 @@ function mountWarmup() {
         ? liveTitle()
         : count
           ? tr("Showtime", "Giờ diễn")
-          : remain
-            ? tr("Doors open", "Đang đón khách")
-            : tr("Backstage", "Hậu trường"),
+          : tr("Backstage", "Hậu trường"),
     );
     set(
       name,
@@ -1184,11 +1126,7 @@ function mountWarmup() {
         ? info?.title || "DOOME"
         : count
           ? String(num)
-          : remain
-            ? Math.floor(remain / 60) +
-              ":" +
-              String(remain % 60).padStart(2, "0")
-            : tr("Sound check", "Thử âm thanh"),
+          : tr("Sound check", "Thử âm thanh"),
     );
     set(
       status,
@@ -1253,16 +1191,6 @@ function mountWarmup() {
         )[stageNo];
     tick();
   }
-  start.onclick = async () => {
-    start.disabled = true;
-    try {
-      await hallCall("skip");
-    } catch {
-      toast(tr("Please retry.", "Thử lại nhé."));
-    } finally {
-      start.disabled = false;
-    }
-  };
   const timer = setInterval(tick, 90);
   prepStage = {
     sync,
@@ -1323,9 +1251,7 @@ async function openCurtain(prep, record) {
   while (prepStage === prep) {
     const at = local || venue.state?.starts;
     if (at && venue.now() >= at) return at;
-    if (!at && venue.state?.until > venue.now())
-      prep.report(tr("Waiting for the audience", "Đang chờ khán giả"));
-    else if (!at)
+    if (!at)
       prep.report(tr("Syncing the band…", "Đang đồng bộ ban nhạc…"));
     if (venue.stopped || (!local && Date.now() - venue.lastSeen > 22000))
       throw Error("Lost concert connection");

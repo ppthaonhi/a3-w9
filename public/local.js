@@ -1,21 +1,9 @@
-// Local language and melody models use original short training phrases.
+// Map lyrics to a theme for record artwork.
 const themes = [
-  [
-    "grass hills hill field farm sheep lamb sun sunshine wind home đồng cỏ đồi cừu nông trại nắng xanh gió đồng quê nhà vàng sáng",
-    "Nắng qua đồi cỏ thơm|Gió qua đồi cỏ xanh|Em đi qua đồi nắng|Em đi qua mùa thương|Bầy cừu về cuối thôn|Bầy cừu về bên suối|Mình về bên mái nhà|Mình về trong tiếng hát",
-  ],
-  [
-    "night moon stars star dream dreams sleep sky đêm trăng sao tối bóng khuya mơ ngủ trời nhớ xa buồn cô đơn",
-    "Sao rơi trên mái nhà|Sao rơi trên vai em|Trăng treo bên cửa nhỏ|Trăng treo bên đồi xa|Mơ một đêm dịu êm|Mơ một ngày gặp lại|Em ngủ trong tiếng đàn|Em ngủ trong vòng tay",
-  ],
-  [
-    "sea rain water river waves wave ocean boat storm biển mưa nước sóng sông bờ thuyền xa cát đại dương bão",
-    "Sóng xô bờ cát trắng|Sóng xô bờ mi em|Thuyền về trong mưa bay|Thuyền về trong chiều tím|Mưa rơi trên biển vắng|Mưa rơi trên đường về|Ta đi tìm tiếng sóng|Ta đi tìm mùa hè",
-  ],
-  [
-    "love flower flowers heart rose smile friend spring yêu tình tim hồng hoa môi bạn nhau gặp ôm xuân nụ cười",
-    "Hoa nghiêng bên lối về|Hoa nghiêng bên vai anh|Em cười như mùa xuân|Em cười như ngày ấy|Ta cùng nhau đi mãi|Ta cùng nhau qua phố|Mình thương nhau từ đó|Mình thương nhau thật lâu",
-  ],
+  "grass hills hill field farm sheep lamb sun sunshine wind home đồng cỏ đồi cừu nông trại nắng xanh gió đồng quê nhà vàng sáng",
+  "night moon stars star dream dreams sleep sky đêm trăng sao tối bóng khuya mơ ngủ trời nhớ xa buồn cô đơn",
+  "sea rain water river waves wave ocean boat storm biển mưa nước sóng sông bờ thuyền xa cát đại dương bão",
+  "love flower flowers heart rose smile friend spring yêu tình tim hồng hoa môi bạn nhau gặp ôm xuân nụ cười",
 ];
 function classify(text, fallback) {
   const words =
@@ -23,7 +11,7 @@ function classify(text, fallback) {
       .toLowerCase()
       .normalize()
       .match(/\p{L}+/gu) || [];
-  const scores = themes.map(([keys]) => {
+  const scores = themes.map((keys) => {
     let tokens = keys.split(" ");
     return words.reduce(
       (v, w) => v + (tokens.includes(w) ? Math.log(1 + 80 / tokens.length) : 0),
@@ -31,21 +19,6 @@ function classify(text, fallback) {
     );
   });
   return Math.max(...scores) ? scores.indexOf(Math.max(...scores)) : fallback;
-}
-function localHint(lyrics) {
-  let topic = classify(lyrics, Math.floor(Math.random() * 4));
-  let phrases = themes[topic][1].split("|").map((l) => l.split(" "));
-  let pick = (a) => a[Math.floor(Math.random() * a.length)];
-  let line = () => {
-    let out = [pick(phrases)[0]];
-    for (let j = 1; j < 5; j++)
-      out.push(pick(phrases.filter((p) => p[j - 1] === out[j - 1]))[j]);
-    return out.join(" ");
-  };
-  const first = line();
-  let second = line();
-  for (let i = 0; i < 10 && first[0] === second[0]; i++) second = line();
-  return first + "\n" + second;
 }
 function melodyModel(hash, minor) {
   const patterns = (

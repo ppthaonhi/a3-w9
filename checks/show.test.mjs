@@ -61,13 +61,13 @@ test("An early pass is independent of the Duo seat, even when its room code rota
   assert.equal(partner.p, 1);
   assert.equal((await show(band, "poll")).ticket, ticket);
   await show(fan, "progress", { stage: 4, rev: 999 }, 403);
-  await show(fan, "skip", {}, 403);
+  await show(fan, "skip", {}, 400);
   await show(fan, "mix", { game }, 403);
   await show(fan, "poll", { visitor: "x".repeat(24) }, 401);
   await show(fan, "leave");
   assert.equal((await show(band, "poll")).people.length, 0);
 });
-test("Solo soundcheck, audience, cheers, curtain timer, ready barrier and rewind", async () => {
+test("Solo soundcheck, audience, cheers, automatic countdown, ready barrier and rewind", async () => {
   const band = { secret: "C".repeat(24) };
   const { ticket } = await show(band, "open", { stage: 1, rev: 0 });
   const a = { ticket, visitor: "7".repeat(24) },
@@ -96,13 +96,24 @@ test("Solo soundcheck, audience, cheers, curtain timer, ready barrier and rewind
   const heard = await show(b, "poll", { after: 0 });
   assert.equal(heard.events[0].by, initial.me);
   assert.equal(heard.events[0].index, 17);
-  await show(band, "delay", { seconds: 60 });
+  await show(band, "delay", { seconds: 60 }, 400);
+  await show(band, "skip", {}, 400);
+  DB.db
+    .prepare(
+      "UPDATE shows SET state = json_set(state, '$.seconds', 300, '$.doors', ?) WHERE ticket = ?",
+    )
+    .run(Date.now(), ticket);
   const closed = await show(band, "progress", {
     stage: 4,
     rev: 7,
     picks: [17, 3],
   });
-  assert.equal(closed.until - closed.now > 59000, true);
+  for (const key of ["until", "seconds", "doors"]) assert(!(key in closed));
+  const saved = DB.db
+    .prepare("SELECT state FROM shows WHERE ticket=?")
+    .get(ticket);
+  assert(!("seconds" in JSON.parse(saved.state)));
+  assert(!("doors" in JSON.parse(saved.state)));
   await show(a, "event", { kind: "dance", index: 17 }, 409);
   const mixed = await show(band, "mix", {
     game: { ...game, showKey: band.secret },
@@ -114,7 +125,7 @@ test("Solo soundcheck, audience, cheers, curtain timer, ready barrier and rewind
   assert.equal(received.score.game.notes[0].text, game.notes[0].text);
   assert(!JSON.stringify(received).includes(band.secret));
   await show(a, "ready", { mixed: mixed.mixed });
-  assert.equal((await show(band, "skip")).starts, 0);
+  assert.equal((await show(band, "poll")).starts, 0);
   const start = await show(b, "ready", { mixed: mixed.mixed });
   assert(start.starts - start.now >= 3000);
   assert.equal((await show(band, "poll")).starts, start.starts);
@@ -292,7 +303,6 @@ test("Audience colors stay with their owner and only confirmed listeners wait fo
   const { ticket } = await show(band, "open", {
     stage: 0,
     rev: 0,
-    lobby: true,
   });
   const a = { ticket, visitor: "F".repeat(24) },
     b = { ticket, visitor: "L".repeat(24) };

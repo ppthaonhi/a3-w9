@@ -1,102 +1,123 @@
 {
   "vi": {
     "templates": [
-      "Hôm nay đi [địa điểm], gặp một [nhân vật], bỗng thấy [cảm xúc].",
-      "Deadline ơi xin hãy [hành động], vì tim tôi đang [cảm xúc] dưới [bầu trời].",
-      "Nếu ngày mai trời [thời tiết], mình cùng nhau [uống gì] và [hát câu gì]."
+      "Đã định về từ [mấy giờ]\nCòn ngồi đây vì [lý do]",
+      "Mẹ gửi lên [món ăn]\nDặn chia cho [tên một người]",
+      "Cậu bỏ quên [một món đồ]\nMai ghé lấy, tầm [mấy giờ] nha",
+      "Ở [địa điểm] có quán [tên quán]\nMình hay ngồi [chỗ quen]",
+      "Hồi [bao nhiêu tuổi] tôi cứ ngỡ\nLớn lên mình sẽ [làm gì]",
+      "Mở cửa ra nghe [âm thanh]\nTự dưng thèm [món ăn hồi nhỏ]"
     ],
     "lines": [
-      "Đàn cừu nhỏ ngân nga trên đồi xanh,\nGió hát theo từng nốt nhạc mong manh.",
-      "Chẳng cần lo âu chuyện ngày mai nữa,\nChỉ cần ta vui dưới ánh nắng ban trưa.",
-      "Trà sữa ngọt ngào cùng giai điệu êm,\nHát vang khúc ca cho lòng dịu mềm."
+      "Cậu còn giữ chìa khoá chứ?\nCửa nhà mình vẫn kẹt như xưa",
+      "Đi ngang trường cũ giờ tan học\nBác bảo vệ vẫn gọi tôi là nhóc",
+      "Lần đầu lên hát, tay run quá\nMay có đứa dưới bàn nhắc câu sau",
+      "Nửa đêm ra bếp tìm đồ ăn\nGặp ba đang úp hai tô mì",
+      "Cậu đạp xe đi chậm chút\nTớ còn một chuyện chưa kể xong",
+      "Kem chảy qua kẽ ngón tay\nChụp gì mà lâu thế?",
+      "Hôm nay mặc lại áo cũ\nTrong túi còn nguyên vé xem phim"
     ],
     "topics": {
-      "Tình yêu": [
-        "nụ cười",
-        "ánh mắt",
-        "ôm nhẹ",
-        "mơ màng",
-        "dịu dàng",
-        "thương quá"
+      "Tan học": [
+        "bàn cuối",
+        "xe đạp",
+        "giấy kiểm tra",
+        "chuông reo",
+        "đá cầu",
+        "bút hết mực"
       ],
-      "Deadline": [
-        "cà phê",
-        "thức khuya",
-        "bài tập",
-        "bug ơi",
-        "chạy kịp",
-        "xả hơi"
-      ],
-      "Trà sữa": [
-        "trân châu",
+      "Quán quen": [
+        "ly sứt miệng",
+        "ghế nhựa",
         "ít đường",
-        "full topping",
-        "kem cheese",
-        "mát lạnh",
-        "chốt đơn"
+        "trà đá",
+        "quạt trần",
+        "đĩa hướng dương"
       ],
-      "Mùa mưa": [
-        "giọt mưa",
-        "chiếc ô",
-        "trời se lạnh",
-        "nghe nhạc",
-        "lặng yên",
-        "ấm áp"
+      "Ngày mưa": [
+        "mái tôn",
+        "dép ướt",
+        "vũng nước",
+        "áo mưa đôi",
+        "trú tạm",
+        "gấu quần"
       ],
-      "Đồng cỏ": [
-        "đom đóm",
-        "hoàng hôn",
-        "đồi cừu",
-        "gió mát",
-        "cười vang",
-        "sao băng"
+      "Về nhà": [
+        "chùm chìa khoá",
+        "tiếng rao",
+        "cơm nguội",
+        "mùi hành phi",
+        "cửa sắt",
+        "đôi đũa"
+      ],
+      "Đêm diễn": [
+        "dây đàn",
+        "ghế hàng đầu",
+        "cừu con",
+        "tiếng hú mic",
+        "lỡ nhịp",
+        "hát bè"
       ]
     }
   },
   "en": {
     "templates": [
-      "I walked to [place] and met [a friend],\nWe kept [a secret] till the end.",
-      "When the sky turns [colour], I hear [a sound],\nAnd [someone] spins the world around.",
-      "If tomorrow brings [weather], let’s share [a drink] and sing [a song]."
+      "I meant to leave at [time]\nThen you put on [a song]",
+      "We ran out of [something small]\nSo I knocked on [whose door]",
+      "I found your [lost thing]\nRight where we used to [old habit]",
+      "You said you'd be back by [time]\nI kept [something warm] on the stove",
+      "At [age] I could fix [something broken]\nIf you held the light for me",
+      "We made it all the way to [place]\nBefore we noticed [what was missing]"
     ],
     "lines": [
-      "On the hill the lambs hum low,\nCounting stars in the meadow below.",
-      "I left a little note for you,\nBetween the sky and the morning dew.",
-      "The last bus leaves at half past three,\nSave the window seat for me."
+      "The last bus leaves at half past three,\nSave the window seat for me.",
+      "I let the phone ring twice\nSo you wouldn't know I'd waited",
+      "You taught me how to whistle\nI taught you how to cheat at cards",
+      "I forgot the second verse\nSo you sang it from the crowd",
+      "I've worn your jacket half a year\nToday I found the inside pocket",
+      "You made a list of things to pack\nI wrote my name across the back",
+      "We left our shoes outside the door\nThey're full of rain this morning"
     ],
     "topics": {
-      "First love": [
-        "your smile",
-        "eyes",
-        "whisper",
-        "dreaming",
-        "tender",
-        "heartbeat"
+      "After school": [
+        "back row",
+        "bike rack",
+        "lunch money",
+        "last bell",
+        "wet socks",
+        "borrowed pen"
       ],
-      "Deadline": [
-        "midnight",
-        "homework",
-        "Monday",
-        "coffee",
-        "weak Wi-Fi",
-        "escape"
+      "Corner café": [
+        "paper cup",
+        "window seat",
+        "ice cubes",
+        "loose change",
+        "coffee stains",
+        "sticky floor"
       ],
-      "Milk tea": [
-        "pearls",
-        "sweet",
-        "ice",
-        "cheese foam",
-        "toppings",
-        "one more sip"
+      "Rain": [
+        "one umbrella",
+        "muddy shoes",
+        "tin roof",
+        "shelter",
+        "rolled cuffs",
+        "leaky window"
       ],
-      "Rain": ["raindrops", "umbrella", "chilly", "music", "silence", "warmth"],
-      "Meadows": [
-        "fireflies",
-        "sunset",
+      "Back home": [
+        "spare key",
+        "porch light",
+        "screen door",
+        "kettle",
+        "cold toast",
+        "dad's old coat"
+      ],
+      "Show night": [
+        "broken string",
+        "front row",
+        "lost pick",
         "little lamb",
-        "a breeze",
-        "laughter",
-        "shooting star"
+        "soundcheck",
+        "missed cue"
       ]
     }
   }

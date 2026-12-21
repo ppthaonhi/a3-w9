@@ -9,10 +9,9 @@ const clean = (s, n) =>
         .join("")
     : "";
 const failure = (status) => ({ status, data: { error: status } });
-const seconds = (x) => Number.isInteger(x) && x >= 0 && x <= 300;
 const validAccent = (n) => Number.isInteger(n) && n >= 0 && n < 6;
 const eventTypes = ["heart", "rose", "clap", "fireworks", "rocket", "sheep"];
-function progress(state, body, now) {
+function progress(state, body) {
   const { rev, stage, picks } = body;
   if (
     !Number.isSafeInteger(rev) ||
@@ -34,7 +33,6 @@ function progress(state, body, now) {
     return false;
   if (stage !== state.stage) {
     state.events = [];
-    state.doors = stage === 4 ? now : 0;
     state.mixed = state.starts = 0;
     for (const visitor of state.people) visitor.ready = false;
   }
@@ -52,7 +50,7 @@ async function showAPI(
   const { a, secret, ticket, visitor } = body;
   const musician = valid(secret);
   if (!musician && !valid(ticket)) return failure(400);
-  if (["progress", "open", "delay", "mix", "skip"].includes(a) && !musician)
+  if (["progress", "open", "mix"].includes(a) && !musician)
     return failure(403);
   if (a === "close") {
     if (!musician) return failure(403);
@@ -70,12 +68,10 @@ async function showAPI(
       events: [],
       next: 0,
       serial: 0,
-      seconds: body.lobby === true ? 0 : 15,
-      doors: 0,
       mixed: 0,
       starts: 0,
     };
-    if (!progress(state, body, now)) return failure(400);
+    if (!progress(state, body)) return failure(400);
     await store.run("DELETE FROM shows WHERE seen<?", now - day);
     await store.run(
       "INSERT OR IGNORE INTO shows(ticket,secret,state,version,seen) VALUES(?,?,?,0,?)",
@@ -104,6 +100,9 @@ async function showAPI(
         ? { status: 200, data: { inactive: true } }
         : failure(404);
     const v = JSON.parse(row.state);
+    // Retire the old wait setting on the first visit to a saved concert.
+    delete v.seconds;
+    delete v.doors;
     const prevStage = v.stage;
     v.people = v.people.filter((t) => t.seen > now - 25000);
     let seat = null;
@@ -127,13 +126,8 @@ async function showAPI(
     }
     let score;
     if (a === "open" || a === "progress") {
-      if (!progress(v, body, now)) return failure(400);
+      if (!progress(v, body)) return failure(400);
       if (v.stage !== prevStage) score = null;
-    } else if (a === "delay" || a === "skip") {
-      if (v.starts) return failure(409);
-      if (a === "skip") v.seconds = 0;
-      else if (seconds(body.seconds)) v.seconds = body.seconds;
-      else return failure(400);
     } else if (a === "fanReady") {
       if (!seat) return failure(403);
       if (!validAccent(body.accent)) return failure(400);
@@ -179,11 +173,9 @@ async function showAPI(
       return failure(400);
     // Players are ready when the mix arrives. Allow a bounded catch-up for
     // guests that are still rendering, so a disconnected phone can't block everyone.
-    const until = v.doors ? v.doors + 1000 * v.seconds : 0;
     if (
       v.mixed &&
       !v.starts &&
-      now >= until &&
       (now >= v.mixed + 8000 || v.people.every((t) => t.attending === false || t.ready))
     ) {
       v.starts = now + 3550;
@@ -216,8 +208,6 @@ async function showAPI(
       now: Date.now(),
       stage: v.stage,
       title: v.title,
-      seconds: v.seconds,
-      until,
       mixed: v.mixed,
       starts: v.starts,
     };

@@ -53,7 +53,7 @@ function newSong() {
     );
     $(".startSolo").onclick = solo;
     $(".backMode").onclick = newSong;
-    setupConcertWait();
+    showGuestCount();
   };
   $(".soloMode").onclick = () => choose(false);
   $(".duoMode").onclick = () => choose(true);

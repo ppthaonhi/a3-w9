@@ -200,6 +200,15 @@ body[data-stage]:not([data-stage="4"]) {
   --tagSize: clamp(13px, calc(2.18vh * var(--size)), 20px);
   --headingGap: clamp(10px, 2.7vh, 32px);
 }
+body[data-stage]:not([data-stage="4"]) > output {
+  pointer-events: none;
+  bottom: calc(var(--dock) + 1.5vh);
+  font-size: var(--tagSize);
+  padding: 0.48em 1.1em;
+}
+body[data-stage="3"]:has(.tape:not(:empty)) > output {
+  bottom: calc(var(--dock) + 1.5vh + 2.1em);
+}
 body[data-stage]:not([data-stage="4"]) main::before {
   content: "";
   position: absolute;
@@ -869,6 +878,10 @@ body[data-stage="3"] main .strings button:focus-visible {
   outline: 3px dashed #294966;
   outline-offset: -5px;
   border-radius: 8%;
+}
+/* Keep the meadow and footer aligned with fixed controls as notes receive focus. */
+body[data-stage="3"] main {
+  overflow: clip;
 }
 body[data-stage="3"] main .studio {
   position: fixed;

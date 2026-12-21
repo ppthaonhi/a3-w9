@@ -232,7 +232,7 @@ nav {
   top: 0.37em;
   rotate: -17deg;
 }
-.logo svg:last-child {
+.logo svg:last-of-type {
   left: auto;
   right: -0.58em;
   top: 0.16em;

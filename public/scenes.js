@@ -344,7 +344,7 @@ function bassMeadow() {
     tree(185, 204, 0.8, leafYellow) +
     tree(265, 206, 0.48, pine) +
     tree(1204, 211, 0.6, leafYellow) +
-    tree(1407, 201, 1.31, "#89ca9e") +
+    tree(1407, 201, 1.09, "#89ca9e") +
     path("M0 190Q390 154 730 197T1440 171V263H0Z", "#add77f") +
     path("M0 220Q487 188 772 215T1440 196V260H0Z", "#8bc795") +
     path(

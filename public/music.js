@@ -115,6 +115,7 @@ async function renderSong(remix) {
     plan?.bpm,
     lines.length,
     data.bass.length,
+    s.loopBpm,
   );
   const { duration } = form;
   const off = new OfflineAudioContext(

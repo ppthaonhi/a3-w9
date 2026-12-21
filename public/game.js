@@ -7,6 +7,9 @@ const guitarStyles = [
   "classical",
   "muted",
 ];
+function validTempo(bpm) {
+  return Number.isInteger(bpm) && bpm >= 60 && bpm <= 180;
+}
 function validGuitar(mode, style) {
   return (
     (mode === "original" || mode === "suggested") &&
@@ -23,6 +26,7 @@ function songParts(state) {
     bass,
     guitarMode,
     guitarStyle,
+    ...(validTempo(state.loopBpm) ? { loopBpm: state.loopBpm } : {}),
     instrumental,
     notes: instrumental ? [] : state.notes,
     voices: instrumental ? [] : state.voices,
@@ -147,6 +151,8 @@ function restoreTake(s, p, take) {
   ) {
     s.guitarMode = take.guitarMode;
     s.guitarStyle = take.guitarStyle;
+    if (validTempo(take.loopBpm)) s.loopBpm = take.loopBpm;
+    else delete s.loopBpm;
   }
   delete s.skipPending;
   s.v += Math.max(0, extra - 1);
@@ -183,6 +189,11 @@ function change(s, p, a, x) {
     x?.stage !== s.stage
   )
     return;
+  // Discard pending skip votes from sessions started before lyrics became required.
+  if (s.stage === 2 && s.skipPending) {
+    delete s.skipPending;
+    s.ready = [];
+  }
   // Each player has one vote for the current take. Stage votes are separate.
   if (a === "recordReady" || a === "recordStop") {
     if (n !== 2 || s.stage !== 3 || x?.round !== (s.recordRound ?? 0)) return;
@@ -195,17 +206,12 @@ function change(s, p, a, x) {
       if (votes.length === 1) a = "cancelRecording";
       resetRecorder(s);
     }
-  } else if (a === "instrumental" && s.stage === 2 && x?.stage === 2) {
-    // Explicit, matching votes. A regular Ready cannot approve skipping lyrics.
-    if (!s.skipPending) s.ready = [];
-    if (s.ready.includes(p)) return;
-    s.ready.push(p);
-    if (s.ready.length === n) {
-      s.instrumental = true;
-      s.stage = 3;
-      s.ready = [];
-      delete s.skipPending;
-    } else s.skipPending = true;
+  } else if (a === "tempo" && s.stage === 1) {
+    if (x !== null && !validTempo(x)) return;
+    if ((s.loopBpm ?? null) === x) return;
+    if (x === null) delete s.loopBpm;
+    else s.loopBpm = x;
+    s.ready = [];
   } else if (a === "guitar" && s.stage === 1) {
     if (x?.guitarStyle !== undefined && !guitarStyles.includes(x.guitarStyle))
       return;
@@ -334,10 +340,6 @@ function change(s, p, a, x) {
     (a === "start" && !s.stage && n === 2) ||
     (a === "next" && canAdvance(s))
   ) {
-    if (s.skipPending) {
-      delete s.skipPending;
-      s.ready = [];
-    }
     if (s.ready.includes(p)) return;
     s.ready.push(p);
     if (s.ready.length === n) {
@@ -351,10 +353,6 @@ function change(s, p, a, x) {
     ["clearBass", "restoreTake", "voices"].includes(a)
   )
     resetRecorder(s);
-  if (s.skipPending && ["unready", "save", "delete"].includes(a)) {
-    s.ready = [];
-    delete s.skipPending;
-  }
   // Upgrade active sessions while leaving finished, previously shared albums intact.
   if (!s.guitarMode && s.stage < 4) {
     s.guitarMode = "original";
@@ -388,5 +386,6 @@ if (typeof module !== "undefined")
     playerView,
     validVoices,
     validGuitar,
+    validTempo,
     songParts,
   };

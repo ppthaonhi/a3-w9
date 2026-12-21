@@ -1,0 +1,496 @@
+/* The floor is measured in relative coordinates on every device. */
+dialog.fanWardrobe {
+  --pad: clamp(30px, 5.2vh, 48px);
+  width: min(95vw, 154vh, 1420px);
+  height: min(87dvh, 66vw, 885px);
+  max-width: 98vw;
+  max-height: 96dvh;
+  padding: 0;
+  overflow: hidden;
+  grid-template-columns: minmax(0, 1fr) clamp(15em, 29%, 23em);
+  grid-template-rows: auto minmax(0, 1fr);
+  color: var(--dark);
+  font-size: clamp(13px, min(2.2vh, 1.52vw), 21px);
+  text-align: left;
+  background: var(--cream);
+  border-radius: 1.6em;
+  border: 3px solid;
+  box-shadow: 0 0.45em 0 var(--dark);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+dialog.fanWardrobe[open] {
+  display: grid;
+}
+dialog.fanWardrobe::backdrop {
+  background: #1d2449aa;
+  backdrop-filter: blur(5px);
+}
+.loungeTop,
+.headCount,
+.peekStage,
+.roomSong,
+.wardrobeTitle,
+.hallStep,
+.roomKeys,
+#guestList > div {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}
+.loungeTop {
+  grid-column: 1/-1;
+  border-bottom: 2px solid;
+  padding: 0.78em 1.15em;
+  gap: 1em;
+  white-space: nowrap;
+}
+.loungeTop h2 {
+  font-size: 1.4em;
+  letter-spacing: -0.04em;
+  margin: 0;
+}
+.loungeTop .headCount,
+.loungeTop .peekStage {
+  flex-shrink: 0;
+  font-weight: 700;
+  border: 2px solid;
+  box-shadow: 0 2px;
+  background: var(--sky);
+  border-radius: 1.4em;
+  padding: 0.44em 0.8em;
+  font-size: 0.94em;
+}
+.loungeTop .headCount {
+  gap: 0.34em;
+}
+.headCount .ico:last-child {
+  rotate: 90deg;
+  width: 0.94em;
+}
+.headCount[aria-expanded="true"] {
+  background: #fff1a9;
+}
+.loungeTop .peekStage {
+  background: #f68190;
+}
+.roomSong {
+  flex: 1;
+  min-width: 0;
+  justify-content: center;
+  margin-inline: auto;
+  font-size: 0.94em;
+}
+.roomSong .ico {
+  color: #c84665;
+  flex-shrink: 0;
+}
+.roomSong strong,
+.wardrobeTitle strong,
+#guestList span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.greenField {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  touch-action: none;
+  cursor: crosshair;
+  min-width: 0;
+  min-height: 0;
+  background: #a5dfaf;
+}
+.greenArt {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.floorBounds {
+  position: absolute;
+  inset: 36% 10% 22%;
+  pointer-events: none;
+  z-index: 1;
+}
+.walker {
+  position: absolute;
+  width: clamp(67px, min(13.4vw, 17.8vh), 155px);
+  translate: -50% -78%;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  will-change: transform;
+  pointer-events: none;
+}
+.walker:not(.ownFan) {
+  transition:
+    left 0.46s linear,
+    top 0.46s linear;
+}
+.walker > div {
+  width: 100%;
+  transform: scaleX(var(--side, 1));
+}
+.walker > div svg {
+  display: block;
+  overflow: visible;
+  width: 100%;
+}
+.walker > span {
+  max-width: 118%;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  background: var(--cream);
+  color: var(--dark);
+  font-size: 0.85em;
+  font-weight: 700;
+  box-shadow: 0 2px #25334833;
+  border: 1.5px solid var(--dark);
+  border-radius: 2em;
+  padding: 0.21em 0.61em;
+  margin-bottom: 0.14em;
+  line-height: 1.2;
+}
+.walker > span[data-ready="true"]:before {
+  content: "✓ ";
+  color: #12704d;
+}
+.walker.ownFan > span {
+  background: var(--dark);
+  color: var(--cream);
+  border-color: var(--cream);
+}
+.walker.ownFan > span[data-ready="true"]:before {
+  color: #8ee5ac;
+}
+.walker.ownFan:after {
+  content: "";
+  position: absolute;
+  bottom: -3%;
+  width: 72%;
+  height: 16%;
+  border: 2px solid var(--cream);
+  box-shadow: 0 2px 0 #23595466;
+  border-radius: 50%;
+  z-index: -1;
+  background: #fff7ae65;
+}
+.walker.walking svg {
+  animation: stroll 0.32s infinite linear;
+  transform-origin: 50% 90%;
+}
+.walker.walking .leftHoof,
+.walker.walking .rightHoof {
+  animation: stepHoof 0.32s infinite alternate;
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+}
+.walker.walking .rightHoof {
+  animation-delay: -0.32s;
+}
+@keyframes stroll {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  25% {
+    transform: translateY(-4%);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+  75% {
+    transform: translateY(-4%);
+  }
+}
+@keyframes stepHoof {
+  0% {
+    transform: rotate(-15deg);
+  }
+  100% {
+    transform: rotate(22deg) translateY(-6%);
+  }
+}
+.hallStep,
+.roomKeys {
+  position: absolute;
+  pointer-events: none;
+  justify-content: center;
+  border-radius: 2em;
+  padding: 0.51em 1em;
+  background: var(--cream);
+  color: var(--dark);
+  font-weight: 700;
+  font-size: 0.86em;
+  box-shadow: 0 2px #25475b30;
+}
+.hallStep {
+  left: 50%;
+  translate: -50% 0;
+  top: 7%;
+  white-space: nowrap;
+}
+.hallStep:before {
+  content: "";
+  background: var(--coral);
+  width: 0.65em;
+  height: 0.65em;
+  border-radius: 50%;
+}
+.roomKeys {
+  bottom: 5%;
+  right: 4%;
+  background: #fffcedcc;
+  font-size: 0.8em;
+  max-width: 56%;
+  text-align: center;
+}
+.pad {
+  position: absolute;
+  display: grid;
+  grid-template-columns: repeat(3, var(--pad));
+  gap: 0.23em;
+  left: 3.5%;
+  bottom: 4%;
+  z-index: 2;
+}
+.pad button {
+  border-radius: 32%;
+  border: 2px solid;
+  background: var(--cream);
+  box-shadow: 0 3px;
+  height: var(--pad);
+  touch-action: none;
+}
+.pad .ico {
+  width: 55%;
+  height: 55%;
+}
+.pad [data-way="up"] {
+  grid-column: 2;
+}
+.pad [data-way="up"] svg {
+  rotate: -90deg;
+}
+.pad [data-way="left"] {
+  grid-column: 1;
+}
+.pad [data-way="left"] svg {
+  rotate: 180deg;
+}
+.pad [data-way="down"] svg {
+  rotate: 90deg;
+}
+.pad button:active {
+  background: var(--sky);
+  translate: 0 2px;
+  box-shadow: 0 1px;
+}
+#guestList {
+  position: absolute;
+  z-index: 3;
+  top: 2%;
+  left: 2%;
+  background: var(--cream);
+  max-height: 85%;
+  border: 2px solid;
+  border-radius: 1em;
+  width: min(85%, 18em);
+  overflow: auto;
+  box-shadow: 0 3px;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  cursor: auto;
+}
+#guestList > div {
+  padding: 0.36em 0.74em;
+  border-bottom: 1px solid #bad5d7;
+  font-size: 0.9em;
+  font-weight: 700;
+}
+#guestList svg:first-child {
+  width: 3.1em;
+  flex-shrink: 0;
+}
+#guestList .ico {
+  margin-left: auto;
+  color: #197f60;
+  flex-shrink: 0;
+}
+.dressing {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 0.75em 1.25em 1.25em;
+  justify-content: space-evenly;
+  gap: 0.6em;
+  overflow-y: auto;
+  min-width: 0;
+  border-left: 2px solid;
+  background: var(--cream);
+}
+.wardrobeTitle {
+  font-size: 1.18em;
+  letter-spacing: -0.025em;
+  min-height: 3.3em;
+  border-bottom: 2px dashed #b7d2df;
+  padding-bottom: 0.38em;
+}
+.wardrobeTitle span {
+  width: 3.2em;
+  flex-shrink: 0;
+}
+.wardrobeTitle svg {
+  display: block;
+}
+.dressing fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.dressing legend {
+  font-weight: 700;
+  font-size: 0.9em;
+  margin-bottom: 0.64em;
+  padding: 0;
+}
+.fanFits > div {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.4em;
+}
+.fanFits label {
+  position: relative;
+  cursor: pointer;
+}
+.fanFits span {
+  display: grid;
+  place-items: center;
+  background: #e1f2f5;
+  border: 2px solid #abcdd7;
+  padding: 0.3em 0.07em;
+  border-radius: 0.72em;
+}
+.fanFits input {
+  position: absolute;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  inset: 0;
+}
+.fanFits label svg {
+  width: 94%;
+  display: block;
+}
+.fanFits :checked + span {
+  background: #fff2ab;
+  border-color: var(--dark);
+  box-shadow: 0 2px;
+}
+.fanFits :focus-visible + span {
+  outline: 2px dashed #246897;
+  outline-offset: 2px;
+}
+.fittingHint {
+  text-align: center;
+  font-size: 0.84em;
+  line-height: 1.38;
+  color: #385372;
+}
+.dressing .fanReady {
+  font-size: 1em;
+  width: 100%;
+  padding: 0.63em;
+  line-height: 1.2;
+  flex-shrink: 0;
+}
+.dressing .fanReady[data-done="true"] {
+  background: #9de4c7;
+  opacity: 1;
+}
+.fanError {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  color: var(--cream);
+  background: #aa294c;
+  text-align: center;
+  padding: 0.55em;
+  cursor: pointer;
+}
+.fanError:empty {
+  display: none;
+}
+@media (max-height: 590px), (max-width: 850px) {
+  dialog.fanWardrobe {
+    width: 96vw;
+    height: 93dvh;
+    max-height: 96dvh;
+    font-size: clamp(11px, 3.26vh, 15px);
+    border-radius: 1.14em;
+    grid-template-columns: minmax(0, 1fr) min(31%, 57vh);
+  }
+  .loungeTop {
+    padding: 0.45em 0.8em;
+    gap: 0.8em;
+  }
+  .loungeTop h2 {
+    font-size: 1.24em;
+  }
+  .dressing {
+    padding: 0.45em 1em 0.7em;
+    gap: 0.3em;
+  }
+  .dressing legend {
+    font-size: 0.94em;
+    margin-bottom: 0.41em;
+  }
+  .wardrobeTitle {
+    min-height: 2.2em;
+    padding-bottom: 0.18em;
+    font-size: 1.06em;
+  }
+  .wardrobeTitle span {
+    width: 2.45em;
+  }
+  .dressing .fanReady {
+    padding: 0.48em;
+    font-size: 1.08em;
+    min-height: 2.3em;
+  }
+  .fittingHint {
+    font-size: 0.84em;
+    line-height: 1.24;
+  }
+  .fanFits span {
+    padding: 0.22em 0.08em;
+  }
+  .roomKeys {
+    max-width: 61%;
+  }
+  .floorBounds {
+    inset: 38% 12% 24%;
+  }
+  .walker > span {
+    font-size: 0.92em;
+  }
+  .hallStep {
+    top: 4%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .walker.walking svg,
+  .walker.walking .leftHoof,
+  .walker.walking .rightHoof {
+    animation: none;
+  }
+}

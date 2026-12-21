@@ -389,19 +389,9 @@ function wall() {
   $(".stageHint").textContent = rows
     ? headings().tips[2]
     : tr(
-        "Pin a verse to the wall or choose Instrumental to skip lyrics.",
-        "Viết lời và dán lên tường, hoặc chọn Không lời để bỏ qua.",
+        "Listen to your chords, write a verse and pin it to the wall.",
+        "Nghe hợp âm, viết một đoạn lời rồi dán lên tường.",
       );
-  if (s.skipPending)
-    $(".stageHint").textContent = s.ready.includes(me)
-      ? tr(
-          "Waiting for your partner to confirm Instrumental.",
-          "Đang chờ bạn cùng chơi đồng ý chơi không lời.",
-        )
-      : tr(
-          "Your partner chose Instrumental. Tap Instrumental to agree.",
-          "Bạn cùng chơi muốn bỏ qua lời. Bấm Không lời để đồng ý.",
-        );
   const board = rows
     ? s.notes.map(pinnedNote).join("")
     : `<button class="firstPage" onclick="writeNote()"><i></i>${notebookDrawing()}<b>${tr("Start your first verse", "Viết đoạn đầu tiên")}</b><span>${icon("PencilLine")}${tr("Write a note", "Viết lời")}</span></button>`;
@@ -454,7 +444,7 @@ function writeNote(i, restored) {
   const section = $("section");
   section.innerHTML = `<div class="editor" style="--paper:${paperColors[color]}">
  <div class="sheet">
- <div class="pageHead"><strong>${icon("Music2")} ${tr("Verse", "Đoạn")} ${String(ordinal).padStart(2, "0")}</strong>
+ <div class="pageHead">${backingControl()}<strong>${icon("Music2")} ${tr("Verse", "Đoạn")} ${String(ordinal).padStart(2, "0")}</strong>
  <div class="swatches">${paperColors.map((c, k) => `<button style="background:${c}" aria-label="${colors[k]}" aria-pressed="${color === k}">${icon("Check")}</button>`).join("")}</div>
  <button class="closeSheet" aria-label="${tr("Close", "Đóng")}" onclick="closeNote()">${icon("X")}</button></div>
  <textarea maxlength="350" aria-label="${tr("Song lyrics", "Lời bài hát")}" placeholder="${tr("Write your lyrics here…", "Viết lời bài hát ở đây…")}">${esc(text)}</textarea>
@@ -482,6 +472,7 @@ function writeNote(i, restored) {
     keyword = $(".keywordForm input"),
     box = $(".editor"),
     pin = $(".pin");
+  paintBacking();
   function update() {
     $(".letters").textContent = input.value.length + " / 350";
     pin.disabled = !input.value.trim();

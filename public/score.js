@@ -603,19 +603,20 @@ function automaticMix(picks) {
   });
   return styles[weights.indexOf(Math.max(...weights))];
 }
-function composition(picks, choice, planBpm, lines, bass) {
+function composition(picks, choice, planBpm, lines, bass, loopBpm) {
   const style = styles.find((v) => v.id === choice) || automaticMix(picks);
   const signature = picks.reduce(
     (h, p, i) => (h * 31 + (p.x + 1) * (i + 7)) >>> 0,
     15,
   );
   const bpm =
+    loopBpm ??
     style.bpm +
-    (signature % 11) -
-    5 +
-    (Number.isFinite(planBpm)
-      ? Math.max(-4, Math.min(4, Math.round((planBpm - 98) * 0.19)))
-      : 0);
+      (signature % 11) -
+      5 +
+      (Number.isFinite(planBpm)
+        ? Math.max(-4, Math.min(4, Math.round((planBpm - 98) * 0.19)))
+        : 0);
   const beat = 60 / bpm,
     barSec = (beat * style.steps) / 2;
   // Whole cycles of the selected chords, followed by a two-bar cadence.

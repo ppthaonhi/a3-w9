@@ -338,3 +338,39 @@ test("Audience colors stay with their owner and only confirmed listeners wait fo
     [4, 5],
   );
 });
+
+test("Guests walk and dress only their own sheep, Ready survives edits and the show locks positions", async () => {
+  const host = { secret: "Z".repeat(24) };
+  const { ticket } = await show(host, "open", { stage: 0, rev: 0 });
+  const a = { ticket, visitor: "U".repeat(24) },
+    b = { ticket, visitor: "Y".repeat(24) };
+  const first = await show(a, "join", { name: "Pip", attending: false });
+  const second = await show(b, "join", { name: "Fern", attending: false });
+  const look = { accent: 2, outfit: 3, fleece: 5 };
+  await show(a, "dress", { ...look, outfit: 4 }, 400);
+  await show(a, "dress", { ...look, fleece: -1 }, 400);
+  await show(a, "walk", { at: [1001, 5, -1] }, 400);
+  await show(host, "walk", { at: [0, 0, 1] }, 403);
+  await show(a, "dress", look);
+  await show(a, "walk", { at: [860, 341, -1], id: second.me });
+  const peer = await show(b, "poll");
+  assert.equal(peer.people[0].id, first.me);
+  assert.equal(peer.people[0].fleece, 5);
+  assert.equal(peer.people[0].outfit, 3);
+  assert.deepEqual(peer.people[0].at, [860, 341, -1]);
+  assert.equal(peer.people[1].at, undefined);
+  assert.equal(peer.people[0].attending, false);
+  assert.equal(peer.people[0].visitor, undefined);
+  await show(a, "fanReady", look);
+  await show(a, "dress", { ...look, fleece: 0 });
+  assert.equal((await show(b, "poll")).people[0].attending, true);
+  const session = await show(host, "progress", {
+    stage: 4,
+    rev: 4,
+    picks: [17, 3],
+  });
+  assert.equal(session.people[0].at, undefined);
+  assert.equal(session.people[0].fleece, 0);
+  await show(a, "walk", { at: [1, 2, -1] }, 409);
+  await show(a, "dress", look, 409);
+});

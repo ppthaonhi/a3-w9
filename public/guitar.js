@@ -76,6 +76,7 @@ function guitarControls() {
     '<button type="button" class="btn previewChords" ' +
     (!s.picks.length ? "disabled" : "") +
     "></button>" +
+    `<button type="button" class="btn tempoPicker" onclick="editTempo()" aria-haspopup="dialog" title="${tr("Loop tempo", "Tốc độ vòng hợp âm")}">${loopForm().bpm} BPM</button>` +
     '<button type="button" class="btn stylePicker" aria-expanded="false" aria-controls="guitarStyles" aria-label="' +
     tr("Guitar style", "Kiểu chơi guitar") +
     " · " +
@@ -108,7 +109,91 @@ function guitarControls() {
     "</div></div></div>"
   );
 }
+// A temporary tempo is only audible to the editor until they press Apply.
+let tempoDraft;
+function loopForm() {
+  return composition(
+    s.picks,
+    undefined,
+    undefined,
+    0,
+    0,
+    tempoDraft === undefined ? s.loopBpm : tempoDraft,
+  );
+}
+function editTempo() {
+  if (screen !== 1 || $(".tempoPanel")) return;
+  tempoDraft = s.loopBpm ?? null;
+  const panel = document.createElement("dialog");
+  panel.className = "tempoPanel";
+  panel.setAttribute("aria-labelledby", "tempoTitle");
+  panel.innerHTML = `<button class="close" aria-label="${tr("Cancel", "Hủy")}">${icon("X")}</button>
+    <h2 id="tempoTitle">${tr("Guitar tempo", "Tốc độ guitar")}</h2>
+    <div class="tempoSteps"><button aria-label="${tr("Slower", "Chậm hơn")}">−</button><label for="tempoSlide"><b></b> BPM</label><button aria-label="${tr("Faster", "Nhanh hơn")}">+</button></div>
+    <input type="range" id="tempoSlide" min="60" max="180" step="1" aria-label="BPM">
+    <div class="tempoScale"><span>60</span><button class="tempoAuto">${tr("Auto", "Tự động")}</button><span>180</span></div>
+    <div class="actions">${s.picks.length ? backingControl() : ""}<button class="btn primary tempoApply">${icon("Check")}${tr("Apply", "Áp dụng")}</button></div>`;
+  document.body.append(panel);
+  const slide = panel.querySelector("input");
+  let delay;
+  function tune(value) {
+    tempoDraft = value;
+    const bpm = loopForm().bpm;
+    slide.value = bpm;
+    panel.querySelector("b").textContent = bpm;
+    panel
+      .querySelector(".tempoAuto")
+      .setAttribute("aria-pressed", String(value === null));
+    clearTimeout(delay);
+    delay = setTimeout(syncGuitarLoop, 90);
+    paintBacking();
+  }
+  slide.oninput = () => tune(slide.valueAsNumber);
+  panel.querySelector(".tempoAuto").onclick = () => tune(null);
+  panel.querySelectorAll(".tempoSteps button").forEach((button, i) => {
+    button.onclick = () =>
+      tune(Math.max(60, Math.min(180, slide.valueAsNumber + (i ? 1 : -1))));
+  });
+  panel.querySelector(".close").onclick = () => panel.close();
+  panel.querySelector(".tempoApply").onclick = () => panel.close("apply");
+  panel.onclose = () => {
+    clearTimeout(delay);
+    const chosen = tempoDraft;
+    tempoDraft = undefined;
+    panel.remove();
+    if (screen === 1 && panel.returnValue === "apply") act("tempo", chosen);
+    syncGuitarLoop();
+  };
+  tune(tempoDraft);
+  panel.showModal();
+}
+function backingControl() {
+  return '<button type="button" class="backingControl" onclick="previewPicks()"></button>';
+}
+function paintBacking() {
+  const buttons = document.querySelectorAll(".backingControl");
+  if (!buttons.length) return;
+  const playing = !!guitarLoop;
+  const name = playing
+    ? tr("Stop guitar loop", "Dừng vòng guitar")
+    : tr("Play guitar loop", "Nghe vòng guitar");
+  const current = playing
+    ? guitarLabels(s.picks, s.guitarMode ?? "original", true)[guitarLoop.index]
+    : "";
+  for (const btn of buttons) {
+    const label = current || tr("Loop", "Lặp");
+    const bpm = loopForm().bpm;
+    const key = [playing, label, bpm, name].join("/");
+    if (btn.dataset.key === key) continue;
+    btn.dataset.key = key;
+    btn.setAttribute("aria-label", name);
+    btn.setAttribute("aria-pressed", String(playing));
+    btn.title = name + " · " + playingLabel(s.guitarStyle);
+    btn.innerHTML = `${playing ? icon("Pause") : repeatMark}<b>${esc(label)}</b><small>${bpm} BPM</small>`;
+  }
+}
 function loopButton() {
+  paintBacking();
   const button = $(".previewChords");
   if (!button) return;
   button.setAttribute("aria-pressed", String(!!guitarLoop));
@@ -213,9 +298,14 @@ function stopProgression() {
 function syncGuitarLoop() {
   const loop = guitarLoop;
   if (!loop) return;
-  if (!s.picks.length || screen !== 1) return stopProgression();
+  if (!s.picks.length || screen < 1 || screen > 3) return stopProgression();
   const ids = s.picks.map((t) => t.x);
-  const signature = JSON.stringify([ids, s.guitarMode, s.guitarStyle]);
+  const signature = JSON.stringify([
+    ids,
+    s.guitarMode,
+    s.guitarStyle,
+    loopForm().bpm,
+  ]);
   if (loop.signature === signature) return;
   let at = 0;
   if (loop.signature) {
@@ -225,10 +315,11 @@ function syncGuitarLoop() {
     guitarLoop = {};
   }
   startLoopBar(at % ids.length, ids, signature);
+  loopButton();
 }
 function previewPicks() {
   if (guitarLoop) return stopProgression();
-  if (!s.picks.length || screen !== 1) return;
+  if (!s.picks.length || screen < 1 || screen > 3) return;
   audio.resume();
   guitarLoop = {};
   syncGuitarLoop();
@@ -238,14 +329,14 @@ function startLoopBar(index, ids, signature) {
   const loop = guitarLoop;
   Object.assign(loop, { ids, index, signature });
   const plan = guitarHarmony(s.picks, s.guitarMode ?? "original");
-  const span = composition(s.picks, undefined, undefined, 0, 0).barSec;
+  const span = loopForm().barSec;
   const play = () => {
     if (loop !== guitarLoop) return;
-    loop.bus = gain(audio, live.guitar, 0.84);
+    loop.bus = gain(audio, live.guitar, screen === 3 ? 0.6 : 0.84);
     let next = audio.currentTime + 0.008;
     function schedule() {
       if (loop !== guitarLoop) return;
-      if (screen !== 1 || document.hidden) return stopProgression();
+      if (screen < 1 || screen > 3 || document.hidden) return stopProgression();
       const i = index;
       const when = Math.max(next, audio.currentTime + 0.005);
       const chord = plan.progression[i];
@@ -269,7 +360,9 @@ function startLoopBar(index, ids, signature) {
           $('.stalls button[data-sheep="' + ids[i] + '"]')?.classList.add(
             "audible",
           );
-          shareAction("preview", ids[i], Math.ceil(span * 1000) + 150);
+          paintBacking();
+          if (screen === 1)
+            shareAction("preview", ids[i], Math.ceil(span * 1000) + 150);
         },
         Math.max(0, (when - audio.currentTime) * 1000),
       );

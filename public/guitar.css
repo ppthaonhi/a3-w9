@@ -291,3 +291,191 @@ body[data-stage="2"] footer .sheetTotal {
     display: none;
   }
 }
+
+/* The player stays in reach while typing or holding a bass string. */
+button.backingControl {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  line-height: 1.05;
+  border: 2px solid var(--dark);
+  font-size: clamp(12px, min(1.45vw, 2.15vh), 18px);
+  border-radius: 2.5em;
+  background: var(--cream);
+  padding: 0.6em 0.9em;
+  box-shadow: 0 3px var(--dark);
+  color: var(--dark);
+  white-space: nowrap;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+button.backingControl .ico {
+  width: 1.18em;
+  height: 1.18em;
+}
+button.backingControl small {
+  font-size: 0.8em;
+  padding-left: 0.62em;
+  border-left: 1px solid #34536660;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+button.backingControl[aria-pressed="true"] {
+  background: #9be2bd;
+}
+button.backingControl:hover {
+  background: var(--sky);
+}
+main > .backingControl {
+  position: absolute;
+  left: var(--gutter);
+  top: calc(var(--railHeight) + var(--headingGap));
+  z-index: 4;
+}
+.pageHead .backingControl {
+  display: none;
+}
+dialog.tempoPanel {
+  width: min(93vw, 25em);
+  padding: 1.45em 1.65em;
+  font-size: clamp(14px, 2.3vh, 19px);
+  color: var(--dark);
+  background: var(--cream);
+}
+.tempoPanel h2 {
+  margin: 0;
+  font-size: 1.36em;
+}
+.tempoSteps,
+.tempoScale {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 700;
+}
+.tempoSteps {
+  margin: 1em 0 0.52em;
+}
+.tempoSteps b {
+  font-size: 2em;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.tempoSteps button {
+  display: grid;
+  place-items: center;
+  font-size: 1.45em;
+  width: 1.8em;
+  height: 1.8em;
+  border-radius: 50%;
+  background: var(--sky);
+  border: 2px solid;
+  box-shadow: 0 2px;
+}
+.tempoPanel #tempoSlide {
+  display: block;
+  padding: 0;
+  width: 100%;
+  margin: 0;
+  height: 1.8em;
+  accent-color: #d64563;
+  cursor: pointer;
+  touch-action: none;
+}
+.tempoScale {
+  font-size: 0.86em;
+  color: #3e576d;
+}
+.tempoAuto {
+  font: inherit;
+  border-radius: 2em;
+  padding: 0.45em 1em;
+  text-decoration: underline;
+}
+.tempoAuto[aria-pressed="true"] {
+  background: var(--sky);
+  text-decoration: none;
+}
+.tempoPanel .actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.7em;
+  margin-top: 1.3em;
+}
+.tempoPanel .actions .btn,
+.tempoPanel .actions .backingControl {
+  font-size: 0.93em;
+  min-height: 2.7em;
+  border-radius: 1em;
+  padding: 0.6em 1em;
+}
+.tempoPanel .backingControl small {
+  display: none;
+}
+body[data-stage="1"] main footer .guitarTools .btn.tempoPicker {
+  font-variant-numeric: tabular-nums;
+  background: #fff2ad;
+}
+@media (max-width: 1200px) {
+  body[data-stage="1"] main footer:has(.guitarTools) {
+    padding-inline: 1.65vw;
+    column-gap: 0.4em;
+  }
+  body[data-stage="1"] main footer .guitarTools .btn,
+  body[data-stage="1"] main footer .chordModes button {
+    padding-inline: 0.6em;
+    font-size: clamp(12px, min(1.53vw, 3.4vh), 16px);
+  }
+}
+@media (max-width: 960px) {
+  body[data-stage="1"] main footer .myCount {
+    display: none;
+  }
+  body[data-stage="1"] main footer .guitarTools .btn.stylePicker {
+    max-width: 20vw;
+  }
+  .stylePicker span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+@media (max-height: 665px), (max-width: 760px) {
+  body[data-stage="2"] main:has(.editor) > .backingControl,
+  body[data-stage="2"] main:has(.editor) .pageHead strong {
+    display: none;
+  }
+  .pageHead .backingControl {
+    display: flex;
+    margin-right: auto;
+    font-size: 0.92em;
+    padding: 0.45em 0.72em;
+  }
+  main > .backingControl {
+    font-size: clamp(11px, min(1.6vw, 3.3vh), 15px);
+    padding: 0.48em 0.75em;
+    top: calc(var(--railHeight) + 0.28em);
+  }
+}
+@media (max-width: 760px) {
+  body[data-stage="1"] main footer .guitarTools .btn,
+  body[data-stage="1"] main footer .chordModes button {
+    padding-inline: 0.44em;
+  }
+  body[data-stage="1"] main footer .guitarTools .btn.stylePicker {
+    max-width: 17vw;
+  }
+  .pageHead .backingControl small {
+    display: none;
+  }
+}
+@media (max-height: 420px) {
+  dialog.tempoPanel {
+    padding: 1em 1.6em;
+  }
+  .tempoSteps,
+  .tempoPanel .actions {
+    margin-top: 0.55em;
+  }
+}

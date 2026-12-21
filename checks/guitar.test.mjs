@@ -105,45 +105,48 @@ test("A swap respects Duo ownership and changing the shared part resets Ready", 
   assert.equal(room.guitarMode, "suggested");
   assert.equal(room.guitarStyle, "muted");
 });
-test("Solo can skip immediately and recover pinned verses when going back", () => {
-  const game = base();
-  change(game, 0, "next");
-  change(game, 0, "next");
-  assert.equal(game.stage, 2);
-  change(game, 0, "instrumental", { stage: 2 });
-  assert.equal(game.stage, 3);
-  assert.equal(game.instrumental, true);
-  change(game, 0, "previous");
-  assert(!game.instrumental);
-  change(game, 0, "save", { text: "My saved verse" });
-  change(game, 0, "instrumental", { stage: 2 });
-  assert.deepEqual(songParts(game).notes, []);
-  change(game, 0, "previous");
-  assert.equal(game.notes[0].text, "My saved verse");
-  change(game, 0, "next");
-  assert.equal(game.stage, 3);
-  assert(!game.instrumental);
+test("Both modes require lyrics even with old skip requests", () => {
+  for (const names of [["A"], ["A", "B"]]) {
+    const room = { ...base(), names, stage: 2 };
+    for (const p of names.keys()) {
+      change(room, p, "instrumental", { stage: 2 });
+      change(room, p, "next", { stage: 2 });
+    }
+    assert.equal(room.stage, 2);
+    assert.deepEqual(room.ready, []);
+    change(room, 0, "save", { text: "Follow the moon" });
+    for (const p of names.keys()) change(room, p, "next", { stage: 2 });
+    assert.equal(room.stage, 3);
+    assert.equal(room.instrumental, undefined);
+    assert.equal(songParts(room).notes[0].text, "Follow the moon");
+  }
 });
-test("Duo skip needs two distinct approvals and never consumes a normal Ready", () => {
-  const room = { ...base(), names: ["A", "B"], stage: 2 };
-  const vote = (p, a) => change(room, p, a, { stage: 2 });
-  change(room, 0, "save", { text: "Never publish this" });
-  vote(0, "next");
-  vote(1, "instrumental");
-  vote(1, "instrumental");
-  assert.deepEqual(room.ready, [1]);
-  assert.equal(room.stage, 2);
-  vote(0, "next");
+test("Loop BPM stays on the score, remix and listening link", () => {
+  const room = { ...base(), names: ["A", "B"] };
+  change(room, 0, "next", { stage: 1 });
+  for (const x of ["96", 1, 181, 120.4, NaN, {}, undefined])
+    change(room, 1, "tempo", x);
+  assert.equal(room.loopBpm, undefined);
   assert.deepEqual(room.ready, [0]);
-  vote(1, "instrumental");
-  vote(1, "unready");
-  assert.deepEqual(room.ready, []);
-  vote(0, "instrumental");
-  vote(1, "instrumental");
-  assert.equal(room.stage, 3);
-  assert(room.instrumental);
-  assert(!room.skipPending);
-  assert.deepEqual(room.ready, []);
+  for (const bpm of [60, 119, 180]) {
+    change(room, 1, "tempo", bpm);
+    assert.deepEqual(room.ready, []);
+    change(room, 0, "guitar", { guitarStyle: "bossa" });
+    assert.equal(room.loopBpm, bpm);
+    for (const style of styles) {
+      const form = composition(room.picks, style.id, 106, 4, 3, room.loopBpm);
+      assert.equal(form.bpm, bpm);
+      assert.equal(form.barSec, ((60 / bpm) * style.steps) / 2);
+    }
+    const game = { ...songParts(room), notes: [{ text: "Late summer" }] };
+    assert.equal(snapshot({ game }).game.loopBpm, bpm);
+    assert(!snapshot({ game: { ...game, loopBpm: 234 } }));
+  }
+  change(room, 1, "tempo", null);
+  assert.equal(room.loopBpm, undefined);
+  room.stage = 2;
+  change(room, 1, "tempo", 100);
+  assert.equal(room.loopBpm, undefined);
 });
 test("Shared instrumental and listening link keep the guitar choices without voices or unused text", async () => {
   const game = {

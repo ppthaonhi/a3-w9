@@ -27,10 +27,7 @@ const verbs = {
 const roomMessages = {
   guitar: ["Changed the guitar sound", "Đã đổi tiếng guitar"],
   replace: ["Swapped a chord", "Đã thay một hợp âm"],
-  instrumental: [
-    "Wants an instrumental. Tap Instrumental to agree.",
-    "Muốn chơi không lời. Bấm Không lời để đồng ý.",
-  ],
+  tempo: ["Changed the guitar tempo", "Đã đổi tốc độ guitar"],
   pick: ["Changed a chord", "Đã đổi hợp âm"],
   place: ["Picked a sheep", "Đã chọn cừu"],
   return: ["Returned a sheep", "Đã thả cừu về"],

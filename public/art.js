@@ -121,8 +121,8 @@ function truck() {
   );
 }
 // Use each listener's stage colours. Their seat can move without replaying the landing.
-function truckSheep(id, accent) {
-  const fur = audienceFleece[id % audienceFleece.length];
+function truckSheep(id, accent, fleece, outfit) {
+  const fur = audienceFleece[fleece ?? id % audienceFleece.length];
   const pads = fanColor(id, accent);
   return group(
     0,
@@ -132,7 +132,7 @@ function truckSheep(id, accent) {
       rep(9, (j) =>
         dot(32 * Math.cos(j * 0.698), 38 + 19 * Math.sin(j * 0.698), 11, fur),
       ) +
-      path("M-29 16Q0 37 29 16L24 29Q0 46 -24 29Z", pads, ink, 2) +
+      group(0, -33, 1, guestClothes(outfit, pads)) +
       sheepHead(id, false, fur) +
       path("M-34 -2Q-33 -35 0 -35T34 -2", "none", ink, 6) +
       path("M-34 -2Q-33 -35 0 -35T34 -2", "none", pads, 3) +
@@ -147,7 +147,9 @@ function truckSheep(id, accent) {
 function boardTruck(people) {
   const bed = $(".truckGuests");
   if (!bed) return;
-  const manifest = people.map((p) => [p.id, p.accent].join(":")).join(",");
+  const manifest = people
+    .map((p) => [p.id, p.accent, p.fleece, p.outfit].join(":"))
+    .join(",");
   if (manifest === bed.dataset.manifest) return;
   bed.dataset.manifest = manifest;
   const seats = new Map(
@@ -162,7 +164,8 @@ function boardTruck(people) {
     125 / (67 * Math.max(rows, 1)),
   );
   let arrivals = 0;
-  people.forEach(({ id, accent }, i) => {
+  people.forEach(({ id, accent, fleece, outfit }, i) => {
+    const style = [accent, fleece, outfit].join(":");
     const row = Math.floor(i / cols);
     const across = Math.min(cols, count - row * cols);
     const x =
@@ -172,12 +175,12 @@ function boardTruck(people) {
     if (!seat) {
       seat = document.createElementNS("http://www.w3.org/2000/svg", "g");
       seat.dataset.rider = id;
-      seat.innerHTML = `<g class="truckDrop" style="--lag:${Math.min(8, arrivals++) * 88}ms;--fall:${-285 / size}px">${truckSheep(id, accent)}</g>`;
+      seat.innerHTML = `<g class="truckDrop" style="--lag:${Math.min(8, arrivals++) * 88}ms;--fall:${-285 / size}px">${truckSheep(id, accent, fleece, outfit)}</g>`;
       bed.append(seat);
-    } else if (seat.dataset.color !== fanColor(id, accent)) {
-      seat.firstElementChild.innerHTML = truckSheep(id, accent);
+    } else if (seat.dataset.style !== style) {
+      seat.firstElementChild.innerHTML = truckSheep(id, accent, fleece, outfit);
     }
-    seat.dataset.color = fanColor(id, accent);
+    seat.dataset.style = style;
     seat.style.transform = `translate(${x}px, ${y}px) scale(${size})`;
     seats.delete(id);
   });

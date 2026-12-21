@@ -843,6 +843,7 @@ function showConcert(
               songPlan?.bpm,
               lines.length,
               s.bass.length,
+              s.loopBpm,
             ).bpm;
             return `<button data-id="${option.id}" aria-pressed="${option.id === style.id}"><span><b>${option.name}</b>${option === original ? " · " + tr("Original", "Bản gốc") : ""}<small>${descriptions[i]}</small></span><span>${tempo} BPM</span>${icon(option.id === style.id ? "Check" : "Play")}</button>`;
           })

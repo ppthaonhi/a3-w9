@@ -16,8 +16,48 @@ const showColors = [
   "#ff8860",
 ];
 const fanColor = (id, accent) => showColors[accent] || showColors[id % 4];
-function facingFan(i, accent) {
-  const fur = audienceFleece[i % 6],
+// Use the same cut and trim on the truck, the field and both concert views.
+function guestClothes(outfit, c, back = false) {
+  const seam = "#263855";
+  const badge = back
+    ? ""
+    : path("M0 75C-11 68 -10 63 -5 63Q-2 63 0 66Q5 60 8 65Q5 71 0 75", milk);
+  if (outfit === 1)
+    return (
+      path(
+        "M-21 51L-38 60L-32 73L-26 70L-26 87Q0 94 26 87L26 70L32 73L38 60L21 51Z",
+        c,
+        seam,
+        2,
+      ) +
+      path("M-25 80Q0 85 25 80", "none", milk, 4) +
+      badge
+    );
+  if (outfit === 2)
+    return (
+      path(
+        "M-18 53V72L-29 68L-23 91Q0 97 23 91L29 68L18 72V53H9V66H-9V53Z",
+        c,
+        seam,
+        2,
+      ) +
+      dot(-14, 70, 3, milk) +
+      dot(14, 70, 3, milk) +
+      path("M-10 76H10V83Q0 91 -10 83Z", "none", seam, 1.8)
+    );
+  if (outfit === 3)
+    return (
+      path("M-23 51L-35 85Q-10 94 0 86Q14 96 35 85L23 51Z", c, seam, 2) +
+      path("M-29 81Q-12 87 0 80Q12 87 29 81", "none", milk, 3) +
+      path("M0 60L3 67L11 67L5 73L7 80L0 76L-7 80L-5 73L-3 67Z", milk)
+    );
+  return (
+    path("M13 61L23 82L31 78L21 59Z", c, seam, 2) +
+    path("M-28 49Q0 68 29 48L24 60Q0 77 -26 60Z", c, seam, 2)
+  );
+}
+function facingFan(i, accent, fleece, outfit, walking = false) {
+  const fur = audienceFleece[fleece ?? i % 6],
     color = fanColor(i, accent);
   const wand = group(
     46,
@@ -34,13 +74,23 @@ function facingFan(i, accent) {
       0,
       1,
       dot(0, 107, 40, "#13123f77", 6) +
-        path("M-21 76v27h9l5-28M22 76v27h-9l-5-28", ink) +
+        '<g class="leftHoof">' +
+        path("M-21 76v27h9l5-28", ink) +
+        '</g><g class="rightHoof">' +
+        path("M22 76v27h-9l-5-28", ink) +
+        "</g>" +
         dot(0, 69, 36, fur, 29) +
         rep(9, (j) =>
           dot(32 * Math.cos(j * 0.698), 69 + 19 * Math.sin(j * 0.698), 11, fur),
         ) +
-        path("M-28 49Q0 68 29 48L24 60Q0 77 -26 60Z", color, ink, 2) +
-        group(0, 38, 1.03, sheepHead(i, false, fur), i % 2 ? 6 : -6) +
+        guestClothes(outfit, color) +
+        group(
+          walking ? 7 : 0,
+          38,
+          1.03,
+          sheepHead(i, false, fur),
+          walking ? 5 : i % 2 ? 6 : -6,
+        ) +
         path("M-32 31Q-31 4 0 4T32 31", "none", ink, 7) +
         path("M-32 31Q-31 4 0 4T32 31", "none", color, 4) +
         rep(
@@ -49,7 +99,7 @@ function facingFan(i, accent) {
             dot(j ? 32 : -32, 38, 8, ink, 12) +
             dot(j ? 33 : -33, 37, 6, color, 9),
         ) +
-        group(0, 0, i % 2 ? "1 1" : "-1 1", wand),
+        (walking ? "" : group(0, 0, i % 2 ? "1 1" : "-1 1", wand)),
     ),
     'aria-hidden="true"',
   );

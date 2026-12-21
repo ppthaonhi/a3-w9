@@ -25,6 +25,7 @@ function currentPart() {
       stage: 1,
       guitarMode: s.guitarMode,
       guitarStyle: s.guitarStyle,
+      loopBpm: s.loopBpm,
       items: s.picks.filter(own).map((t) => t.x),
     };
   if (screen === 2)

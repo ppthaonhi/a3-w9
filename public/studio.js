@@ -71,16 +71,13 @@ function updatePartner() {
     screen === 1
       ? s.picks.filter((t) => t.p === partner).length
       : (s.hidden?.notes ?? s.notes.filter((t) => t.p === partner).length);
-  const label =
-    done && s.skipPending
-      ? tr("Instrumental", "Không lời")
-      : done
-        ? tr("Ready", "Sẵn sàng")
-        : screen === 1
-          ? n + "/2"
-          : screen === 2
-            ? (n || 0) + " " + tr(n === 1 ? "verse" : "verses", "đoạn")
-            : tr("Bass", "Bass");
+  const label = done
+    ? tr("Ready", "Sẵn sàng")
+    : screen === 1
+      ? n + "/2"
+      : screen === 2
+        ? (n || 0) + " " + tr(n === 1 ? "verse" : "verses", "đoạn")
+        : tr("Bass", "Bass");
   const armed = screen === 3 && s.recordReady?.includes(partner);
   const taking = armed && s.recordReady.length === 2;
   const shown = taking
@@ -99,13 +96,6 @@ function updatePartner() {
 }
 function studioButtons() {
   if (screen === 1) return guitarControls();
-  if (screen === 2)
-    return btn(
-      tr("Instrumental", "Không lời") + (s.skipPending ? " · 1/2" : ""),
-      "act('instrumental')",
-      "AudioLines",
-      "btn skipLyrics",
-    );
   if (screen === 3 && !s.instrumental)
     return btn(
       tr("Choir", "Đồng ca"),

@@ -10,6 +10,27 @@ const clean = (s, n) =>
     : "";
 const failure = (status) => ({ status, data: { error: status } });
 const validAccent = (n) => Number.isInteger(n) && n >= 0 && n < 6;
+function validLook(body) {
+  return (
+    validAccent(body.accent) &&
+    (body.fleece === undefined || validAccent(body.fleece)) &&
+    (body.outfit === undefined ||
+      (Number.isInteger(body.outfit) && body.outfit >= 0 && body.outfit < 4))
+  );
+}
+function applyLook(seat, body) {
+  seat.accent = body.accent;
+  if (body.fleece !== undefined) seat.fleece = body.fleece;
+  if (body.outfit !== undefined) seat.outfit = body.outfit;
+}
+function validPlace(at) {
+  return (
+    Array.isArray(at) &&
+    at.length === 3 &&
+    at.slice(0, 2).every((v) => Number.isInteger(v) && v >= 0 && v <= 1000) &&
+    (at[2] === 1 || at[2] === -1)
+  );
+}
 const eventTypes = ["heart", "rose", "clap", "fireworks", "rocket", "sheep"];
 function progress(state, body) {
   const { rev, stage, picks } = body;
@@ -50,8 +71,7 @@ async function showAPI(
   const { a, secret, ticket, visitor } = body;
   const musician = valid(secret);
   if (!musician && !valid(ticket)) return failure(400);
-  if (["progress", "open", "mix"].includes(a) && !musician)
-    return failure(403);
+  if (["progress", "open", "mix"].includes(a) && !musician) return failure(403);
   if (a === "close") {
     if (!musician) return failure(403);
     await store.run("DELETE FROM shows WHERE secret=?", secret);
@@ -87,6 +107,12 @@ async function showAPI(
     !limit("emote" + (musician ? secret : visitor) + ip, 7, 1000)
   )
     return failure(429);
+  if (a === "walk" || a === "dress") {
+    if (musician || !valid(visitor)) return failure(403);
+    if (!limit("walk:" + visitor, 8, 1000)) return failure(429);
+    if (a === "walk" ? !validPlace(body.at) : !validLook(body))
+      return failure(400);
+  }
   for (let i = 0; i < 9; i++) {
     const row = await store.first(
       "SELECT ticket,state,version,seen FROM shows WHERE " +
@@ -96,7 +122,8 @@ async function showAPI(
       now - day,
     );
     if (!row)
-      return a === "progress" || (musician && a === "poll" && body.discover === true)
+      return a === "progress" ||
+        (musician && a === "poll" && body.discover === true)
         ? { status: 200, data: { inactive: true } }
         : failure(404);
     const v = JSON.parse(row.state);
@@ -115,8 +142,14 @@ async function showAPI(
         if (!seat) {
           if (v.people.length >= 160) return failure(409);
           // Older clients go straight to soundcheck. New clients opt in from the dressing room.
-          seat = { visitor, id: ++v.next, ready: false, attending: body.attending !== false };
-          if (validAccent(body.accent)) seat.accent = body.accent;
+          seat = {
+            visitor,
+            id: ++v.next,
+            ready: false,
+            attending: body.attending !== false,
+          };
+          if (validLook(body)) applyLook(seat, body);
+          if (validPlace(body.at)) seat.at = body.at;
           v.people.push(seat);
         }
         seat.name = name;
@@ -130,9 +163,15 @@ async function showAPI(
       if (v.stage !== prevStage) score = null;
     } else if (a === "fanReady") {
       if (!seat) return failure(403);
-      if (!validAccent(body.accent)) return failure(400);
-      seat.accent = body.accent;
+      if (!validLook(body)) return failure(400);
+      applyLook(seat, body);
       seat.attending = true;
+    } else if (a === "walk" || a === "dress") {
+      if (!seat) return failure(403);
+      if (v.stage === 4 && (seat.attending || a === "walk"))
+        return failure(409);
+      if (a === "walk") seat.at = body.at;
+      else applyLook(seat, body);
     } else if (a === "leave" && seat) {
       v.people = v.people.filter((t) => t !== seat);
     } else if (a === "mix") {
@@ -176,7 +215,8 @@ async function showAPI(
     if (
       v.mixed &&
       !v.starts &&
-      (now >= v.mixed + 8000 || v.people.every((t) => t.attending === false || t.ready))
+      (now >= v.mixed + 8000 ||
+        v.people.every((t) => t.attending === false || t.ready))
     ) {
       v.starts = now + 3550;
     }
@@ -200,8 +240,13 @@ async function showAPI(
     // Unchanged polls still renew presence and release the scheduled countdown.
     // Never omit seats or events on a new join, version change or a missed event.
     const version = row.version + Number(changed);
-    if (a === "poll" && body.version === version && body.after === v.serial && body.ticket === row.ticket)
-      return {status:200,data:{unchanged:true,now:Date.now()}};
+    if (
+      a === "poll" &&
+      body.version === version &&
+      body.after === v.serial &&
+      body.ticket === row.ticket
+    )
+      return { status: 200, data: { unchanged: true, now: Date.now() } };
     const out = {
       ticket: row.ticket,
       version,
@@ -215,7 +260,18 @@ async function showAPI(
       out.me = seat?.id || 0;
       out.picks = v.picks;
       if (seat) out.attending = seat.attending !== false;
-      out.people = v.people.map(({ id, name, accent }) => ({ id, name, accent }));
+      // Only public appearance and stage-relative coordinates, never a visitor token.
+      out.people = v.people.map(
+        ({ id, name, accent, fleece, outfit, at, attending }) => ({
+          id,
+          name,
+          accent,
+          fleece,
+          outfit,
+          attending: attending !== false,
+          ...(seat && v.stage < 4 && at ? { at } : {}),
+        }),
+      );
       out.serial = v.serial;
       out.events = v.events.filter(
         (e) => e.seq > body.after && now - e.at < 3500,

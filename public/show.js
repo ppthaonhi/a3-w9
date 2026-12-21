@@ -187,7 +187,9 @@ function queueHall(delay) {
       : focused
         ? venue.state.mixed && !venue.state.starts
           ? 335
-          : 510
+          : spectator && venue.state.stage < 4 && venue.state.people.length > 1
+            ? 360
+            : 510
         : 850;
   venue.poll = setTimeout(pollHall, delay ?? ms);
 }
@@ -376,7 +378,7 @@ async function showGuestCount() {
 function renderAudienceTicket(pass, body, data, close) {
   const link = audienceURL(data.ticket);
   body.innerHTML = `<h2>${icon("Radio")}${liveTitle()}</h2>
-   <p class="passIntro">${tr("Share this ticket with listeners. They can watch from Stage 4 while you write and play.", "Gửi vé này cho khán giả. Họ có thể xem sân khấu ở chặng 4 trong lúc bạn sáng tác.")}</p>
+   <p class="passIntro">${tr("Share this ticket with listeners. They can dress their sheep and meet other guests in the waiting room.", "Gửi vé này cho khán giả. Khách có thể mặc đồ cho cừu và gặp nhau trong phòng chờ.")}</p>
    <div class="passTicket"><button type="button" class="passCode"><span class="roomQR"></span><span class="qrCaption">${icon("Search")}${tr("Enlarge", "Phóng to")}</span></button>
     <div class="passFields">
       <div class="passSeats">${icon("Radio")}${audienceTitle()} <b class="fanTotal">${data.people.length}</b></div>
@@ -483,186 +485,6 @@ function expiredPass() {
   dialog.querySelector(".close").onclick = leave;
   dialog.oncancel = leave;
 }
-// The audience's Ready choice is independent of the audio buffer and Duo's votes.
-const fanChoiceKey = "doome.fan." + spectator + ".accent";
-function fanJoinData(name) {
-  const saved = sessionStorage.getItem(fanChoiceKey);
-  const chosen = saved != null && /^[0-5]$/.test(saved);
-  return {
-    name,
-    attending: chosen,
-    accent: chosen ? Number(saved) : undefined,
-  };
-}
-let offeredFitting = false,
-  offeredEntry = false;
-function syncFanSetup(info) {
-  const edit = $(".dressFan");
-  if (!edit || !info?.me) return;
-  const mine = info.people.find((p) => p.id === info.me);
-  if (!mine) return;
-  const ready = info.attending;
-  if (
-    ready &&
-    mine.accent != null &&
-    sessionStorage.getItem(fanChoiceKey) !== String(mine.accent)
-  )
-    sessionStorage.setItem(fanChoiceKey, String(mine.accent));
-  edit.hidden = ready && info.stage === 4;
-  const label =
-    ready || info.stage === 4
-      ? tr("Ready", "Sẵn sàng")
-      : tr("Your sheep", "Cừu của bạn");
-  edit.title = tr("Choose accessory color", "Chọn màu phụ kiện");
-  if (edit.textContent !== label || edit.dataset.done !== String(ready)) {
-    edit.innerHTML =
-      (ready ? icon("Check") : icon("Headphones")) +
-      label +
-      (ready ? icon("Pencil") : "");
-    edit.dataset.done = String(ready);
-  }
-  const panel = $(".fanWardrobe");
-  if (ready && info.stage === 4) {
-    panel?.close();
-    return;
-  }
-  if (panel) {
-    if (info.stage === 4) offeredEntry = true;
-    const help = panel.querySelector(".fittingHint");
-    const msg = ready
-      ? tr(
-          "You're ready for the concert. You can change your color until Stage 4.",
-          "Bạn đã sẵn sàng. Bạn có thể đổi màu đến khi chặng 4 bắt đầu.",
-        )
-      : info.stage === 4
-        ? tr(
-            "The concert is open. Tap Ready to join.",
-            "Buổi diễn đã mở. Bấm Sẵn sàng để vào xem.",
-          )
-        : tr(
-            "Once you're ready, you'll join automatically after Stage 3.",
-            "Bấm Sẵn sàng để tự động vào xem khi người chơi xong chặng 3.",
-          );
-    if (help.textContent !== msg) help.textContent = msg;
-    const song = panel.querySelector(".fittingSong span");
-    if (song.textContent !== (info.title || liveTitle()))
-      song.textContent = info.title || liveTitle();
-    return;
-  }
-  if (ready || dialog.open || info.stage === 0) return;
-  if (!offeredFitting || (info.stage === 4 && !offeredEntry)) dressFan(info);
-}
-function dressFan(info) {
-  const mine = info?.people.find((p) => p.id === info.me);
-  if (!mine || $(".fanWardrobe")) return;
-  offeredFitting = true;
-  offeredEntry = info.stage === 4;
-  const labels = tr(
-    ["Pink", "Mint", "Gold", "Blue", "Lilac", "Peach"],
-    ["Hồng", "Bạc hà", "Vàng", "Xanh biển", "Tím", "Cam đào"],
-  );
-  const panel = document.createElement("dialog");
-  panel.className = "fanWardrobe";
-  panel.setAttribute("aria-labelledby", "fittingTitle");
-  panel.innerHTML = `<button type="button" class="close" aria-label="${tr("Close", "Đóng")}">${icon("X")}</button>
-  <div class="fittingGrid">
-    <div class="fittingStage">
-      <div class="fittingSong">${icon("Music2")}<span></span></div>
-      <div class="fittingStars" aria-hidden="true">${svg(
-        240,
-        200,
-        [
-          [23, 45, 9],
-          [204, 23, 6],
-          [202, 158, 8],
-          [48, 146, 4],
-          [219, 72, 3],
-          [58, 16, 4],
-          [16, 98, 4],
-        ]
-          .map(([x, y, size], i) =>
-            group(
-              x,
-              y,
-              size / 10,
-              path(
-                "M0 -12Q1 -1 10 0Q1 2 0 12Q-1 2 -10 0Q-1 -1 0 -12",
-                i % 2 ? milk : "#ffe684",
-              ),
-            ),
-          )
-          .join(""),
-      )}</div>
-      <div class="fittingSheep"></div>
-      <strong class="fittingName">${esc(mine.name)}</strong>
-    </div>
-    <div class="fittingControls">
-      <h2 id="fittingTitle">${tr("Style your sheep", "Diện đồ cho cừu")}</h2>
-      <p class="fittingHint"></p>
-      <fieldset class="fanPalette"><legend>${tr("Accessory color", "Màu phụ kiện")}</legend><div>${showColors.map((c, i) => `<label style="--shade:${c}" title="${labels[i]}"><input type="radio" name="accent" value="${i}" aria-label="${labels[i]}"><span>${icon("Check")}</span></label>`).join("")}</div></fieldset>
-      <button class="btn primary fanReady">${icon("Check")}${info.attending ? tr("Save", "Lưu") : tr("Ready", "Sẵn sàng")}</button>
-      <span class="fanError" role="status"></span>
-    </div>
-  </div>`;
-  const find = (key) => panel.querySelector(key);
-  const art = find(".fittingSheep"),
-    choices = find(".fanPalette"),
-    confirm = find(".fanReady"),
-    close = find(".close");
-  let selected = mine.accent ?? mine.id % 4;
-  function preview() {
-    art.innerHTML = facingFan(mine.id, selected);
-    if (!prefs.still && !matchMedia("(prefers-reduced-motion: reduce)").matches)
-      art.animate(
-        [
-          { transform: "rotate(-4deg) translateY(-5%)" },
-          { transform: "rotate(3deg)" },
-          { transform: "none" },
-        ],
-        { duration: 330 },
-      );
-  }
-  find(`[value="${selected}"]`).checked = true;
-  preview();
-  choices.onchange = (e) => {
-    selected = Number(e.target.value);
-    preview();
-  };
-  close.onclick = () => panel.close();
-  panel.oncancel = (e) => {
-    if (confirm.disabled) e.preventDefault();
-  };
-  panel.onclose = () => panel.remove();
-  confirm.onclick = async () => {
-    audio.resume();
-    const content = confirm.innerHTML;
-    confirm.disabled = choices.disabled = close.disabled = true;
-    confirm.innerHTML = loadingInline(tr("Saving…", "Đang lưu…"));
-    try {
-      await hallCall("fanReady", { accent: selected });
-      if (panel.open) panel.close();
-      if (venue.state.stage < 4) {
-        hopGuest(mine.id);
-        toast(
-          tr(
-            "Ready! You'll join after Stage 3.",
-            "Đã sẵn sàng! Bạn sẽ tự vào xem sau chặng 3.",
-          ),
-        );
-      }
-    } catch {
-      confirm.disabled = choices.disabled = close.disabled = false;
-      confirm.innerHTML = content;
-      find(".fanError").textContent = tr(
-        "Couldn’t save. Try again.",
-        "Chưa lưu được. Thử lại nhé.",
-      );
-    }
-  };
-  document.body.append(panel);
-  syncFanSetup(info);
-  panel.showModal();
-}
 async function welcomeFan() {
   screen = 4;
   document.body.dataset.stage = 4;
@@ -693,7 +515,7 @@ async function welcomeFan() {
     <div class="fanStub">${icon("Radio")}${tr("Audience ticket", "Vé khán giả")}</div>
     <p>${tr("Your name will appear above your sheep in the crowd.", "Tên bạn sẽ hiện trên đầu cừu của bạn ở khán đài.")}</p>
     ${randomField(tr("Your name", "Tên của bạn"), "fanName", nameLocal, 18, "name")}
-    <button class="btn primary">${icon("Headphones")}${tr("Join concert", "Vào xem")}</button>
+    <button class="btn primary">${icon("Headphones")}${tr("Join waiting room", "Vào phòng chờ")}</button>
     <small role="status"></small>
    </form>`,
     );
@@ -816,8 +638,8 @@ function backgroundFans(w, h, lip, sx) {
     "</g>"
   );
 }
-function fanSheep(i, accent) {
-  const fur = audienceFleece[i % 6];
+function fanSheep(i, accent, fleece, outfit) {
+  const fur = audienceFleece[fleece ?? i % 6];
   const color = fanColor(i, accent);
   const stick = group(
     i % 2 ? 45 : -45,
@@ -851,7 +673,7 @@ function fanSheep(i, accent) {
           "#322557",
           2.6,
         ) +
-        path("M-32 57Q-2 78 32 56L34 68Q4 90 -32 67Z", color, "#393055", 3) +
+        group(0, 6, 1.03, guestClothes(outfit, color, true)) +
         group(0, 38, 1, wool) +
         path("M-36 32Q-32 0 0 5Q31 0 36 32", "none", "#302351", 8) +
         path("M-36 32Q-32 0 0 5Q31 0 36 32", "none", color, 4) +
@@ -882,7 +704,9 @@ function paintSeats(list, info) {
       (p, i) =>
         p.id === last.people[i].id &&
         p.name === last.people[i].name &&
-        p.accent === last.people[i].accent,
+        p.accent === last.people[i].accent &&
+        p.fleece === last.people[i].fleece &&
+        p.outfit === last.people[i].outfit,
     )
   )
     return;
@@ -903,11 +727,13 @@ function paintSeats(list, info) {
       list.append(seat);
     }
     const color = fanColor(p.id, p.accent);
-    if (seat.dataset.color !== color) {
+    const look = [color, p.fleece, p.outfit].join(":");
+    if (seat.dataset.look !== look) {
+      seat.dataset.look = look;
       seat.dataset.color = color;
       seat.innerHTML =
         "<span></span>" +
-        (artist ? facingFan(p.id, p.accent) : fanSheep(p.id, p.accent));
+        (artist ? facingFan : fanSheep)(p.id, p.accent, p.fleece, p.outfit);
     }
     const label = seat.firstElementChild;
     if (label.textContent !== p.name) label.title = label.textContent = p.name;

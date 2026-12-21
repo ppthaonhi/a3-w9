@@ -1,4 +1,5 @@
 import assets from "embedded:assets";
+import { musicInput, compose, sharedPlan } from "./shared/composer.mjs";
 import lyricAI from "./shared/lyric-ai.cjs";
 import { routerKey, finishLink, linkResult } from "./router-link.mjs";
 import { showAPI } from "./shared/show-server.cjs";
@@ -365,9 +366,55 @@ async function lyricRequest(store, env, body, ip) {
     return bad("unavailable", 503);
   }
 }
+async function musicRequest(store, env, body, ip) {
+  const { x, id, token } = body;
+  const input = musicInput(x);
+  if (!input) return bad("invalid", 400);
+  if (!limit("music-ip:" + ip, 18)) return bad("busy", 429);
+  let owner;
+  if (id) {
+    if (
+      !unique(token) ||
+      typeof id !== "string" ||
+      !/^[A-Z]-[0-9]{3}$/.test(id)
+    )
+      return bad("session", 403);
+    const room = await store.first(
+      "SELECT ref,game FROM rooms WHERE code=? AND stage=4 AND (host=? OR guest=?) AND seen>?",
+      id,
+      token,
+      token,
+      Date.now() - day,
+    );
+    if (!room) return bad("session", 403);
+    const game = JSON.parse(room.game);
+    if (JSON.stringify(game.picks.map((p) => p.x)) !== JSON.stringify(x.picks))
+      return bad("progression", 409);
+    owner = "duo:" + room.ref;
+  } else {
+    if (
+      !unique(x.session) ||
+      !(await store.first(
+        "SELECT 1 FROM sessions WHERE id=? AND mode='Solo' AND stage>=3",
+        "s" + x.session,
+      ))
+    )
+      return bad("session", 403);
+    owner = "solo:" + x.session;
+  }
+  if (!limit("music-session:" + owner, 6)) return bad("busy", 429);
+  try {
+    const key = await routerKey(env, store);
+    if (!key) return json(null);
+    const scope = [owner, x.picks.join("-"), input.style, input.bpm].join("/");
+    return json(await sharedPlan(store, scope, () => compose(input, key)));
+  } catch {
+    return json(null);
+  }
+}
+
 async function gameAPI(store, body, ip) {
   const { a, id, token, name, x } = body;
-  if (a === "song") return json(null);
   if (a === "create") {
     if (!limit("create" + ip, 24)) return bad("Slow down", 429);
     return createRoom(store, name, x?.title, x?.showKey);
@@ -564,6 +611,8 @@ async function server(request, env) {
     });
     return json(data, status);
   }
+  if (path === "/api" && post && body.a === "song")
+    return musicRequest(store, env, body, ip);
   if (path === "/api" && post && body.a === "hint")
     return lyricRequest(store, env, body, ip);
   if (path === "/api" && post) return gameAPI(store, body, ip);

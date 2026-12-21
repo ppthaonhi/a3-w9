@@ -1,3 +1,4 @@
+import { safePhrase } from "./composer.mjs";
 import { validVoices, validGuitar, validTempo } from "./game.cjs";
 const str = (s, n) => (typeof s === "string" ? s.trim().slice(0, n) : "");
 const between = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
@@ -69,6 +70,7 @@ export function snapshot(data) {
     mix: str(data.mix, 16),
     plan: plan
       ? {
+          phrase: safePhrase(plan.phrase),
           bpm: between(plan.bpm, 65, 140) ? plan.bpm : undefined,
           melody: Array.isArray(plan.melody)
             ? plan.melody.slice(0, 48).map((n) => (between(n, 0, 5) ? n : null))

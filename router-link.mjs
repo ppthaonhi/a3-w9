@@ -47,7 +47,7 @@ export function linkResult(url) {
   const page = {
     ok: [
       "Đã kết nối OpenRouter",
-      "Mở Stage 2, nhập vài câu và bấm Gợi ý AI. DOOME chỉ dùng model miễn phí.",
+      "DOOME đã sẵn sàng gợi ý lời ở Stage 2 và soạn giai điệu guitar ở Stage 4. Cả hai chỉ dùng model miễn phí.",
     ],
     used: ["DOOME đã kết nối", "Liên kết này chỉ dùng được một lần."],
     failed: [

@@ -354,8 +354,7 @@ test("Opening is a single rolled voicing with an optional answer, followed by sp
 test("Live guitar responds immediately, follows the changing chords and hands the beat back to the band", () => {
   const taps = [],
     brushes = [],
-    fades = [],
-    drums = [];
+    fades = [];
   const scene = {
     pluckGuitar(ctx, out, midi, string, time, v, len) {
       taps.push({ midi, time, v, len });
@@ -385,12 +384,11 @@ test("Live guitar responds immediately, follows the changing chords and hands th
           form.sections.find((s) => s.kind === kind).start * form.barSec +
           form.barSec * 0.94;
         for (const part of [1, 2, 3]) {
-          taps.length = brushes.length = fades.length = drums.length = 0;
+          taps.length = brushes.length = fades.length = 0;
           scene.playConcertRiff(
             { currentTime: 0 },
             {},
             band,
-            (...args) => drums.push(args),
             form,
             progression,
             position,
@@ -403,7 +401,7 @@ test("Live guitar responds immediately, follows the changing chords and hands th
           assert(fades[0][0] < 0.5);
           const [endLevel, endTime] = fades.at(-1);
           assert.equal(endLevel, 1);
-          assert(drums.some(([index, t]) => index === 0 && t === endTime));
+          assert(brushes.includes(endTime));
           assert(
             Math.abs(
               Math.round((position + endTime) / form.beat) -

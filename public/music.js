@@ -60,8 +60,24 @@ async function renderSong(remix) {
     bass: s.bass.map((t) => t.x),
   };
   const reveal = new Promise((r) => setTimeout(r, remix ? 0 : 1200));
-  const plan = songPlan ?? null;
-  const ready = await preloadStrings();
+  // Only performers creating a new score request a phrase. Replays, listeners,
+  // remixes and the demo keep the original score, even on a different device.
+  const freshScore = firstNight && !spectator && songPlan === undefined;
+  let plan = songPlan ?? null;
+  const banks = preloadStrings();
+  if (freshScore) {
+    const base = composition(s.picks, mixChoice, null, 0, 0, s.loopBpm);
+    report(tr("Writing the guitar hook…", "Đang soạn giai điệu guitar…"));
+    const result = await api("song", {
+      session: id ? undefined : s.session,
+      picks: s.picks.map((p) => p.x),
+      style: base.style.id,
+      bpm: base.bpm,
+    }).catch(() => null);
+    if (obsolete()) return;
+    if (result?.phrase) plan = { phrase: result.phrase };
+  }
+  const ready = await banks;
   if (obsolete()) return;
   songPlan = plan;
   if (!ready) {
@@ -75,9 +91,15 @@ async function renderSong(remix) {
     return;
   }
   report(
-    s.instrumental
-      ? tr("Arranging guitar and bass…", "Đang phối guitar và bass…")
-      : tr("Arranging the chords and vocals…", "Đang phối hợp âm và bè hát…"),
+    plan?.phrase
+      ? tr(
+          "Arranging the OpenRouter melody on guitar…",
+          "Đang phối giai điệu OpenRouter cho guitar…",
+        )
+      : tr(
+          "Arranging the local guitar melody…",
+          "Đang phối giai điệu guitar trên thiết bị…",
+        ),
   );
   await new Promise((r) => setTimeout(r, 25));
   saveProgress();
@@ -136,7 +158,7 @@ async function renderSong(remix) {
     mix,
     s.picks,
     s.bass,
-    plan?.melody,
+    plan?.phrase ?? plan?.melody,
     lines,
     form,
     hash,

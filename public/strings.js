@@ -146,7 +146,7 @@ function stringMix(ctx, out) {
 const live = stringMix(audio, master);
 
 // This also catches individual finger strokes inside a strum or picking pattern.
-// Choir, keys and drums never pass through pluckGuitar.
+// Log the expression too, so the guitar stem retains slides and vibrato.
 const guitarLogs = new WeakMap();
 function pluckGuitar(
   ctx,
@@ -157,26 +157,50 @@ function pluckGuitar(
   velocity,
   duration,
   cents = 0,
+  touch,
 ) {
-  guitarLogs.get(out)?.push([midi, string, time, velocity, duration, cents]);
+  guitarLogs
+    .get(out)
+    ?.push([midi, string, time, velocity, duration, cents, touch]);
   const sample = nearest("nylon", midi);
   const src = ctx.createBufferSource();
   src.buffer = sample.buffer;
   const rate = sampleRateFor(sample, midi, cents);
   src.playbackRate.value = rate;
   const length = Math.min(duration, sample.buffer.duration / rate);
+  if (touch?.slide) {
+    src.detune.setValueAtTime(touch.slide, time);
+    src.detune.linearRampToValueAtTime(
+      0,
+      time + Math.min(length * 0.28, touch.legato ? 0.04 : 0.074),
+    );
+  }
+  if (touch?.vibrato && length > 0.37) {
+    // A light fretting movement grows after the attack, about 4.7 Hz.
+    const depth = touch.vibrato;
+    src.detune.setValueAtTime(0, time + 0.2);
+    for (let t = 0.253, phase = 1; t < length; t += 0.053, phase++) {
+      src.detune.linearRampToValueAtTime(
+        Math.sin((phase * Math.PI) / 2) * depth * Math.min(1, (t - 0.2) * 4),
+        time + t,
+      );
+    }
+  }
   const level = ctx.createGain();
   const pan = ctx.createStereoPanner();
   pan.pan.value = (string - 2.5) * 0.065;
   const tone = ctx.createBiquadFilter();
   tone.type = "lowpass";
-  tone.frequency.value = 1700 + 8400 * velocity;
+  tone.frequency.value = 1700 + (touch?.legato ? 5000 : 8400) * velocity;
   tone.Q.value = -4;
   src.connect(tone).connect(level).connect(pan).connect(out);
   // Preserve the recorded attack and natural decay. Dampen only at note-off.
   const v = velocity * 0.59;
   level.gain.setValueAtTime(0, time);
-  level.gain.linearRampToValueAtTime(v, time + 0.0018);
+  level.gain.linearRampToValueAtTime(
+    v,
+    time + (touch?.legato ? 0.011 : 0.0018),
+  );
   level.gain.setValueAtTime(v, time + length - Math.min(0.13, length * 0.34));
   level.gain.linearRampToValueAtTime(0, time + length);
   src.start(time);

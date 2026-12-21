@@ -127,7 +127,7 @@ async function api(a, x, code = id) {
     method: "POST",
     keepalive: a === "recordStop",
     signal: AbortSignal.timeout(
-      a === "song" ? 39500 : a === "hint" ? 22500 : 10000,
+      a === "song" ? 15000 : a === "hint" ? 22500 : 10000,
     ),
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({

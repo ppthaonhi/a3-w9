@@ -92,7 +92,6 @@ function playConcertRiff(
   ctx,
   out,
   band,
-  drum,
   form,
   progression,
   position,
@@ -127,7 +126,6 @@ function playConcertRiff(
   const chord = harmony(position);
   // A muted rake responds immediately, even when between beats.
   brush(ctx, out, chord.shape.slice(-3), strike, 0.49, 0.08, true);
-  drum(0, strike, 0.18);
   for (const bit of [1, 2]) {
     if (!(parts & bit)) continue;
     const phrase = (bit === 1 ? riffPhrases : riffAnswers)[cue].filter(
@@ -164,11 +162,20 @@ function playConcertRiff(
       }
     }
   }
-  // A short drum pickup and a full strum bring the band back in.
-  for (const [j, d] of (paired ? [1.5, 1, 0.5] : [1, 0.5]).entries())
-    drum(1, finish - d * unit, 0.054 + j * 0.031);
-  drum(0, finish, paired ? 0.24 : 0.18);
-  drum(2, finish, 0.095);
+  // A short fingerpicked pickup leads back to the downbeat.
+  const pickup = harmony(landingBeat * beat - unit);
+  for (const [index, offset] of [1, 0.5].entries()) {
+    const n = pickup.shape.at(index - 3);
+    pluckGuitar(
+      ctx,
+      out,
+      n.midi,
+      n.string,
+      finish - offset * unit,
+      0.38 + index * 0.08,
+      unit * 0.6,
+    );
+  }
   const landing = harmony(landingBeat * beat);
   brush(ctx, out, landing.shape, finish, paired ? 0.7 : 0.53, beat * 1.27);
   if (paired) {
@@ -215,19 +222,16 @@ function installSpotlight(sec, form, artist, mix) {
     heard = 0;
   const together = tr("In harmony!", "Hòa nhịp!");
   let output,
-    drum,
     origin = 0;
   function playPart(parts, paired) {
     if (!playing || muted) return;
     if (!output) {
       output = gain(audio, mix.lead, 1.14);
-      drum = kit(audio, output, Math.random);
     }
     playConcertRiff(
       audio,
       output,
       band,
-      drum,
       form,
       progression,
       Math.max(0, audio.currentTime - origin),

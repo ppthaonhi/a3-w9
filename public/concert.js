@@ -830,28 +830,28 @@ function showConcert(
   $(".mixPick").onclick = () => {
     const descriptions = tr(
       [
-        "Nylon guitar · Strings · 3/4",
-        "Syncopated guitar · Shaker",
-        "Electric piano · Swing",
-        "Synth · Four-on-the-floor",
-        "Bells · Soft pads · 3/4",
-        "Offbeat keys · One drop",
-        "Swing eighths · Walking bass",
-        "Driving kick · Power chords",
-        "Piano arpeggios · Strings",
-        "Syncopated bass · Short synth stabs",
+        "Nylon guitar · Waltz in 3/4",
+        "Syncopated upstrokes",
+        "Laid-back picking",
+        "Bright strums on two and four",
+        "Lingering strings · 3/4",
+        "Clipped offbeats",
+        "Swung eighths",
+        "Low string double stops",
+        "Gentle rolling chords",
+        "Short syncopated chords",
       ],
       [
-        "Guitar nylon · Dàn dây · Nhịp 3/4",
-        "Guitar đảo phách · Shaker",
-        "Piano điện · Nhịp swing",
-        "Synth · Trống bốn phách",
-        "Chuông · Bè nền · Nhịp 3/4",
-        "Piano lệch phách · Trống one drop",
-        "Nhịp swing · Bass bước đều",
-        "Trống mạnh · Hợp âm quãng năm",
-        "Piano rải · Dàn dây",
-        "Bass đảo phách · Synth ngắt",
+        "Guitar nylon · Valse 3/4",
+        "Quạt lên đảo phách",
+        "Gảy dây thong thả",
+        "Quạt sáng ở phách 2 và 4",
+        "Dây ngân dài · Nhịp 3/4",
+        "Chặn dây ở phách nghịch",
+        "Nốt móc đơn nhịp swing",
+        "Gảy đôi dây trầm",
+        "Rải hợp âm nhẹ",
+        "Hợp âm ngắt đảo phách",
       ],
     );
     const original = automaticMix(s.picks);
@@ -859,6 +859,10 @@ function showConcert(
       tr("Music genre", "Thể loại nhạc"),
       "<p>" +
         guitarLabels(s.picks, s.guitarMode, true).join(" · ") +
+        "<br>" +
+        (songPlan?.phrase
+          ? tr("Melody by OpenRouter", "Giai điệu từ OpenRouter")
+          : tr("Local melody", "Giai điệu soạn trên máy")) +
         '</p><div class="mixMenu">' +
         styles
           .map((option, i) => {

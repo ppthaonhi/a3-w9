@@ -45,3 +45,10 @@ export const lyricService=sqliteTable("lyric_service",{
  id:text("id").primaryKey(),
  sealed:text("sealed").notNull()
 });
+
+// A short reservation keeps both musicians on the same live melody.
+export const guitarPlans=sqliteTable("guitar_plans",{
+  scope:text("scope").primaryKey(),
+  expires:integer("expires").notNull(),
+  plan:text("plan")
+},t=>[index("expired_plans").on(t.expires)]);

@@ -20,23 +20,6 @@ function classify(text, fallback) {
   });
   return Math.max(...scores) ? scores.indexOf(Math.max(...scores)) : fallback;
 }
-function melodyModel(hash, minor) {
-  const patterns = (
-    minor
-      ? "43212310 21012321 34321210 54323432 01232100 32345432"
-      : "01232345 23543210 02352432 34325432 23432120 02453453"
-  ).split(" ");
-  let out = [];
-  for (let i = 0; i < 48; i++) {
-    let j = i % 8;
-    hash = (Math.imul(hash, 1664525) + 1013904223) >>> 0;
-    const pool = j
-      ? patterns.filter((a) => +a[j - 1] === out[i - 1])
-      : patterns;
-    out.push(+pool[hash % pool.length][j]);
-  }
-  return out;
-}
 function artwork(hash, lyrics) {
   let theme = classify(lyrics, hash % 4);
   if (!theme) return label(hash);

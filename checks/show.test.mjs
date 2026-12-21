@@ -73,13 +73,13 @@ test("Solo soundcheck, audience, cheers, curtain timer, ready barrier and rewind
   const a = { ticket, visitor: "7".repeat(24) },
     b = { ticket, visitor: "8".repeat(24) };
   const initial = await show(a, "join", { name: "An" });
-  const cursor = {version:initial.version,after:initial.serial,ticket};
-  const idle = await show(band,"poll",cursor);
-  assert.equal(idle.unchanged,true);
-  assert.equal(idle.people,undefined);
+  const cursor = { version: initial.version, after: initial.serial, ticket };
+  const idle = await show(band, "poll", cursor);
+  assert.equal(idle.unchanged, true);
+  assert.equal(idle.people, undefined);
   assert.equal((await show(a, "join", { name: "An" })).me, initial.me);
   assert.equal((await show(b, "join", { name: "B" })).people.length, 2);
-  assert.equal((await show(band,"poll",cursor)).people.length,2);
+  assert.equal((await show(band, "poll", cursor)).people.length, 2);
   assert.deepEqual(initial.picks, []);
   await show(a, "event", { kind: "mic", index: 17 }, 409);
   await show(band, "progress", {
@@ -173,4 +173,59 @@ test("Either musician can choose both chords while both players still confirm", 
     change(s, picker, "next", { stage: 1 });
     assert.equal(s.stage, 2);
   }
+});
+test("Restoring a take preserves the other musician's selections, writing and bass", () => {
+  const s = { ...fresh(), stage: 1, names: ["A", "B"] };
+  change(s, 1, "place", 2);
+  change(s, 0, "place", 4);
+  const restore = (items, stage = s.stage, voices = null) =>
+    change(s, 0, "restoreTake", { items, stage, voices });
+  const reject = (...args) => {
+    const before = structuredClone(s);
+    restore(...args);
+    assert.deepEqual(s, before);
+  };
+  reject([2]);
+  reject([1, 1]);
+  reject([3, 4, 5]);
+  reject([24]);
+  reject([], 2);
+  restore([3, 7]);
+  assert.deepEqual(s.picks, [
+    { p: 1, x: 2 },
+    { p: 0, x: 3 },
+    { p: 0, x: 7 },
+  ]);
+  s.stage = 2;
+  change(s, 1, "save", { text: "Hợp ca", color: 1 });
+  const byFriend = structuredClone(s.notes[0]);
+  reject([{ text: "", color: 1 }]);
+  reject([{ text: "ok", color: 6 }]);
+  reject(Array(12).fill({ text: "test", color: 0 }));
+  restore([
+    { text: "Hello", color: 0, p: 1, id: byFriend.id },
+    { text: "Lời mới", color: 3 },
+  ]);
+  change(s, 0, "save", { text: "A verse" });
+  assert.equal(s.notes.length, 4);
+  assert.equal(new Set(s.notes.map((t) => t.id)).size, 4);
+  assert.deepEqual(s.notes[0], byFriend);
+  assert(s.notes.slice(1).every((t) => t.p === 0));
+  s.stage = 3;
+  change(s, 1, "bass", 1);
+  change(s, 1, "voices", [1, 2, 3, 4]);
+  const sound = { x: 2, curve: Array(24).fill(-24), ms: 400 };
+  reject([sound, { x: 8 }]);
+  reject([{ x: 3, curve: Array(22).fill(5) }]);
+  reject(Array(32).fill(0));
+  reject([1], 3, [-3, -3, 0, 99]);
+  restore([sound], 3, [4, 4, 0, 1]);
+  assert.deepEqual(s.bass, [
+    { p: 1, x: 1 },
+    { p: 0, ...sound },
+  ]);
+  assert.deepEqual(s.voices, [
+    [4, 4, 0, 1],
+    [1, 2, 3, 4],
+  ]);
 });

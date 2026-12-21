@@ -63,15 +63,6 @@
   height: auto;
   align-self: center;
 }
-.stalls .theirSheep:after,
-.carrying .stalls button:after {
-  display: none;
-}
-.stalls button:after {
-  z-index: 1;
-  font-size: 13px;
-  line-height: 1.32;
-}
 [data-stage="1"] .stalls button:active {
   scale: 1;
 }
@@ -153,9 +144,6 @@
   }
   .stalls .pickLabel span {
     max-width: 29px;
-  }
-  .stalls button:after {
-    display: none !important;
   }
 }
 

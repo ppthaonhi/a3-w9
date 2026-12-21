@@ -123,23 +123,36 @@ function truck() {
   );
 }
 const leafYellow = "#f9f3b7";
+// Paired leaves sit in the open spaces of each crown, clear of all three branches.
 function tree(x, y, s, c, side = leafYellow) {
+  const leaf = (u, v, angle, shade) =>
+    group(u, v, 1, path("M0 5Q-6.6 0 0 -6Q6.6 0 0 5Z", shade), angle);
+  const low = c === leafYellow ? "#83ce99" : side;
+  const light = c === leafYellow ? "#4fa886" : leafYellow;
+  const shadow = low === leafYellow ? "#57b48b" : "#fff6bc";
   return group(
     x,
     y,
     s,
     dot(0, -92, 40, c, 84) +
-      dot(-18, -68, 34, side, 54) +
-      path("M0 0l-2 -132M0 -46l-26 -41M0 -64l21 -39", "none", "#348368", 6) +
-      rep(16, (i) =>
-        dot(
-          rand() * 48 - 25,
-          -rand() * 87 - 58,
-          2.5,
-          i % 3 ? leafYellow : "#4cad89",
-          5,
-        ),
-      ),
+      dot(-18, -68, 34, low, 54) +
+      path(
+        "M0 0Q-1 -62 -2 -132M-1 -46Q-18 -64 -27 -87M-1 -64Q14 -83 21 -103",
+        "none",
+        "#348368",
+        6,
+      ) +
+      leaf(-13, -145, -38, light) +
+      leaf(0, -154, 16, light) +
+      leaf(17, -131, 38, light) +
+      leaf(26, -120, 15, light) +
+      leaf(-26, -108, -37, shadow) +
+      leaf(-15, -97, 24, shadow) +
+      leaf(-41, -72, -20, shadow) +
+      leaf(-34, -62, 47, shadow) +
+      leaf(25, -78, 43, light) +
+      leaf(20, -61, 14, light) +
+      leaf(-14, -42, -32, shadow),
   );
 }
 // Crooked trunks, asymmetric crowns and small leaf clusters for the orchard.
@@ -389,6 +402,32 @@ const cloud = path(
   "M0 50Q-8 24 38 25Q67 -26 106 15Q144 9 149 34Q183 33 184 51Z",
   "#fffced",
 );
+// Cloud offsets are their positions at first paint. Each wraps entirely offscreen.
+function driftingCloud(x, y, k, seconds) {
+  const phase = (-seconds * (x + 270)) / 1740;
+  return `<g class="driftingCloud" style="--period:${seconds}s;--phase:${phase}s">${group(0, y, k, cloud)}</g>`;
+}
+function swallows(near) {
+  const flight = (x, y, k, delay) =>
+    group(
+      x,
+      y,
+      k,
+      `<g style="--lag:${delay}s" class="swallow">
+      <g class="farWing">${path("M0 0Q-6 -14 -15 -14Q-11 -6 -7 2Z", "#46637d")}</g>
+      ${path("M-6 -1L-19 -6L-14 0L-19 4L-5 3Q7 9 11 0Q7 -5 3 -3Z", ink)}
+      ${path("M9 -2L15 0L9 1Z", red)}
+      ${path("M-5 2Q2 8 8 1Z", milk)}
+      ${dot(6, -1, 1, milk)}
+      <g class="nearWing">${path("M1 1Q-7 -16 -23 -17Q-17 -7 -12 -5L-15 -5Q-9 2 1 1Z", "#304b68")}</g>
+    </g>`,
+    );
+  return `<g class="flyingBirds ${near ? "roadFlock" : "skyFlock"}">${
+    flight(0, 0, 1, -0.3) +
+    flight(-60, -20, 0.83, -1.8) +
+    (near ? "" : flight(-105, 6, 0.73, -0.6))
+  }</g>`;
+}
 $("#land").innerHTML =
   svg(
     1440,
@@ -401,23 +440,22 @@ $("#land").innerHTML =
         group(0, 0, 1, path("M0 -87v-18", "none", sun, 7), (j * 360) / 14),
       ) + dot(0, 0, 67, sun),
     ) +
-      group(1060, 235, 0.89, cloud) +
-      group(92, 130, 1.33, cloud) +
-      group(316, 281, 0.68, cloud) +
-      group(1308, 63, 0.88, cloud) +
-      group(-52, 329, 1.2, cloud) +
-      group(947, 72, 0.6, cloud) +
-      rep(3, (i) =>
-        group(
-          200 + i * 41,
-          242 - (i % 2) * 25,
-          0.7 + i * 0.13,
-          path("M0 0q11 1 14 9Q22 -2 30 -3", "none", pine, 4),
-        ),
-      ),
+      driftingCloud(1060, 235, 0.89, 95) +
+      driftingCloud(92, 130, 1.33, 135) +
+      driftingCloud(316, 281, 0.68, 82) +
+      driftingCloud(1308, 63, 0.88, 128) +
+      driftingCloud(-52, 329, 1.2, 100) +
+      driftingCloud(947, 72, 0.6, 113) +
+      swallows(false),
     'class="sky" preserveAspectRatio="none"',
   ) +
   field() +
+  svg(
+    1440,
+    160,
+    swallows(true),
+    'class="meadowFlight" aria-hidden="true" preserveAspectRatio="xMidYMid slice"',
+  ) +
   '<div id="truck">' +
   truck() +
   "</div>";

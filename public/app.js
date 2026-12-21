@@ -47,6 +47,7 @@ function modal(t, b) {
 }
 function controls() {
   $("nav").innerHTML =
+    (screen >= 1 && screen <= 3 ? draftButton() : "") +
     (screen
       ? audienceNav() + round("House", "home()", tr("Lobby", "Về sảnh"))
       : "") +
@@ -114,6 +115,7 @@ function lobby(mode = false) {
       ? btn(tr("Continue", "Chơi tiếp"), "chooseSave()", "Play", "back resume")
       : "") +
     "</div>";
+  musicalLogo($(".wordmark"));
 }
 async function api(a, x, code = id) {
   let r = await fetch("/api", {
@@ -444,6 +446,7 @@ function render() {
     return;
   }
   if (screen !== s.stage) {
+    if (dialog.open && dialog.querySelector(".draftBook")) dialog.close();
     if (screen === 3) stopStudio();
     if (screen === 2) {
       if (dialog.open && dialog.querySelector(".signedVerse")) dialog.close();
@@ -498,7 +501,7 @@ function render() {
     );
     const song =
       screen !== 3
-        ? `<div class="songLabel" title="${songName}">${icon("Music2")}<strong>${songName}</strong></div>`
+        ? `<div class="songLabel" title="${songName}">${icon("Music2")}<span>${songName}</span></div>`
         : "";
     const verses =
       screen === 2

@@ -21,14 +21,140 @@
   margin: 0;
   font-size: min(23vh, 20.4vw);
   line-height: 1;
-  color: var(--cream);
+  color: var(--coral);
   transform: translateY(-0.075em) rotate(-2deg);
-  -webkit-text-stroke: 0.036em var(--coral);
-  paint-order: stroke fill;
-  text-shadow:
-    0 0.019em var(--coral),
-    0 0.04em var(--coral);
-  filter: drop-shadow(0.005em 0.025em var(--dark));
+  text-shadow: 0 0.04em var(--dark);
+  cursor: pointer;
+  position: relative;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.logo .wordmark:focus-visible {
+  outline: 3px dashed var(--dark);
+  outline-offset: 0.04em;
+  border-radius: 0.08em;
+}
+.logo .scaleTone {
+  pointer-events: none;
+  position: absolute;
+  top: -0.2em;
+  left: 50%;
+  translate: -50% 0;
+  font:
+    700 clamp(14px, 2.25vh, 28px)/1.25 "Be Vietnam Pro",
+    sans-serif;
+  background: var(--cream);
+  border: 2px solid var(--dark);
+  box-shadow: 0 2px var(--dark);
+  color: var(--dark);
+  padding: 0.16em 0.58em;
+  border-radius: 2em;
+  z-index: 1;
+  animation: singLogo 0.82s ease-out both;
+}
+@keyframes singLogo {
+  0% {
+    transform: translateY(25%) scale(0.7);
+    opacity: 0;
+  }
+  22%,
+  65% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-118%);
+    opacity: 0;
+  }
+}
+.driftingCloud {
+  animation: driftEast var(--period) linear var(--phase) infinite;
+}
+@keyframes driftEast {
+  from {
+    transform: translateX(-270px);
+  }
+  to {
+    transform: translateX(1470px);
+  }
+}
+.meadowFlight {
+  position: absolute;
+  top: 53%;
+  width: 100%;
+  height: 19%;
+  left: 0;
+  pointer-events: none;
+}
+.flyingBirds {
+  --alt: 236px;
+  transform: translate(285px, var(--alt));
+  animation: flyEast 26s linear -5.25s infinite;
+}
+.roadFlock {
+  --alt: 97px;
+  transform: translate(370px, var(--alt));
+  animation-duration: 17s;
+  animation-delay: -4.25s;
+}
+@keyframes flyEast {
+  from {
+    transform: translate(-66px, var(--alt));
+  }
+  to {
+    transform: translate(1590px, var(--alt));
+  }
+}
+.swallow {
+  animation: soar 4.8s ease-in-out var(--lag) infinite;
+}
+.nearWing,
+.farWing {
+  animation: wingbeat 0.68s ease-in-out var(--lag) infinite;
+}
+.farWing {
+  animation-direction: reverse;
+  animation-delay: calc(var(--lag) - 0.09s);
+}
+@keyframes wingbeat {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  52% {
+    transform: scaleY(-0.62);
+  }
+}
+@keyframes soar {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-5deg);
+  }
+  43% {
+    transform: translateY(-22px) rotate(3deg);
+  }
+  76% {
+    transform: translateY(9px) rotate(-4deg);
+  }
+}
+[data-stage] .meadowFlight,
+[data-stage] .skyFlock {
+  display: none;
+}
+[data-stage] .driftingCloud,
+.still .driftingCloud {
+  animation-play-state: paused;
+}
+.still .driftingCloud {
+  animation: driftEast var(--period) linear var(--phase) infinite paused !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .driftingCloud,
+  .flyingBirds,
+  .swallow,
+  .nearWing,
+  .farWing {
+    animation-play-state: paused;
+  }
 }
 
 /* Avoid selection handles, drag previews and the browser's long-press menu
@@ -221,7 +347,8 @@ body[data-stage]:not([data-stage="4"]) footer .btn:last-child {
   height: 2.2em;
   stroke-width: 2.4;
 }
-.songLabel strong {
+.songLabel span {
+  font-weight: 400;
   text-overflow: ellipsis;
   overflow: hidden;
   white-space: nowrap;
@@ -682,7 +809,7 @@ body[data-stage="2"] main:has(.editor) .loft {
 /* Bass. Four contiguous lanes make a glissando possible even on a wide
    screen. Only the painted sheep changes shape, never the input surface. */
 body[data-stage="3"]:not([data-stage="4"]) {
-  --dock: clamp(88px, 14.8vh, 148px);
+  --dock: clamp(68px, 10.4vh, 100px);
   --control: clamp(36px, 5.9vh, 60px);
 }
 body[data-stage="3"] main section {
@@ -753,8 +880,8 @@ body[data-stage="3"] main .studio {
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  gap: 0.5em;
-  padding: 0 0 0.22em;
+  gap: 0;
+  padding: 2px 0 0;
   max-width: none;
   width: min(45vw, 720px);
   height: var(--dock);
@@ -764,7 +891,12 @@ body[data-stage="3"] main .studio {
   background: transparent;
   font-size: var(--tagSize);
 }
+body[data-stage="3"] main .studio .tape:empty {
+  display: none;
+}
 body[data-stage="3"] main .studio .tape {
+  position: absolute;
+  bottom: calc(100% + max(4px, 0.65vh));
   max-width: 100%;
   width: max-content;
   margin: 0;
@@ -781,7 +913,16 @@ body[data-stage="3"] main .studio .tape {
 [data-stage="3"] .studio .tape span {
   white-space: nowrap;
 }
-[data-stage="3"] .studio:has([aria-pressed="true"]) .tape {
+body[data-stage="3"]:has(.rec[aria-pressed="true"])::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  border: clamp(3px, 0.55vh, 7px) solid #e12443;
+  box-shadow: inset 0 0 12px #f3294c40;
+  pointer-events: none;
+  z-index: 16;
+}
+body[data-stage="3"] main .studio:has(.rec[aria-pressed="true"]) .tape {
   background: #ffe2e4;
 }
 [data-stage="3"] .studioTools {
@@ -791,12 +932,12 @@ body[data-stage="3"] main .studio .tape {
 [data-stage="3"] .studioTools button {
   padding: 0.44em 1.1em;
   min-height: 0;
-  height: calc(var(--control) * 0.9);
+  height: var(--control);
   border-radius: 1.3em;
 }
 [data-stage="3"] .studioTools .round {
   padding: 0;
-  width: calc(var(--control) * 0.9);
+  width: var(--control);
 }
 [data-stage="3"] footer .openChoir {
   position: absolute;
@@ -807,7 +948,7 @@ body[data-stage="3"] main .studio .tape {
 }
 @media (max-height: 610px) and (orientation: landscape) {
   body[data-stage="3"]:not([data-stage="4"]) {
-    --dock: clamp(65px, 18.8vh, 90px);
+    --dock: clamp(54px, 15.5vh, 78px);
     --control: clamp(34px, 9.2vh, 45px);
   }
   body[data-stage="3"] main section {
@@ -832,7 +973,6 @@ body[data-stage="3"] main .studio .tape {
     font-size: clamp(15px, 4.4vh, 22px);
   }
   body[data-stage="3"] main .studio {
-    gap: 0.33em;
     font-size: clamp(12px, calc(3.65vh * var(--size)), 16px);
   }
   body[data-stage="3"] main .studio .tape {
@@ -857,7 +997,7 @@ body[data-stage="3"] main .studio .tape {
     gap: 0.55em;
   }
   [data-stage="3"] .studioTools button:not(.round) {
-    padding-inline: 0.73em;
+    padding-inline: 0.64em;
   }
   [data-stage="3"] .studioTools .clearAll svg {
     display: none;
@@ -875,5 +1015,134 @@ body[data-stage="3"] main .studio .tape {
   }
   body[data-stage="3"] .bassLand {
     --horizon: 34%;
+  }
+}
+
+/* The same notebook stays in the top rail even when the lyric sheet is open. */
+body[data-stage]:not([data-stage="4"]) nav .draftButton {
+  background: #c3eaf1;
+  color: #20374a;
+}
+.draftButton span {
+  display: none;
+}
+@media (min-width: 1140px) and (min-aspect-ratio: 3/2) {
+  body[data-stage]:not([data-stage="4"]) nav .draftButton {
+    width: auto;
+    aspect-ratio: auto;
+    padding: 0 0.72em;
+    gap: 0.42em;
+    border-radius: 2em;
+    font-size: var(--tagSize);
+  }
+  .draftButton span {
+    display: inline;
+  }
+}
+@media (max-width: 1030px), (max-aspect-ratio: 7/5) {
+  body[data-stage]:not([data-stage="4"]) nav {
+    gap: clamp(2px, 0.46vw, 6px);
+  }
+  body[data-stage]:not([data-stage="4"])
+    .progress
+    li:not([aria-current])
+    strong {
+    display: none;
+  }
+  body[data-stage]:not([data-stage="4"]) .progress li:not([aria-current]) span {
+    padding: 0 0.24em;
+  }
+}
+dialog:has(.draftBook) {
+  width: min(92vw, 720px);
+  padding: clamp(12px, 3.1vh, 30px);
+  font-size: clamp(13px, calc(var(--size) * 1.5vw), 18px);
+}
+dialog:has(.draftBook) h2 {
+  margin: 0 1.35em 0.35em;
+  font-size: 1.5em;
+}
+.draftBook > p {
+  margin: 0.4em auto 1.15em;
+  color: #415974;
+  line-height: 1.42;
+}
+.takeGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85em;
+}
+.takeCard {
+  border: 2px solid var(--dark);
+  border-radius: 1.22em;
+  box-shadow: 0 3px var(--dark);
+  background: #e0f4f8;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45em;
+  padding: 1em 0.95em;
+  align-items: center;
+  justify-content: center;
+}
+.takeCard:nth-child(2) {
+  background: #f9f3b7;
+}
+.takeCard:nth-child(3) {
+  background: #fddade;
+}
+.takeCard h3 {
+  font-size: 1.03em;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  margin: 0;
+}
+.takeCard p {
+  margin: 0;
+  width: 100%;
+  word-break: break-word;
+  font-size: 0.95em;
+  line-height: 1.32;
+  max-height: 2.64em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.takeCard small {
+  font-variant-numeric: tabular-nums;
+  color: #35607b;
+  margin-bottom: auto;
+}
+.takeCard .btn {
+  width: 100%;
+  font-size: 1em;
+  min-height: 2.7em;
+  border-width: 2px;
+  padding: 0.38em 0.35em;
+  box-shadow: 0 2px var(--dark);
+}
+.takeCard .updateTake {
+  padding: 0.25em;
+  font-size: 0.88em;
+  text-decoration: underline;
+  text-underline-offset: 0.19em;
+}
+.takeCard .saveTake:only-of-type {
+  background: var(--cream);
+}
+@media (max-height: 470px) {
+  .takeCard {
+    gap: 0.3em;
+    padding: 0.65em;
+  }
+  .draftBook > p {
+    margin: 0.15em auto 0.65em;
+  }
+  .takeCard .btn {
+    min-height: 2.5em;
+  }
+  dialog:has(.draftBook) h2 {
+    font-size: 1.26em;
   }
 }

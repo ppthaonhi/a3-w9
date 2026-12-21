@@ -225,7 +225,7 @@ function artistArt(width, height, cast) {
     const coat = bass ? null : coatFor(i),
       fur = coat?.wool || milk;
     const lobes = (x, y, w, h, r) =>
-      dot(x, y, w, h, fur) +
+      dot(x, y, w, fur, h) +
       rep(12, (j) =>
         dot(
           x + w * Math.cos((j * Math.PI) / 6),

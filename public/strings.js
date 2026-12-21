@@ -328,3 +328,101 @@ function playBass(i) {
     },
   };
 }
+
+// Use the same nylon strings as the paddock. Browsers can require a click before
+// allowing hover audio. Never queue silent hovers for a later user gesture.
+let scaleStep = 0;
+function musicalLogo(mark) {
+  const scale = [60, 62, 64, 65, 67, 69, 71];
+  const names = ["Do", "Re", "Mi", "Fa", "Sol", "La", "Si"];
+  const label = document.createElement("span");
+  label.className = "scaleTone";
+  label.setAttribute("aria-hidden", "true");
+  let timer,
+    attempt = 0,
+    lastHover = false;
+  function show(text) {
+    if (!mark.isConnected || screen || dialog.open) return;
+    clearTimeout(timer);
+    label.remove();
+    label.textContent = text;
+    mark.parentElement.append(label);
+    timer = setTimeout(() => label.remove(), 850);
+  }
+  function soundNote(hover) {
+    if (screen || dialog.open || document.body.classList.contains("go")) return;
+    const ticket = ++attempt;
+    const next = scaleStep;
+    const play = () => {
+      if (
+        ticket !== attempt ||
+        screen ||
+        dialog.open ||
+        !mark.isConnected ||
+        document.body.classList.contains("go")
+      )
+        return;
+      lastHover = hover;
+      show("♪ " + names[next]);
+      scaleStep = (next + 1) % scale.length;
+      if (
+        !prefs.still &&
+        !matchMedia("(prefers-reduced-motion: reduce)").matches
+      )
+        mark.animate(
+          [{ scale: 1 }, { scale: 1.034, offset: 0.32 }, { scale: 1 }],
+          { duration: 330 },
+        );
+      if (muted || vol === 0) return;
+      whenReady("nylon", () => {
+        if (!screen && ticket === attempt && !dialog.open && !muted)
+          pluckGuitar(
+            audio,
+            live.guitar,
+            scale[next],
+            next < 3 ? 3 : 4,
+            audio.currentTime + 0.008,
+            0.66,
+            1.12,
+          );
+      });
+    };
+    if (audio.state === "running" || muted || vol === 0) return play();
+    const prompt = () => {
+      if (ticket !== attempt) return;
+      ++attempt;
+      show(tr("Click for sound", "Bấm để bật tiếng"));
+    };
+    const expire = setTimeout(prompt, 180);
+    Promise.resolve(audio.resume()).then(
+      () => {
+        clearTimeout(expire);
+        if (audio.state === "running") play();
+        else prompt();
+      },
+      () => {
+        clearTimeout(expire);
+        prompt();
+      },
+    );
+  }
+  mark.tabIndex = 0;
+  mark.setAttribute(
+    "aria-label",
+    tr("DOOME · Play the next note", "DOOME · Chơi nốt tiếp theo"),
+  );
+  mark.onpointerenter = (e) => {
+    lastHover = false;
+    if (e.pointerType === "mouse" && !e.buttons) soundNote(true);
+  };
+  mark.onclick = (e) => {
+    if (!lastHover || e.pointerType === "touch" || !e.detail) soundNote(false);
+    lastHover = false;
+  };
+  mark.onkeydown = (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      if (!e.repeat) soundNote(false);
+    }
+  };
+}

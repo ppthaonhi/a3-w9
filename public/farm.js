@@ -227,11 +227,7 @@ function bassStage() {
             .map((t) => "<b>" + esc(noteName(bassNotes[t.x]) || "♪") + "</b>")
             .join("") +
           "</div>"
-      : "<span>" +
-          (recording
-            ? tr("Recording · Play a note", "Đang thu · Chơi một nốt")
-            : tr("Practice · Nothing is recorded", "Chơi thử · Chưa bật thu")) +
-          "</span>",
+      : "",
   );
   if (tapeChanged && count)
     $(".tape div").scrollLeft = $(".tape div").scrollWidth;

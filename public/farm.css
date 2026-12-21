@@ -84,22 +84,6 @@
   overflow: visible;
   position: relative;
 }
-.stalls button:after {
-  content: "×";
-  position: absolute;
-  top: 3%;
-  right: 0;
-  display: none;
-  font-size: 0.75em;
-  background: #ee6479;
-  border-radius: 50%;
-  width: 1.45em;
-  height: 1.45em;
-}
-.stalls button:hover:after,
-.stalls button:focus-visible:after {
-  display: block;
-}
 .emptyStall {
   display: grid;
   place-items: center;

@@ -56,6 +56,62 @@ function validVoices(v) {
     v.every((i) => Number.isInteger(i) && i >= -1 && i <= 12)
   );
 }
+// A saved take contains only its owner's part. Merge it with the latest room
+// in one operation so a failed restore can never erase a collaborator's work.
+function restoreTake(s, p, take) {
+  if (take?.stage !== s.stage || !Array.isArray(take.items)) return false;
+  const key = [null, "picks", "notes", "bass"][s.stage];
+  if (!key) return false;
+  const peers = s[key].filter((t) => t.p !== p);
+  const otherCount = s.blind && s.stage !== 1 ? 0 : peers.length;
+  const limit = [0, 4, 12, s.blind ? 16 : 32][s.stage];
+  if (otherCount + take.items.length > limit) return false;
+  const part = [];
+  let extra = 0;
+  if (s.stage === 1) {
+    if (s.names.length === 2 && take.items.length > 2) return false;
+    const used = new Set(peers.map((t) => t.x));
+    for (const x of take.items) {
+      if (!Number.isInteger(x) || x < 0 || x >= 24 || used.has(x)) return false;
+      used.add(x);
+      part.push({ p, x });
+    }
+  } else if (s.stage === 2) {
+    for (const item of take.items) {
+      if (
+        typeof item?.text !== "string" ||
+        !item.text.trim() ||
+        item.text.length > 350 ||
+        !Number.isInteger(item.color) ||
+        item.color < 0 ||
+        item.color > 3
+      )
+        return false;
+      part.push({ p, id: s.v + extra++, text: item.text, color: item.color });
+    }
+  } else {
+    if (take.voices !== null && !validVoices(take.voices)) return false;
+    // Use the normal recorder's pitch, bend and duration checks.
+    const scratch = { stage: 3, names: s.names, bass: [], ready: [], v: 0 };
+    for (const note of take.items) change(scratch, p, "bass", note);
+    if (scratch.bass.length !== take.items.length) return false;
+    part.push(...scratch.bass);
+  }
+  let at = 0;
+  const merged = [];
+  for (const current of s[key]) {
+    if (current.p !== p) merged.push(current);
+    else if (at < part.length) merged.push(part[at++]);
+  }
+  s[key] = merged.concat(part.slice(at));
+  if (s.stage === 3) {
+    s.voices ??= [];
+    s.voices[p] = take.voices?.slice() ?? null;
+  }
+  s.v += Math.max(0, extra - 1);
+  s.ready = [];
+  return true;
+}
 function change(s, p, a, x) {
   let n = s.names.length;
   if (!Number.isInteger(p) || p < 0 || p >= n) return;
@@ -66,7 +122,12 @@ function change(s, p, a, x) {
     x?.stage !== s.stage
   )
     return;
-  if (s.stage === 1 && ["pick", "place", "return", "reorder"].includes(a)) {
+  if (a === "restoreTake") {
+    if (!restoreTake(s, p, x)) return;
+  } else if (
+    s.stage === 1 &&
+    ["pick", "place", "return", "reorder"].includes(a)
+  ) {
     const sheep = typeof x === "number" ? x : x?.sheep;
     if (!Number.isInteger(sheep) || sheep < 0 || sheep >= 24 || p < 0 || p >= n)
       return;

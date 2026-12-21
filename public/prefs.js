@@ -92,6 +92,7 @@ function switchLanguage(v) {
   settings();
 }
 let slot,
+  draftBook = {},
   draft,
   songPlan,
   mixChoice,
@@ -108,6 +109,7 @@ function saveProgress() {
         id,
         token,
         draft,
+        draftBook,
         songPlan,
         mixChoice,
         playhead,
@@ -115,6 +117,7 @@ function saveProgress() {
       }),
     );
     sessionStorage.activeSong = slot;
+    return true;
   } catch {
     toast(
       tr(
@@ -125,6 +128,7 @@ function saveProgress() {
   }
 }
 function beginSave() {
+  draftBook = {};
   slot = prefix + Date.now() + "." + Math.random().toString(36).slice(2);
   saveProgress();
 }
@@ -346,7 +350,17 @@ async function resumeGame(key) {
   busy = false;
   dialog.close();
   slot = key;
-  ({ s, me, id, token, draft, songPlan, mixChoice, playhead = 0 } = v);
+  ({
+    s,
+    me,
+    id,
+    token,
+    draft,
+    draftBook = {},
+    songPlan,
+    mixChoice,
+    playhead = 0,
+  } = v);
   s.voices ??= [];
   saveProgress();
   if (s.stage) render();

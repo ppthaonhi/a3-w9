@@ -51,7 +51,7 @@ function curtain(sec, ended = false) {
     card.innerHTML = `${sleeve}<h2>${title}</h2><p>${tr("The band is picking the next song. Stay here to hear it live.", "Ban nhạc đang chọn bài tiếp theo. Ở lại đây để nghe tiếp nhé!")}</p><div class="curtainActions">${lobby}</div>`;
   } else {
     card.innerHTML = `<div class="recordSummary">${sleeve}<div><small>${tr("Song finished", "Đã phát hết bài")}</small><h2>${title}</h2></div></div>
-    <div class="curtainActions">${action("chooseEncore", tr("Play another song", "Chọn bài để phát"), "ListMusic", "primary")}${action("nextSong", createTitle(), "Plus", "sky")}</div>
+    <div class="curtainActions">${action("chooseEncore", tr("Play another song", "Chọn bài để phát"), "ListMusic", "primary")}${action("nextSong", createTitle(), "Plus")}</div>
     <div class="curtainTools">${action("showExports", tr("Download", "Tải xuống"), "Download")}${action("showShare", tr("Share", "Chia sẻ"), "Share2")}${action("endLobby", liveBand() ? tr("End & leave", "Kết thúc và về sảnh") : tr("Back to lobby", "Về sảnh"), "House")}</div>`;
     if (album) {
       card.querySelector(".showExports").onclick = () => openDownloads(album);

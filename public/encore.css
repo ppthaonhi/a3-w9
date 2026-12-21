@@ -119,7 +119,7 @@
   min-height: 2.65em;
   flex: 1 1 auto;
 }
-.curtainCard .btn.sky {
+.curtainCard .btn.nextSong {
   background: var(--sky);
 }
 .curtainTools {

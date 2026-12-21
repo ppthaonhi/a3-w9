@@ -95,7 +95,7 @@ function updatePartner() {
   if (partnerAction) paintAction();
 }
 function studioButtons() {
-  if (screen === 1) return guitarControls();
+  if (screen === 1 || screen === 2) return stageTools();
   if (screen === 3 && !s.instrumental)
     return btn(
       tr("Choir", "Đồng ca"),

@@ -1,13 +1,14 @@
 // Guitar settings belong to the song. The preview transport belongs to this listener.
 const guitarLabelsByStyle = {
-  flock: ["By sheep", "Theo cừu"],
+  flock: ["Mixed picking", "Gảy phối hợp"],
+  tremolo: ["Tremolo", "Tremolo"],
   finger: ["Fingerstyle", "Gảy ngón"],
   strum: ["Strumming", "Quạt dây"],
   bossa: ["Bossa nova", "Bossa nova"],
   classical: ["Classical arpeggio", "Rải cổ điển"],
   muted: ["Muted guitar", "Chặn dây"],
 };
-function playingLabel(style = "flock") {
+function playingLabel(style = "finger") {
   return tr(...guitarLabelsByStyle[style]);
 }
 function guitarLabels(picks, mode, absolute = false) {
@@ -40,10 +41,112 @@ const guitarIcon =
   '<svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.3 9.7c-3-3-6.3-2.2-6.8.7-.3 1.8-1.8 1.2-3.5 2.1-3.9 2.3 1.2 10.7 5.7 8.1 1.5-.9 1.2-2.8 2.8-3.2 3.3-.7 4.4-4.2 1.8-7.7ZM14 10l5-5m-1 0 2-3 2 2-3 2M6.4 15.8l1.9 1.9"/><circle cx="11.3" cy="12.8" r="1.4"/></svg>';
 const repeatMark =
   '<svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11V9a4 4 0 0 1 4-4h13m-3-3 3 3-3 3m4 5v2a4 4 0 0 1-4 4H4m3-3-3 3 3 3"/></svg>';
+const editHistory = [];
+function editSnapshot() {
+  const rows = screen === 1 ? s.picks : s.notes;
+  return {
+    stage: screen,
+    items: currentPart().items,
+    slots: rows.flatMap((item, i) => (item.p === me ? [i] : [])),
+  };
+}
+async function undoEdit() {
+  if (screen === 3) {
+    stopTake();
+    return act("undo");
+  }
+  const entry = editHistory.at(-1);
+  if (!entry || entry.stage !== screen) return;
+  const test = structuredClone(s);
+  if (!restoreTake(test, me, entry))
+    return toast(
+      tr(
+        "That space is taken. Check your partner’s edits.",
+        "Không đủ chỗ hoặc bạn cùng chơi đã chọn cừu này.",
+      ),
+    );
+  editHistory.pop();
+  await act("undoEdit", entry);
+  if (screen === entry.stage) updateEditButtons();
+}
+function clearPart() {
+  if (screen === 3) return clearBass();
+  const stage = screen;
+  const title =
+    stage === 1
+      ? tr("Return your sheep?", "Trả cừu của bạn về đàn?")
+      : tr("Remove your verses?", "Gỡ các đoạn lời của bạn?");
+  modal(
+    title,
+    "<p>" +
+      (id
+        ? tr(
+            "Your partner’s work will stay.",
+            "Phần của bạn cùng chơi sẽ được giữ lại.",
+          )
+        : tr(
+            "You can undo this in this stage.",
+            "Bạn có thể hoàn tác ở chặng này.",
+          )) +
+      "</p><div class='actions'>" +
+      btn(tr("Cancel", "Huỷ"), "dialog.close()") +
+      btn(
+        tr("Clear all", "Xoá hết"),
+        "",
+        "Trash2",
+        "btn primary confirmClear",
+      ) +
+      "</div>",
+  );
+  $(".confirmClear").onclick = () => {
+    dialog.close();
+    if (screen === stage) act("clearPart", { stage, items: [] });
+  };
+}
+function stageTools() {
+  const bass = screen === 3;
+  const label = tr("Listen back", "Nghe lại");
+  const undo = tr("Undo", "Hoàn tác");
+  const clear =
+    id && !bass ? tr("Clear mine", "Xoá phần tôi") : tr("Clear all", "Xoá hết");
+  return `<div class="editDock">
+  ${bass ? recordControl() : ""}
+  <button class="round previewChords" title="${label}" aria-label="${label}" onclick="listenStage()">${icon("Play")}</button>
+  <button class="round undoEdit" title="${undo}" aria-label="${undo}" onclick="undoEdit()">${icon("Undo2")}</button>
+  <button class="clearAll" title="${clear}" aria-label="${clear}" onclick="clearPart()">${icon("Trash2")}<span>${clear}</span></button>
+  <i class="dockDivider"></i>
+  ${draftButton()}
+  <button type="button" class="tempoPicker" onclick="editTempo()" aria-haspopup="dialog" title="${tr("Loop tempo", "Tốc độ vòng hợp âm")}">${loopForm().bpm} BPM</button>
+  ${screen === 1 ? guitarControls() : ""}
+ </div>`;
+}
+function updateEditButtons() {
+  const dock = $(".editDock");
+  if (!dock) return;
+  const bass = screen === 3;
+  const items = bass ? s.bass : screen === 1 ? s.picks : s.notes;
+  const own = items.some((t) => t.p === me);
+  const armed =
+    bass && (recording || !!s.recordReady?.length || recorderPending());
+  dock.querySelector(".tempoPicker").disabled = armed;
+  dock.querySelector(".draftButton").disabled = armed;
+  dock.querySelector(".previewChords").disabled =
+    !s.picks.length || (armed && !!s.bass.length);
+  dock.querySelector(".undoEdit").disabled =
+    armed || (bass ? !own : !editHistory.length);
+  dock.querySelector(".clearAll").disabled =
+    armed || (bass ? !items.length : !own);
+  loopButton();
+}
+function listenStage() {
+  if (screen === 3 && s.bass.length) return replayTake();
+  previewPicks();
+}
+
 function guitarControls() {
-  const style = s.guitarStyle ?? "flock";
-  const original = s.guitarMode !== "suggested";
+  const style = s.guitarStyle ?? "finger";
   const list = guitarStyles
+    .filter((v) => v !== "flock")
     .map((v, i) => {
       const beats = [
         "73625452",
@@ -73,10 +176,6 @@ function guitarControls() {
     .join("");
   return (
     '<div class="guitarTools">' +
-    '<button type="button" class="btn previewChords" ' +
-    (!s.picks.length ? "disabled" : "") +
-    "></button>" +
-    `<button type="button" class="btn tempoPicker" onclick="editTempo()" aria-haspopup="dialog" title="${tr("Loop tempo", "Tốc độ vòng hợp âm")}">${loopForm().bpm} BPM</button>` +
     '<button type="button" class="btn stylePicker" aria-expanded="false" aria-controls="guitarStyles" aria-label="' +
     tr("Guitar style", "Kiểu chơi guitar") +
     " · " +
@@ -88,20 +187,6 @@ function guitarControls() {
     "</span>" +
     icon("ChevronRight") +
     "</button>" +
-    '<div class="chordModes" role="group" aria-label="' +
-    tr("Harmony", "Hòa âm") +
-    '">' +
-    '<button type="button" data-mode="original" aria-pressed="' +
-    original +
-    '">' +
-    tr("My chords", "Hợp âm gốc") +
-    "</button>" +
-    '<button type="button" data-mode="suggested" aria-pressed="' +
-    !original +
-    '">' +
-    icon("Sparkles") +
-    tr("Suggested mix", "Phối gợi ý") +
-    "</button></div>" +
     '<div id="guitarStyles" hidden><strong>' +
     tr("Guitar style", "Kiểu chơi guitar") +
     "</strong><div>" +
@@ -122,7 +207,15 @@ function loopForm() {
   );
 }
 function editTempo() {
-  if (screen !== 1 || $(".tempoPanel")) return;
+  if (
+    screen < 1 ||
+    screen > 3 ||
+    $(".tempoPanel") ||
+    (screen === 3 && (recording || s.recordReady?.length))
+  )
+    return;
+  if (screen === 3 && isReplaying) stopTake();
+  const stage = screen;
   tempoDraft = s.loopBpm ?? null;
   const panel = document.createElement("dialog");
   panel.className = "tempoPanel";
@@ -161,7 +254,7 @@ function editTempo() {
     const chosen = tempoDraft;
     tempoDraft = undefined;
     panel.remove();
-    if (screen === 1 && panel.returnValue === "apply") act("tempo", chosen);
+    if (screen === stage && panel.returnValue === "apply") act("tempo", chosen);
     syncGuitarLoop();
   };
   tune(tempoDraft);
@@ -196,20 +289,18 @@ function loopButton() {
   paintBacking();
   const button = $(".previewChords");
   if (!button) return;
-  button.setAttribute("aria-pressed", String(!!guitarLoop));
-  button.ariaLabel = guitarLoop
-    ? tr("Stop loop", "Dừng vòng")
-    : tr("Play guitar loop", "Nghe vòng hợp âm");
-  button.innerHTML =
-    (guitarLoop ? icon("Pause") : repeatMark) +
-    "<span>" +
-    (guitarLoop ? tr("Stop", "Dừng") : tr("Loop", "Lặp")) +
-    "</span>";
+  const active = screen === 3 && s.bass.length ? isReplaying : !!guitarLoop;
+  button.setAttribute("aria-pressed", String(active));
+  button.title = active
+    ? tr("Stop playback", "Dừng phát")
+    : tr("Listen back", "Nghe lại");
+  button.setAttribute("aria-label", button.title);
+  button.innerHTML = icon(active ? "Pause" : "Play");
 }
 function wireGuitarControls() {
+  updateEditButtons();
   const tools = $(".guitarTools");
   if (!tools) return;
-  loopButton();
   const toggle = $(".stylePicker"),
     panel = $("#guitarStyles");
   const expand = (open) => {
@@ -223,46 +314,12 @@ function wireGuitarControls() {
       toggle.focus();
     }
   };
-  const preview = $(".previewChords");
-  // A tap following a drag can lose its synthetic click on mobile.
-  let lastTouch = -Infinity;
-  preview.onpointerup = (e) => {
-    if (e.pointerType === "touch" && e.isPrimary && !preview.disabled) {
-      e.preventDefault();
-      lastTouch = performance.now();
-      previewPicks();
-    }
-  };
-  preview.onclick = (e) => {
-    if (!e.detail || performance.now() - lastTouch > 550) previewPicks();
-  };
-  for (const button of tools.querySelectorAll("[data-style],[data-mode]")) {
+  for (const button of tools.querySelectorAll("[data-style]")) {
     button.onclick = () => {
-      const { style, mode } = button.dataset;
       expand(false);
-      const focused = document.activeElement === button;
       if (button.getAttribute("aria-pressed") !== "true")
-        act("guitar", style ? { guitarStyle: style } : { guitarMode: mode });
-      if (mode && s.picks.length && prefs.notation !== "hide") {
-        const labels = guitarLabels(s.picks, mode);
-        const changes = labels
-          .map((label, i) =>
-            label === chordName(s.picks[i].x)
-              ? ""
-              : chordName(s.picks[i].x) + " → " + label,
-          )
-          .filter(Boolean);
-        toast(
-          changes.join("  ·  ") ||
-            (mode === "suggested"
-              ? tr("Your chords already fit.", "Các hợp âm đã hòa hợp.")
-              : labels.join(" · ")),
-        );
-      }
-      if (focused)
-        (style ? $(".stylePicker") : $('[data-mode="' + mode + '"]'))?.focus({
-          preventScroll: true,
-        });
+        act("guitar", { guitarStyle: button.dataset.style });
+      $(".stylePicker")?.focus({ preventScroll: true });
     };
   }
 }
@@ -305,6 +362,7 @@ function syncGuitarLoop() {
     s.guitarMode,
     s.guitarStyle,
     loopForm().bpm,
+    screen === 2 ? s.notes.map((n) => [n.id, n.text]) : null,
   ]);
   if (loop.signature === signature) return;
   let at = 0;
@@ -333,6 +391,23 @@ function startLoopBar(index, ids, signature) {
   const play = () => {
     if (loop !== guitarLoop) return;
     loop.bus = gain(audio, live.guitar, screen === 3 ? 0.6 : 0.84);
+    const lines =
+      screen === 2
+        ? s.notes.flatMap((n) =>
+            n.text
+              .split(/\n+/)
+              .filter((t) => t.trim())
+              .flatMap((t) => {
+                const words = t.trim().split(/\s+/);
+                const chunks = [];
+                for (let i = 0; i < words.length; i += 8)
+                  chunks.push({ id: n.id, words: words.slice(i, i + 8) });
+                return chunks;
+              }),
+          )
+        : [];
+    const sing = lines.length ? choir(audio, loop.bus) : null;
+    let verse = 0;
     let next = audio.currentTime + 0.008;
     function schedule() {
       if (loop !== guitarLoop) return;
@@ -352,6 +427,26 @@ function startLoopBar(index, ids, signature) {
         when,
         span,
       );
+      const line = lines[verse++ % lines.length];
+      if (line && !editing && !$(".tempoPanel")) {
+        const unit = span / line.words.length;
+        line.words.forEach((word, k) => {
+          const pitch = closestTone(
+            chord.triad,
+            [62, 65, 67, 64, 62, 64, 65, 62][k],
+            56,
+            72,
+          );
+          sing(
+            pitch,
+            word,
+            when + unit * k,
+            Math.min(0.85, unit * 0.86),
+            0.07,
+            0,
+          );
+        });
+      }
       loop.paint = setTimeout(
         () => {
           if (guitarLoop !== loop) return;
@@ -360,6 +455,18 @@ function startLoopBar(index, ids, signature) {
           $('.stalls button[data-sheep="' + ids[i] + '"]')?.classList.add(
             "audible",
           );
+          if (line && !editing) {
+            const paper = document.querySelector(
+              '.paper[data-paper="' + line.id + '"]',
+            );
+            if (paper) {
+              paper.classList.add("audible");
+              const r = paper.getBoundingClientRect(),
+                b = paper.parentElement.getBoundingClientRect();
+              if (r.bottom > b.bottom || r.top < b.top)
+                paper.scrollIntoView({ block: "nearest" });
+            }
+          }
           paintBacking();
           if (screen === 1)
             shareAction("preview", ids[i], Math.ceil(span * 1000) + 150);

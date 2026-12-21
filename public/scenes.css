@@ -66,9 +66,23 @@
 [data-stage="1"] .stalls button:active {
   scale: 1;
 }
-.stalls .overSlot {
-  outline: 3px dashed #fffced;
-  background: #a3dbea36;
+[data-stage="1"] .target.hit {
+  outline: none;
+  filter: none;
+}
+[data-stage="1"] .stalls .overSlot {
+  color: #284858;
+  border-color: var(--cream);
+  background: #ffefa9;
+  box-shadow:
+    0 4px #15394c55,
+    0 0 16px #ffe69050;
+  scale: 1.04;
+}
+[data-stage="1"] .stalls button.overSlot {
+  border-radius: 20%;
+  background: #fff4bc33;
+  box-shadow: inset 0 0 0 2px #fff5c8;
 }
 .pen:has(.landing) {
   overflow: visible;

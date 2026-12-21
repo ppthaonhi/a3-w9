@@ -35,6 +35,8 @@ const roomMessages = {
   save: ["Pinned a verse", "Đã dán lời"],
   editVerse: ["Edited a verse", "Đã sửa lời"],
   delete: ["Removed a verse", "Đã gỡ lời"],
+  undoEdit: ["Undid an edit", "Đã hoàn tác"],
+  clearPart: ["Cleared their part", "Đã xoá phần của mình"],
   restoreTake: ["Restored a draft", "Đã mở lại bản nháp"],
   voices: ["Changed the choir", "Đã chỉnh đồng ca"],
   clearBass: ["Cleared the bass notes", "Đã xoá các nốt bass"],
@@ -394,8 +396,8 @@ function drawPartner(state) {
     pin: ".stack",
     trash: ".bin",
     choir: ".openChoir",
-    listen: ".studioTools button:nth-child(2)",
-    undo: ".studioTools button:nth-child(3)",
+    listen: ".studioTools .previewChords",
+    undo: ".editDock .undoEdit",
     clear: ".clearAll",
     preview: ".previewChords",
     ready: "footer .primary",
@@ -412,6 +414,7 @@ document.addEventListener(
     if (!el) return;
     const actions = [
       [".draftButton", "drafts"],
+      [".studioTools .previewChords", "listen"],
       [".previewChords", "preview"],
       [".discardDraft,.bin", "trash"],
       [
@@ -422,7 +425,6 @@ document.addEventListener(
       [".closeSheet", "cancel"],
       [".openChoir", "choir"],
       [".keepVoices", "saved"],
-      [".studioTools button:nth-child(2)", "listen"],
     ];
     for (const [selector, action] of actions)
       if (el.matches(selector)) {

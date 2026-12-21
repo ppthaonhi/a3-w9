@@ -230,12 +230,16 @@ function replayTake() {
   let closed = false,
     timer;
   const bus = gain(audio, live.bass, 1);
+  // Start the take on a fresh downbeat, then release its backing with it.
+  if (guitarLoop) stopProgression();
+  previewPicks();
   isReplaying = true;
   bassStage();
   stopTake = () => {
     clearTimeout(timer);
     closed = true;
     isReplaying = false;
+    stopProgression();
     bus.gain.setTargetAtTime(0, audio.currentTime, 0.012);
     setTimeout(() => bus.disconnect(), 140);
     stopTake = () => {};
@@ -301,32 +305,11 @@ function bassStage() {
   );
   if (tapeChanged && count)
     $(".tape div").scrollLeft = $(".tape div").scrollWidth;
-  paintBassPanel(
-    $(".studioTools"),
-    recordControl() +
-      round(
-        isReplaying ? "Pause" : "Play",
-        "replayTake()",
-        isReplaying
-          ? tr("Stop playback", "Dừng phát")
-          : tr("Listen back", "Nghe lại"),
-      ) +
-      round(
-        "Undo2",
-        "stopTake();act('undo')",
-        tr("Undo last note", "Xoá nốt cuối"),
-      ) +
-      btn(tr("Clear all", "Xoá hết"), "clearBass()", "Trash2", "clearAll"),
-  );
+  paintBassPanel($(".studioTools"), stageTools());
   const record = $(".studioTools .rec");
   record.disabled = !!id && (recorderPending() || !!s.ready.length);
   updateReady();
-  document
-    .querySelectorAll(".studioTools button:not(.rec)")
-    .forEach(
-      (el, i) =>
-        (el.disabled = i === 1 ? !s.bass.some((t) => t.p === me) : !count),
-    );
+  updateEditButtons();
 }
 
 const paperColors = ["#fff8b9", "#ffced1", "#c2efd3", "#c8ecff"];
@@ -444,7 +427,7 @@ function writeNote(i, restored) {
   const section = $("section");
   section.innerHTML = `<div class="editor" style="--paper:${paperColors[color]}">
  <div class="sheet">
- <div class="pageHead">${backingControl()}<strong>${icon("Music2")} ${tr("Verse", "Đoạn")} ${String(ordinal).padStart(2, "0")}</strong>
+ <div class="pageHead">${backingControl()}${draftButton()}<strong>${icon("Music2")} ${tr("Verse", "Đoạn")} ${String(ordinal).padStart(2, "0")}</strong>
  <div class="swatches">${paperColors.map((c, k) => `<button style="background:${c}" aria-label="${colors[k]}" aria-pressed="${color === k}">${icon("Check")}</button>`).join("")}</div>
  <button class="closeSheet" aria-label="${tr("Close", "Đóng")}" onclick="closeNote()">${icon("X")}</button></div>
  <textarea maxlength="350" aria-label="${tr("Song lyrics", "Lời bài hát")}" placeholder="${tr("Write your lyrics here…", "Viết lời bài hát ở đây…")}">${esc(text)}</textarea>

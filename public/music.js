@@ -149,13 +149,22 @@ async function renderSong(remix) {
   await new Promise((r) => setTimeout(r, 25));
   levelRecording(buffer);
   if (prep && prep !== prepStage) return;
-  const premiere = prep
+  let premiere = prep
     ? await openCurtain(prep, { title, mix: form.style.id, plan })
     : null;
   if (prep && prep !== prepStage) return;
   if (!spectator && firstNight) {
     s.performed = true;
     saveProgress();
+  }
+  if (remix) {
+    if (remix.at) {
+      premiere = remix.at;
+      await new Promise((r) =>
+        setTimeout(r, Math.max(0, premiere - venue.now())),
+      );
+    }
+    if (!sec.isConnected || screen !== 4 || mixChoice !== remix.choice) return;
   }
   showConcert(sec, {
     premiere,
@@ -170,6 +179,7 @@ async function renderSong(remix) {
   });
   if (spectator) liveGuestControls();
   else installAlbum(title, cover, form, { buffer, plucks, sheet, picture });
+  if (!remix) syncArrangement();
 }
 function levelRecording(buffer) {
   // Preserve the stereo balance and allow true-peak headroom in the WAV.

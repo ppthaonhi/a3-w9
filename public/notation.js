@@ -203,7 +203,7 @@ async function sheetPdf(song) {
     bpm + " BPM",
     style.steps / 2 + "/4",
     key,
-    style.id === "lofi" ? "Swing" : "",
+    ["lofi", "swing"].includes(style.id) ? "Swing" : "",
   ]
     .filter(Boolean)
     .join("   ·   ");

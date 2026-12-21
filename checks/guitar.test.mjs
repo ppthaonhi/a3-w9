@@ -55,12 +55,13 @@ test("Switching C E to Suggested mix gives C F without mutating either sheep", (
   assert.deepEqual(list, picks([0, 4]));
   assert.equal(guitarHarmony(list, undefined).progression[1].root, 5);
 });
-test("All six picking options schedule distinct playable patterns for every sheep", () => {
+test("Six techniques plus legacy picking schedule distinct playable patterns for every sheep", () => {
   for (let x = 0; x < 24; x++) {
     const chord = { x, shape: voicing(x) };
     const patterns = new Set();
     for (const style of [
       "flock",
+      "tremolo",
       "strum",
       "finger",
       "classical",
@@ -85,7 +86,7 @@ test("All six picking options schedule distinct playable patterns for every shee
       }
       patterns.add(JSON.stringify(sandbox.plucks));
     }
-    assert.equal(patterns.size, 6);
+    assert.equal(patterns.size, 7);
   }
 });
 test("A swap respects Duo ownership and changing the shared part resets Ready", () => {
@@ -102,7 +103,7 @@ test("A swap respects Duo ownership and changing the shared part resets Ready", 
   change(room, 1, "guitar", { guitarMode: "suggested" });
   change(room, 0, "guitar", { guitarStyle: "muted" });
   change(room, 1, "guitar", { guitarMode: "???", guitarStyle: "bad" });
-  assert.equal(room.guitarMode, "suggested");
+  assert.equal(room.guitarMode, "original");
   assert.equal(room.guitarStyle, "muted");
 });
 test("Both modes require lyrics even with old skip requests", () => {
@@ -146,7 +147,17 @@ test("Loop BPM stays on the score, remix and listening link", () => {
   assert.equal(room.loopBpm, undefined);
   room.stage = 2;
   change(room, 1, "tempo", 100);
-  assert.equal(room.loopBpm, undefined);
+  assert.equal(room.loopBpm, 100);
+  room.stage = 3;
+  change(room, 0, "tempo", 155);
+  assert.equal(room.loopBpm, 155);
+  room.recordReady = [1];
+  change(room, 0, "tempo", 105);
+  assert.equal(room.loopBpm, 155);
+  room.stage = 4;
+  room.recordReady = [];
+  change(room, 0, "tempo", 125);
+  assert.equal(room.loopBpm, 155);
 });
 test("Shared instrumental and listening link keep the guitar choices without voices or unused text", async () => {
   const game = {
@@ -180,4 +191,43 @@ test("Shared instrumental and listening link keep the guitar choices without voi
   assert.equal(album.game.instrumental, true);
   assert.deepEqual(album.game.notes, []);
   assert.deepEqual(album.game.voices, []);
+});
+test("Undo and clear affect only one's own slots across a partner's edits", () => {
+  const room = { ...base(), names: ["A", "B"] };
+  room.picks[1].p = 1;
+  change(room, 0, "clearPart", { stage: 1, items: [] });
+  assert.deepEqual(room.picks, [{ x: 4, p: 1 }]);
+  change(room, 1, "replace", { from: 4, to: 6 });
+  change(room, 0, "undoEdit", { stage: 1, items: [0], slots: [0] });
+  assert.deepEqual(room.picks, [
+    { x: 0, p: 0 },
+    { x: 6, p: 1 },
+  ]);
+  room.stage = 2;
+  change(room, 1, "save", { text: "Clouds", color: 0 });
+  const peer = room.notes[0];
+  change(room, 0, "save", { text: "Soft", color: 1 });
+  change(room, 0, "clearPart", { stage: 2, items: [] });
+  assert.deepEqual(room.notes, [peer]);
+  change(room, 0, "undoEdit", {
+    stage: 2,
+    items: [{ text: "Soft", color: 1 }],
+    slots: [1],
+  });
+  assert.equal(room.notes[0], peer);
+  assert.equal(room.notes[1].text, "Soft");
+  assert.equal(room.notes[1].p, 0);
+});
+test("Each concert genre has its own arrangement within its meter", () => {
+  assert.equal(styles.length, 10);
+  assert.equal(new Set(styles.map((v) => v.id)).size, 10);
+  assert.equal(
+    new Set(styles.map((v) => JSON.stringify([v.bass, v.melody]))).size,
+    10,
+  );
+  for (const style of styles) {
+    assert.equal(style.melody.length, 4);
+    for (const p of [...style.bass, ...style.melody.flat()])
+      assert(p >= 0 && p < style.steps);
+  }
 });

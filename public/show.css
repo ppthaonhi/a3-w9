@@ -1072,7 +1072,9 @@ dialog:not(.scanMode) .duoTickets {
   .duoTickets .duoMember {
     margin: 0.3em 0;
   }
-  .duoTickets .concertSetup { align-self: end; }
+  .duoTickets .concertSetup {
+    align-self: end;
+  }
   .duoTickets .readyGroup {
     align-self: start;
     gap: 0.58em;
@@ -1334,5 +1336,48 @@ dialog:not(.scanMode) .duoTickets {
   translate: 0 -2px;
 }
 @media (max-height: 540px) {
-  .dressFan:not([hidden]) { font-size: 12px; padding: .68em .86em; }
+  .dressFan:not([hidden]) {
+    font-size: 12px;
+    padding: 0.68em 0.86em;
+  }
+}
+.riderNames:not(:empty) {
+  position: absolute;
+  bottom: calc(100% + 0.36em);
+  left: 28%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: safe center;
+  gap: 0.4em;
+  width: max-content;
+  max-width: min(59vw, 38em);
+  overflow-x: auto;
+  pointer-events: auto;
+  padding: 2px 3px 5px;
+  scrollbar-width: thin;
+  font-size: clamp(11px, 1.8vh, 17px);
+  font-weight: 700;
+}
+.riderNames span {
+  display: block;
+  white-space: nowrap;
+  background: var(--cream);
+  border: 1.5px solid var(--dark);
+  border-radius: 2em;
+  padding: 0.22em 0.62em;
+  box-shadow: 0 2px var(--dark);
+}
+.riderNames span:before {
+  content: "";
+  width: 0.64em;
+  aspect-ratio: 1;
+  background: var(--tag);
+  border: 1px solid;
+  margin-right: 0.36em;
+  display: inline-block;
+  border-radius: 50%;
+}
+.riderNames:has(:nth-child(4)) {
+  bottom: calc(100% + 1.8em);
 }

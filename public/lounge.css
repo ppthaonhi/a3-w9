@@ -1,6 +1,5 @@
 /* The floor is measured in relative coordinates on every device. */
 dialog.fanWardrobe {
-  --pad: clamp(30px, 5.2vh, 48px);
   width: min(95vw, 154vh, 1420px);
   height: min(87dvh, 66vw, 885px);
   max-width: 98vw;
@@ -244,52 +243,13 @@ dialog.fanWardrobe::backdrop {
 }
 .roomKeys {
   bottom: 5%;
-  right: 4%;
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
   background: #fffcedcc;
   font-size: 0.8em;
-  max-width: 56%;
+  max-width: 90%;
   text-align: center;
-}
-.pad {
-  position: absolute;
-  display: grid;
-  grid-template-columns: repeat(3, var(--pad));
-  gap: 0.23em;
-  left: 3.5%;
-  bottom: 4%;
-  z-index: 2;
-}
-.pad button {
-  border-radius: 32%;
-  border: 2px solid;
-  background: var(--cream);
-  box-shadow: 0 3px;
-  height: var(--pad);
-  touch-action: none;
-}
-.pad .ico {
-  width: 55%;
-  height: 55%;
-}
-.pad [data-way="up"] {
-  grid-column: 2;
-}
-.pad [data-way="up"] svg {
-  rotate: -90deg;
-}
-.pad [data-way="left"] {
-  grid-column: 1;
-}
-.pad [data-way="left"] svg {
-  rotate: 180deg;
-}
-.pad [data-way="down"] svg {
-  rotate: 90deg;
-}
-.pad button:active {
-  background: var(--sky);
-  translate: 0 2px;
-  box-shadow: 0 1px;
 }
 #guestList {
   position: absolute;
@@ -474,9 +434,7 @@ dialog.fanWardrobe::backdrop {
   .fanFits span {
     padding: 0.22em 0.08em;
   }
-  .roomKeys {
-    max-width: 61%;
-  }
+
   .floorBounds {
     inset: 38% 12% 24%;
   }

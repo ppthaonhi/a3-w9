@@ -1,6 +1,7 @@
 const cheerTypes = ["heart", "rose", "clap", "fireworks", "rocket", "sheep"];
 const guitarStyles = [
   "flock",
+  "tremolo",
   "finger",
   "strum",
   "bossa",
@@ -37,7 +38,7 @@ function fresh() {
     stage: 0,
     picks: [],
     guitarMode: "original",
-    guitarStyle: "flock",
+    guitarStyle: "finger",
     notes: [],
     bass: [],
     ready: [],
@@ -139,7 +140,26 @@ function restoreTake(s, p, take) {
     if (current.p !== p) merged.push(current);
     else if (at < part.length) merged.push(part[at++]);
   }
-  s[key] = merged.concat(part.slice(at));
+  // Undo can return a player's entries to their original slots. Never replace a peer.
+  if (
+    s.stage <= 2 &&
+    Array.isArray(take.slots) &&
+    take.slots.length === part.length
+  ) {
+    const restored = peers.slice();
+    for (let i = 0; i < part.length; i++) {
+      const pos = take.slots[i];
+      if (
+        !Number.isInteger(pos) ||
+        pos < 0 ||
+        pos >= limit ||
+        (i && pos <= take.slots[i - 1])
+      )
+        return false;
+      restored.splice(pos, 0, part[i]);
+    }
+    s[key] = restored;
+  } else s[key] = merged.concat(part.slice(at));
   if (s.stage === 3) {
     s.voices ??= [];
     s.voices[p] = take.voices?.slice() ?? null;
@@ -149,8 +169,8 @@ function restoreTake(s, p, take) {
     s.names.length === 1 &&
     validGuitar(take.guitarMode, take.guitarStyle)
   ) {
-    s.guitarMode = take.guitarMode;
-    s.guitarStyle = take.guitarStyle;
+    s.guitarMode = "original";
+    s.guitarStyle = take.guitarStyle === "flock" ? "finger" : take.guitarStyle;
     if (validTempo(take.loopBpm)) s.loopBpm = take.loopBpm;
     else delete s.loopBpm;
   }
@@ -206,29 +226,25 @@ function change(s, p, a, x) {
       if (votes.length === 1) a = "cancelRecording";
       resetRecorder(s);
     }
-  } else if (a === "tempo" && s.stage === 1) {
+  } else if (
+    a === "tempo" &&
+    [1, 2, 3].includes(s.stage) &&
+    !s.recordReady?.length
+  ) {
     if (x !== null && !validTempo(x)) return;
     if ((s.loopBpm ?? null) === x) return;
     if (x === null) delete s.loopBpm;
     else s.loopBpm = x;
     s.ready = [];
   } else if (a === "guitar" && s.stage === 1) {
-    if (x?.guitarStyle !== undefined && !guitarStyles.includes(x.guitarStyle))
-      return;
     if (
-      x?.guitarMode !== undefined &&
-      !["original", "suggested"].includes(x.guitarMode)
+      !guitarStyles.includes(x?.guitarStyle) ||
+      x.guitarStyle === "flock" ||
+      x.guitarStyle === s.guitarStyle
     )
       return;
-    const mode = x?.guitarMode ?? s.guitarMode ?? "original";
-    const style = x?.guitarStyle ?? s.guitarStyle ?? "flock";
-    if (
-      !validGuitar(mode, style) ||
-      (mode === s.guitarMode && style === s.guitarStyle)
-    )
-      return;
-    s.guitarStyle = style;
-    s.guitarMode = mode;
+    s.guitarStyle = x.guitarStyle;
+    s.guitarMode = "original";
     s.ready = [];
   } else if (a === "replace" && s.stage === 1) {
     const slot = s.picks.find((t) => t.p === p && t.x === x?.from);
@@ -242,6 +258,8 @@ function change(s, p, a, x) {
       return;
     slot.x = x.to;
     s.ready = [];
+  } else if (a === "undoEdit" || a === "clearPart") {
+    if (![1, 2].includes(s.stage) || !restoreTake(s, p, x)) return;
   } else if (a === "restoreTake") {
     if (!restoreTake(s, p, x)) return;
   } else if (
@@ -354,9 +372,9 @@ function change(s, p, a, x) {
   )
     resetRecorder(s);
   // Upgrade active sessions while leaving finished, previously shared albums intact.
-  if (!s.guitarMode && s.stage < 4) {
+  if (s.stage < 4) {
     s.guitarMode = "original";
-    s.guitarStyle = "flock";
+    if (!s.guitarStyle || s.guitarStyle === "flock") s.guitarStyle = "finger";
   }
   s.v++;
   // Confirmed edits only. Gestures and private drafts never enter this feed.

@@ -293,7 +293,8 @@ body[data-stage]:not([data-stage="4"]) main header {
   padding: 0 2vw;
 }
 body[data-stage]:not([data-stage="4"]) header h1 {
-  font-weight: 900;
+  font-weight: 700;
+  font-synthesis: none;
   letter-spacing: -0.028em;
   line-height: 1.15;
   font-size: clamp(25px, calc(5vh * var(--size)), 52px);
@@ -528,10 +529,15 @@ body[data-stage="1"] main section {
   box-shadow: 0 3px #27465a8a;
 }
 .stalls .emptyStall {
-  border-radius: 22%;
-  color: #e0f0ec;
-  background: #8ed0d321;
-  border-color: #ccf1efac;
+  border-radius: 24%;
+  color: #e2f8f4;
+  background: #a2e2e522;
+  border: 2px solid #bde5ea82;
+  transition:
+    background 0.14s,
+    border-color 0.14s,
+    color 0.14s,
+    scale 0.14s;
 }
 @media (max-height: 610px) and (orientation: landscape) {
   body[data-stage="1"] main {

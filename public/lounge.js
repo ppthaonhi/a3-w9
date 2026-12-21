@@ -85,10 +85,6 @@ function fanOptions() {
   );
 }
 function loungeMarkup() {
-  const dirNames = tr(
-    ["Up", "Left", "Down", "Right"],
-    ["Lên", "Trái", "Xuống", "Phải"],
-  );
   return `<div class="loungeTop">
   <h2 id="fittingTitle">${roomLabel()}</h2>
   <button class="headCount" aria-expanded="false" aria-controls="guestList">${icon("Users")}<b></b>${icon("ChevronRight")}</button>
@@ -99,8 +95,7 @@ function loungeMarkup() {
   ${greenRoomArt()}
   <div class="floorBounds"></div>
   <span class="hallStep"></span>
-  <div class="pad" role="group" aria-label="${tr("Move your sheep", "Di chuyển cừu")}">${["up", "left", "down", "right"].map((d, i) => `<button type="button" aria-label="${dirNames[i]}" data-way="${d}">${icon("ArrowRight")}</button>`).join("")}</div>
-  <span class="roomKeys">${tr("Tap the grass or use arrow keys", "Chạm vào cỏ hoặc dùng phím mũi tên")}</span>
+  <span class="roomKeys">${tr("Tap or drag on the grass to walk", "Chạm hoặc kéo trên cỏ để di chuyển")}</span>
   <div id="guestList" hidden></div>
  </div>
  <div class="dressing">
@@ -523,24 +518,6 @@ function dressFan(info) {
   listen(window, "keyup", (e) => keys.delete(binds[e.key.toLowerCase()]));
   listen(window, "blur", release);
   listen(document, "visibilitychange", release);
-  for (const button of panel.querySelectorAll("[data-way]")) {
-    const dir = button.dataset.way;
-    button.onpointerdown = (e) => {
-      e.preventDefault();
-      button.setPointerCapture?.(e.pointerId);
-      press(dir);
-    };
-    button.onpointerup =
-      button.onpointercancel =
-      button.onlostpointercapture =
-        () => keys.delete(dir);
-    button.onclick = (e) => {
-      if (!e.detail) {
-        press(dir);
-        keys.delete(dir);
-      }
-    };
-  }
   function goTo(e) {
     const rect = floor.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
@@ -553,7 +530,7 @@ function dressFan(info) {
     nextFrame();
   }
   field.onpointerdown = (e) => {
-    if (e.target.closest(".pad,#guestList")) return;
+    if (e.target.closest("#guestList")) return;
     if (!people.hidden) {
       showRoster(false);
       return;

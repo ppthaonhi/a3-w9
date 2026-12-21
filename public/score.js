@@ -338,6 +338,13 @@ function guitarBar(
         !!(p % 2),
         rng,
       );
+  } else if (style === "tremolo") {
+    // Classical p-a-m-i: the thumb moves below three repeated treble notes.
+    [0, 1, -3, 1].forEach((n, i) => {
+      pluck(n, 2 * i, 0.63, 2.9);
+      for (const p of [0.5, 1, 1.5])
+        pluck(-1, 2 * i + p, p === 0.5 ? 0.46 : 0.39, 0.56);
+    });
   } else if (style === "classical") {
     [0, 1, -3, -2, -1, -2, -3, 1].forEach((n, p) =>
       pluck(n, p, p === 0 ? 0.77 : p === 4 ? 0.68 : 0.54, 4.8),
@@ -590,6 +597,86 @@ const styles = [
     contour: [5, 0, 7, 4, 2, 5, -2, -5],
     level: 0.072,
   },
+  {
+    id: "reggae",
+    name: "Reggae",
+    bpm: 82,
+    steps: 8,
+    range: 63,
+    bass: [0, 3, 6],
+    melody: [
+      [1, 3, 5],
+      [0, 3, 5, 7],
+      [1, 2, 5, 6],
+      [1, 4, 7],
+    ],
+    contour: [2, 5, 0, -2, 2, 4, 2, -3],
+    level: 0.085,
+  },
+  {
+    id: "swing",
+    name: "Swing jazz",
+    bpm: 134,
+    steps: 8,
+    range: 64,
+    bass: [0, 2, 4, 6],
+    melody: [
+      [0, 1, 3, 4, 6],
+      [1, 2, 5, 7],
+      [0, 2, 3, 5, 6],
+      [1, 3, 4, 7],
+    ],
+    contour: [-3, 0, 4, 7, 5, 3, 0, 2],
+    level: 0.082,
+  },
+  {
+    id: "rock",
+    name: "Indie rock",
+    bpm: 138,
+    steps: 8,
+    range: 66,
+    bass: [0, 1, 3, 4, 5, 7],
+    melody: [
+      [0, 2, 3, 5],
+      [0, 1, 2, 4, 6],
+      [0, 2, 4, 5, 7],
+      [0, 3, 4, 6],
+    ],
+    contour: [0, 5, 5, 7, 2, 2, 4, -2],
+    level: 0.102,
+  },
+  {
+    id: "ballad",
+    name: "Piano ballad",
+    bpm: 70,
+    steps: 8,
+    range: 62,
+    bass: [0, 4],
+    melody: [
+      [0, 3, 5],
+      [0, 2, 4],
+      [0, 2, 3, 6],
+      [1, 4],
+    ],
+    contour: [-2, 2, 5, 4, 2, 0, -3, 0],
+    level: 0.075,
+  },
+  {
+    id: "funk",
+    name: "Funk",
+    bpm: 107,
+    steps: 8,
+    range: 64,
+    bass: [0, 1, 3, 5, 7],
+    melody: [
+      [0, 1, 3, 6],
+      [1, 3, 4, 7],
+      [0, 2, 3, 5, 7],
+      [1, 4, 5, 6],
+    ],
+    contour: [0, 7, 2, -3, 5, 0, 4, 2],
+    level: 0.092,
+  },
 ];
 function automaticMix(picks) {
   // A player's accessory choices influence the backing band. Give the first
@@ -751,7 +838,16 @@ function arrange(
     const t = bar * barSec,
       unit = beat / 2;
     const at = (p) =>
-      t + unit * (p + (id === "lofi" && p % 2 === 1 ? 0.29 : 0));
+      t +
+      unit *
+        (p +
+          (p % 2 === 1
+            ? id === "swing"
+              ? 1 / 3
+              : id === "lofi"
+                ? 0.29
+                : 0
+            : 0));
     const lineIndex = Math.floor((bar * lines.length) / bars);
     const words = instrumental ? [] : lines[lineIndex].trim().split(/\s+/);
     if (lastLine !== lineIndex) {
@@ -839,6 +935,51 @@ function arrange(
       drums(0, [0, 3, 4, 7], 0.146);
       drums(1, bar % 2 ? [2, 4] : [0, 3, 6], 0.066);
       drums(2, [0, 1, 2, 3, 4, 5, 6, 7], 0.067);
+    } else if (id === "reggae") {
+      // One drop on beat three, with short piano upbeats.
+      for (const p of [1, 3, 5, 7]) chordKeys("piano", p, 0.51, 0.127);
+      drums(0, [4], 0.27);
+      drums(1, [4], 0.156);
+      drums(2, chorus ? [0, 1, 3, 4, 5, 7] : [1, 3, 5, 7], 0.071);
+      if (chorus) chordKeys("pad", 0, 6, 0.04);
+    } else if (id === "swing") {
+      chordKeys("piano", bar % 2 ? 1 : 0, 1.42, 0.13);
+      chordKeys("piano", 3, 1.4, 0.09);
+      chordKeys("piano", chorus ? 5 : 6, 1.05, 0.115);
+      drums(2, [0, 2, 3, 4, 6, 7], 0.085);
+      drums(1, [2, 6], 0.09);
+      drums(0, [0, 4], 0.14);
+    } else if (id === "rock") {
+      for (const p of [0, 3, 4, 6]) {
+        for (const n of shape.slice(0, 2))
+          tone("synth", n.midi, at(p), unit * 1.35, 0.127, p % 2);
+      }
+      if (chorus) chordKeys("pad", 0, 7.8, 0.06);
+      drums(0, bar % 2 ? [0, 3, 4, 5] : [0, 1, 4], 0.285);
+      drums(1, [2, 6], 0.217);
+      drums(2, chorus ? [0, 1, 2, 3, 4, 5, 6, 7] : [0, 2, 4, 6], 0.079);
+    } else if (id === "ballad") {
+      chordKeys("pad", 0, 8, 0.056);
+      [0, -3, -2, -1, -2, -3].forEach((n, k) =>
+        tone(
+          "piano",
+          shape.at(n).midi + (chorus ? 12 : 0),
+          at([0, 1, 2, 4, 5, 6][k]),
+          unit * 3.6,
+          k % 3 ? 0.184 : 0.24,
+          k % 2,
+        ),
+      );
+      if (chorus) {
+        drums(0, [0], 0.134);
+        drums(2, [2, 6], 0.045);
+      }
+    } else if (id === "funk") {
+      for (const p of [1.5, 3, 4.5, 7]) chordKeys("synth", p, 0.44, 0.097);
+      if (chorus) chordKeys("piano", 2, 1.1, 0.13);
+      drums(0, [0, 1.5, 3.5, 5], 0.247);
+      drums(1, [2, 6], 0.17);
+      drums(2, [0, 1, 1.5, 3, 4, 5, 5.5, 7], 0.07);
     } else if (id === "lofi") {
       chordKeys("piano", 0, 7, 0.135);
       chordKeys("piano", 5, 3, 0.097);

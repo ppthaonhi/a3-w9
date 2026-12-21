@@ -125,6 +125,7 @@ function receiveHall(info) {
     syncFanSetup(info);
     if (info.attending && info.mixed && !guestMix) loadLiveMix(info.mixed);
   }
+  syncArrangement();
   if (!venue.poll) queueHall();
 }
 // Nearby tabs only exchange a wake-up. The server remains authoritative across devices.
@@ -1096,7 +1097,7 @@ function liveGuestControls() {
   $(".downloadButton").remove();
   $(".guestMix").innerHTML =
     icon("Radio") +
-    `<span>${tr("Audience", "Khán giả")}</span> <b class="fanTotal"></b>`;
+    `<span>${esc(styles.find((t) => t.id === $("section").dataset.genre)?.name || audienceTitle())}</span> <b class="fanTotal"></b>`;
   refreshSeats();
 }
 function offerAudioSync(sec, at, duration, play) {

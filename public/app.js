@@ -47,7 +47,6 @@ function modal(t, b) {
 }
 function controls() {
   $("nav").innerHTML =
-    (screen >= 1 && screen <= 3 ? draftButton() : "") +
     (screen
       ? audienceNav() + round("House", "home()", tr("Lobby", "Về sảnh"))
       : "") +
@@ -67,8 +66,8 @@ function help() {
   modal(
     tr("How to play", "Cách chơi"),
     tr(
-      "<p>Play solo or send a Duo room code to a friend. Share the audience QR in the lobby. In the waiting room, dress your sheep and tap the grass or use the arrow keys to walk. Guests who tap Ready join the concert after Stage 3.</p><p>Hold a sheep to hear its chord. Each accessory shape has a picking style. Tap a colour above the pen to highlight a chord family. Tap it again to see the whole flock. Choose 2–4 sheep in total. Each Duo player can pick up to two. Drag into the right pen, then drag your sheep there to change the chord order. Tap to return one.</p><p>Tap BPM to change the tempo. Turn on Loop while you write or play bass to hear the same chords. Pin at least one verse to the wall. Try the bass sheep freely. Play a bass string to unlock Ready. Tap Record in Solo. In Duo, both players tap Ready to record. Either player can stop the take for both. Make a record, then try different mixes at the concert. Send hearts and roses from the stage to your audience. Open the share icon to see the album and invite listeners.</p><p>Both players confirm before each stage. A coral tag shows which sheep your partner is playing. Only the author can edit a signed verse.</p>",
-      "<p>Chơi Solo hoặc tạo phòng Duo rồi gửi mã cho bạn. Chia sẻ QR khán giả ngay tại sảnh. Trong phòng chờ, thay đồ cho cừu rồi chạm vào cỏ hoặc dùng phím mũi tên để đi lại. Khách bấm Sẵn sàng sẽ vào buổi diễn sau chặng 3. Cả hai cần xác nhận để bắt đầu và qua từng chặng. Chỉ người ký tên trên giấy mới có thể sửa hoặc bỏ tờ giấy đó.</p><p>Giữ cừu để nghe hợp âm. Kiểu phụ kiện cho biết cách gảy. Chạm vào một màu phía trên chuồng để làm nổi bật nhóm hợp âm. Chạm lại để xem cả đàn. Kéo cừu sang chuồng phải. Chọn tổng cộng 2–4 con. Trong Duo, mỗi người chọn tối đa 2 con. Kéo cừu trong chuồng phải để đổi thứ tự. Chạm để trả cừu về.</p><p>Chạm BPM để chỉnh tốc độ. Bật Lặp để nghe lại vòng hợp âm khi viết lời và chơi bass. Dán ít nhất một đoạn lời lên tường. Chơi thử tuỳ thích. Thử một dây bass để bật nút Sẵn sàng qua chặng. Trong Solo, bấm Thu bass. Trong Duo, cả hai phải bấm Sẵn sàng để thu. Một người bấm Dừng thu sẽ dừng cho cả hai. Tạo đĩa rồi thử các kiểu phối khác nhau tại buổi diễn. Gửi tim và hoa từ sân khấu đến khán giả. Mở nút chia sẻ để xem album và mời bạn nghe.</p><p>Trong Duo, thẻ tên màu hồng cho biết bạn chơi cùng đang cầm con nào.</p>",
+      "<p>Play solo or send a Duo room code to a friend. Share the audience QR in the lobby. In the waiting room, dress your sheep and tap the grass or use the arrow keys to walk. Guests who tap Ready join the concert after Stage 3.</p><p>Hold a sheep to hear its chord. Choose a guitar technique on the bottom bar. Tap a colour above the pen to highlight a chord family. Tap it again to see the whole flock. Choose 2–4 sheep in total. Each Duo player can pick up to two. Drag into the right pen, then drag your sheep there to change the chord order. Tap to return one.</p><p>Tap BPM to change the tempo. Tap Play to hear your chords or follow the pinned lyrics. Use Loop to practise bass over the guitar. Tap the book to save drafts. Pin at least one verse to the wall. Try the bass sheep freely. Play a bass string to unlock Ready. Tap Record in Solo. In Duo, both players tap Ready to record. Either player can stop the take for both. Make a record, then try different mixes at the concert. Send hearts and roses from the stage to your audience. Open the share icon to see the album and invite listeners.</p><p>Both players confirm before each stage. A coral tag shows which sheep your partner is playing. Only the author can edit a signed verse.</p>",
+      "<p>Chơi Solo hoặc tạo phòng Duo rồi gửi mã cho bạn. Chia sẻ QR khán giả ngay tại sảnh. Trong phòng chờ, thay đồ cho cừu rồi chạm vào cỏ hoặc dùng phím mũi tên để đi lại. Khách bấm Sẵn sàng sẽ vào buổi diễn sau chặng 3. Cả hai cần xác nhận để bắt đầu và qua từng chặng. Chỉ người ký tên trên giấy mới có thể sửa hoặc bỏ tờ giấy đó.</p><p>Giữ cừu để nghe hợp âm. Chọn kỹ thuật đàn ở thanh dưới. Chạm vào một màu phía trên chuồng để làm nổi bật nhóm hợp âm. Chạm lại để xem cả đàn. Kéo cừu sang chuồng phải. Chọn tổng cộng 2–4 con. Trong Duo, mỗi người chọn tối đa 2 con. Kéo cừu trong chuồng phải để đổi thứ tự. Chạm để trả cừu về.</p><p>Chạm BPM để chỉnh tốc độ. Bấm Phát để nghe hợp âm hoặc dò theo lời đã dán. Bật Lặp để tập bass cùng guitar. Bấm cuốn sách để lưu bản nháp. Dán ít nhất một đoạn lời lên tường. Chơi thử tuỳ thích. Thử một dây bass để bật nút Sẵn sàng qua chặng. Trong Solo, bấm Thu bass. Trong Duo, cả hai phải bấm Sẵn sàng để thu. Một người bấm Dừng thu sẽ dừng cho cả hai. Tạo đĩa rồi thử các kiểu phối khác nhau tại buổi diễn. Gửi tim và hoa từ sân khấu đến khán giả. Mở nút chia sẻ để xem album và mời bạn nghe.</p><p>Trong Duo, thẻ tên màu hồng cho biết bạn chơi cùng đang cầm con nào.</p>",
     ),
   );
 }
@@ -356,6 +355,40 @@ async function writeRoom() {
   }
 }
 function act(a, x) {
+  if (
+    ![1, 2].includes(screen) ||
+    screen !== s.stage ||
+    ![
+      "pick",
+      "replace",
+      "place",
+      "return",
+      "reorder",
+      "delete",
+      "save",
+      "restoreTake",
+      "clearPart",
+    ].includes(a)
+  )
+    return sendEdit(a, x);
+  const before = editSnapshot();
+  const historyStage = screen;
+  const promise = sendEdit(a, x);
+  const remember = () => {
+    if (
+      historyStage !== screen ||
+      JSON.stringify(before) === JSON.stringify(editSnapshot())
+    )
+      return;
+    editHistory.push(before);
+    if (editHistory.length > 40) editHistory.shift();
+    updateEditButtons();
+  };
+  if (!id || immediateActions.has(a)) remember();
+  else promise.then(remember);
+  return promise;
+}
+function sendEdit(a, x) {
   if (!id) return soloAction(a, x);
   if (a === "poll") return readRoom();
   if (a === "bass") {
@@ -459,6 +492,10 @@ function updateReady() {
     (screen === 3 && (!bassDone || recording || recorderPending()));
 }
 function render() {
+  if (s.stage >= 1 && s.stage <= 3) {
+    s.guitarMode = "original";
+    if (!s.guitarStyle || s.guitarStyle === "flock") s.guitarStyle = "finger";
+  }
   const { titles, tips } = headings();
   if (drag) {
     if (screen === 1 && s.stage === 1) {
@@ -477,14 +514,14 @@ function render() {
     }
     $(".tempoPanel")?.close();
     stopProgression();
+    editHistory.length = 0;
     screen = s.stage;
     trackStage();
     advanceShow();
     document.body.dataset.stage = screen;
     controls();
     main.innerHTML = `${screen === 2 ? insideBarn() : screen === 3 ? bassMeadow() : ""}${!id && screen < 4 ? wordmark(true) : ""}${stageProgress(screen)}<header><h1>${titles[screen]}</h1><div class="stageHint">${tips[screen]}</div></header><section></section><footer></footer>`;
-    if (screen === 2 || screen === 3)
-      main.insertAdjacentHTML("beforeend", backingControl());
+    if (screen === 3) main.insertAdjacentHTML("beforeend", backingControl());
     startTogether(screen);
     syncWire();
     if (screen === 4) return finalSong();
@@ -552,7 +589,7 @@ function render() {
     if (screen === 3) paintBassPanel($("footer"), actions);
     else {
       $("footer").innerHTML = actions;
-      if (screen === 1) wireGuitarControls();
+      wireGuitarControls();
     }
     updateReady();
   }

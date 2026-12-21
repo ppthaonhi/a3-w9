@@ -541,7 +541,7 @@ function showConcert(
     (premiere ? " openingNight" : "");
   sec.style.setProperty("--beat", beat + "s");
   sec.innerHTML = `<div class="scenery"></div>
-   <button class="mixPick" title="${tr("Change arrangement", "Đổi bản phối")}">${icon("Shuffle")}<span>${style.name}</span></button>
+   <button class="mixPick" aria-haspopup="dialog" title="${tr("Change arrangement", "Đổi bản phối")}">${icon("Shuffle")}<span>${style.name}</span>${icon("ChevronRight")}</button>
    <div class="turntable"><div class="hooves"></div><button type="button" class="disc" aria-label="${toggleLabel}">${cover}</button></div>
    <div id="lyric"></div>
    <div class="concertDock"><div class="transport">
@@ -552,7 +552,7 @@ function showConcert(
    <button type="button" class="round shareButton" aria-haspopup="dialog" title="${tr("Share", "Chia sẻ")}" aria-label="${tr("Share", "Chia sẻ")}">${icon("Share2")}</button>
    <button type="button" class="round downloadButton" aria-haspopup="dialog" title="${tr("Download", "Tải xuống")}" aria-label="${tr("Download", "Tải xuống")}">${icon("Download")}</button></div><div class="cheers" role="group" aria-label="${tr("Cheer for the band", "Cổ vũ ban nhạc")}"></div></div>`;
   if (cast.venue) attachAudience(sec);
-  if (artist && premiere && !prefs.still) {
+  if (artist && premiere && !remix && !prefs.still) {
     sec.insertAdjacentHTML(
       "beforeend",
       `<svg class="stageReveal" viewBox="-487 0 974 520" preserveAspectRatio="none" aria-hidden="true">${velvetDrape(0, 532)}</svg>`,
@@ -799,20 +799,14 @@ function showConcert(
     playhead === 0
   )
     play();
+  sec.dataset.genre = style.id;
+  sec.dataset.mixed = String(venue.state?.mixed || 0);
   if (guestId || spectator) {
     const guestLabel = $(".mixPick");
     guestLabel.outerHTML = `<span class="mixPick guestMix">${icon("Headphones")}${style.name}</span>`;
     return;
   }
   $(".mixPick").onclick = () => {
-    if (venue.joined() && venue.now() < venue.state.starts + duration * 1000) {
-      return toast(
-        tr(
-          "Change the mix after the live performance.",
-          "Bạn có thể đổi bản phối khi buổi diễn kết thúc.",
-        ),
-      );
-    }
     const descriptions = tr(
       [
         "Nylon guitar · Strings · 3/4",
@@ -820,6 +814,11 @@ function showConcert(
         "Electric piano · Swing",
         "Synth · Four-on-the-floor",
         "Bells · Soft pads · 3/4",
+        "Offbeat keys · One drop",
+        "Swing eighths · Walking bass",
+        "Driving kick · Power chords",
+        "Piano arpeggios · Strings",
+        "Syncopated bass · Short synth stabs",
       ],
       [
         "Guitar nylon · Dàn dây · Nhịp 3/4",
@@ -827,11 +826,16 @@ function showConcert(
         "Piano điện · Nhịp swing",
         "Synth · Trống bốn phách",
         "Chuông · Bè nền · Nhịp 3/4",
+        "Piano lệch phách · Trống one drop",
+        "Nhịp swing · Bass bước đều",
+        "Trống mạnh · Hợp âm quãng năm",
+        "Piano rải · Dàn dây",
+        "Bass đảo phách · Synth ngắt",
       ],
     );
     const original = automaticMix(s.picks);
     modal(
-      tr("Change arrangement", "Đổi bản phối"),
+      tr("Music genre", "Thể loại nhạc"),
       "<p>" +
         guitarLabels(s.picks, s.guitarMode, true).join(" · ") +
         '</p><div class="mixMenu">' +
@@ -858,45 +862,94 @@ function showConcert(
             if (!playing) play();
             return;
           }
-          pause();
-          observer.disconnect();
-          const previous = mixChoice;
-          mixChoice = el.dataset.id;
-          playhead = 0;
-          const btn = $(".mixPick");
-          btn.disabled = true;
-          btn.querySelector("span").textContent = tr("Mixing…", "Đang phối…");
-          toggle.disabled = disc.disabled = seek.disabled = true;
-          document
-            .querySelectorAll(".transport .round, #track button")
-            .forEach((el) => (el.disabled = true));
-          try {
-            await finalSong(true);
-          } catch (error) {
-            console.error(error);
-            mixChoice = previous;
-            saveProgress();
-            observer.observe(sec);
-            observer.observe($(".progress"));
-            document
-              .querySelectorAll(".transport .round, #track button")
-              .forEach((el) => (el.disabled = false));
-            btn.disabled =
-              toggle.disabled =
-              disc.disabled =
-              seek.disabled =
-                false;
-            btn.querySelector("span").textContent = style.name;
-            toast(
-              tr(
-                "Could not remix. Please retry.",
-                "Chưa phối được. Hãy thử lại.",
-              ),
+          const choice = el.dataset.id;
+          if (
+            venue.joined() &&
+            venue.state?.mixed &&
+            venue.state.starts &&
+            !demoConcert
+          ) {
+            const done = busySheep(
+              tr("Changing the live mix…", "Đang đổi bản phối trực tiếp…"),
+              250,
             );
-          }
+            try {
+              await hallCall("remix", {
+                mixed: venue.state.mixed,
+                mix: choice,
+              });
+              notifyHall();
+            } catch (error) {
+              if (error.message === "404") await playArrangement(choice);
+              else
+                toast(
+                  tr(
+                    "Couldn't change the live mix. Try again.",
+                    "Chưa thể đổi bản phối. Hãy thử lại.",
+                  ),
+                );
+            } finally {
+              done();
+            }
+          } else await playArrangement(choice);
         }),
     );
   };
+}
+async function playArrangement(choice, at = 0) {
+  const sec = $("section");
+  if (!sec?.dataset.genre || screen !== 4 || sec.remixing) return;
+  sec.remixing = true;
+  const old = sec.dataset.genre;
+  if (dialog.open && dialog.querySelector(".mixMenu")) dialog.close();
+  stopConcert();
+  const previous = mixChoice;
+  const prevHead = playhead;
+  mixChoice = choice;
+  playhead = 0;
+  sec.inert = true;
+  try {
+    await finalSong({ at, choice });
+  } catch (error) {
+    console.error(error);
+    if (sec.isConnected && screen === 4) {
+      mixChoice = previous;
+      playhead = prevHead;
+      saveProgress();
+      await finalSong();
+      toast(
+        tr("Could not remix. Please retry.", "Chưa phối được. Hãy thử lại."),
+      );
+    }
+  } finally {
+    sec.inert = false;
+    sec.remixing = false;
+    if (sec.isConnected && old !== sec.dataset.genre) syncArrangement();
+  }
+}
+function syncArrangement() {
+  const info = venue.state;
+  const sec = $("section");
+  if (
+    !venue.joined() ||
+    !info.arrangement ||
+    !info.starts ||
+    screen !== 4 ||
+    !sec?.querySelector(".mixPick:not(.roomBadge)") ||
+    !sec.dataset.genre ||
+    sec.remixing ||
+    guestId ||
+    demoConcert ||
+    (spectator && !info.attending)
+  )
+    return;
+  if (
+    sec.dataset.genre === info.arrangement &&
+    +sec.dataset.mixed === info.mixed
+  )
+    return;
+  if (spectator) guestMix = info.mixed;
+  return playArrangement(info.arrangement, info.starts);
 }
 
 // This real audience is part of the live concert only. Keep it out of both WAVs.

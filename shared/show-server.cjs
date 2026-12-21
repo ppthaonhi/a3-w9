@@ -55,6 +55,7 @@ function progress(state, body) {
   if (stage !== state.stage) {
     state.events = [];
     state.mixed = state.starts = 0;
+    delete state.arrangement;
     for (const visitor of state.people) visitor.ready = false;
   }
   state.rev = rev;
@@ -71,7 +72,8 @@ async function showAPI(
   const { a, secret, ticket, visitor } = body;
   const musician = valid(secret);
   if (!musician && !valid(ticket)) return failure(400);
-  if (["progress", "open", "mix"].includes(a) && !musician) return failure(403);
+  if (["progress", "open", "mix", "remix"].includes(a) && !musician)
+    return failure(403);
   if (a === "close") {
     if (!musician) return failure(403);
     await store.run("DELETE FROM shows WHERE secret=?", secret);
@@ -187,6 +189,37 @@ async function showAPI(
         score = JSON.stringify(song);
         v.mixed = now;
       }
+    } else if (a === "remix") {
+      // Only the genre changes. Keep the canonical score, voices and cover intact.
+      if (v.stage !== 4 || !v.starts || body.mixed !== v.mixed)
+        return failure(409);
+      if (
+        ![
+          "folk",
+          "bossa",
+          "lofi",
+          "pop",
+          "dream",
+          "reggae",
+          "swing",
+          "rock",
+          "ballad",
+          "funk",
+        ].includes(body.mix)
+      )
+        return failure(400);
+      const prev = await store.first(
+        "SELECT score FROM shows WHERE ticket=? AND version>=?",
+        row.ticket,
+        row.version,
+      );
+      if (!prev?.score) return failure(409);
+      const song = JSON.parse(prev.score);
+      song.mix = body.mix;
+      score = JSON.stringify(song);
+      v.arrangement = body.mix;
+      v.mixed = Math.max(now, v.mixed + 1);
+      v.starts = now + 1700;
     } else if (a === "ready" && seat) {
       if (v.mixed && body.mixed === v.mixed) seat.ready = true;
     } else if (a === "event") {
@@ -254,6 +287,7 @@ async function showAPI(
       stage: v.stage,
       title: v.title,
       mixed: v.mixed,
+      arrangement: v.arrangement,
       starts: v.starts,
     };
     if (a !== "info") {

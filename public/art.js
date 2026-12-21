@@ -148,10 +148,21 @@ function boardTruck(people) {
   const bed = $(".truckGuests");
   if (!bed) return;
   const manifest = people
-    .map((p) => [p.id, p.accent, p.fleece, p.outfit].join(":"))
+    .map((p) => [p.id, p.accent, p.fleece, p.outfit, p.name].join(":"))
     .join(",");
   if (manifest === bed.dataset.manifest) return;
   bed.dataset.manifest = manifest;
+  const tags = $("#truck .riderNames");
+  if (tags) {
+    tags.replaceChildren(
+      ...people.map(({ name, accent, id }) => {
+        const pill = document.createElement("span");
+        pill.textContent = pill.title = name;
+        pill.style.setProperty("--tag", fanColor(id, accent));
+        return pill;
+      }),
+    );
+  }
   const seats = new Map(
     Array.from(bed.children, (el) => [+el.dataset.rider, el]),
   );
@@ -522,7 +533,7 @@ $("#land").innerHTML =
   ) +
   '<div id="truck">' +
   truck() +
-  "</div>";
+  '<div class="riderNames" aria-live="polite"></div></div>';
 function wordmark(compact = false) {
   return compact
     ? '<div class="stageBrand">DOOME</div>'

@@ -136,9 +136,20 @@ test("Solo soundcheck, audience, cheers, automatic countdown, ready barrier and 
     (await show(a, "poll", { after: heard.serial })).events.at(-1).kind,
     "rocket",
   );
+  await show(a, "remix", { mixed: start.mixed, mix: "funk" }, 403);
+  await show(band, "remix", { mixed: start.mixed, mix: "unknown" }, 400);
+  const next = await show(band, "remix", { mixed: start.mixed, mix: "funk" });
+  assert.equal(next.arrangement, "funk");
+  assert(next.mixed > start.mixed);
+  await show(band, "remix", { mixed: start.mixed, mix: "rock" }, 409);
+  const after = await show(a, "score");
+  assert.deepEqual(after.score.game, received.score.game);
+  assert.equal(after.score.mix, "funk");
+  assert.equal(after.starts, (await show(b, "poll")).starts);
   await show(band, "progress", { stage: 3, rev: 8, picks: [17, 3] });
   const reset = await show(a, "score");
   assert.equal(reset.starts, 0);
+  assert.equal(reset.arrangement, undefined);
   assert(!reset.score);
 });
 

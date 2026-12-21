@@ -52,6 +52,7 @@ function venueAuth() {
 async function hallCall(a, props = {}) {
   const then = Date.now();
   const before = venue.state;
+  const showKey = s.showKey;
   const info = await studioRequest("show", {
     ...venueAuth(),
     ...(a === "poll" && before
@@ -61,6 +62,7 @@ async function hallCall(a, props = {}) {
     after: venue.serial ?? undefined,
     ...props,
   });
+  if (!spectator && showKey !== s.showKey) return info;
   if (info.inactive) {
     // A discovery request may still be in flight as the first pass is opened.
     if (!venue.state) watchDuoAudience();
@@ -166,6 +168,14 @@ function queueHall(delay) {
   clearTimeout(venue.poll);
   venue.poll = 0;
   if (venue.stopped || !venue.state) return;
+  if (
+    !screen &&
+    !id &&
+    !venue.state.people.length &&
+    !venue.failures &&
+    delay == null
+  )
+    delay = document.hidden ? 5000 : 980;
   const focused = screen === 4 || !!$(".guestPass[open]") || screen === 0;
   const ms = document.hidden
     ? 3100
@@ -182,10 +192,12 @@ let checking = false;
 async function pollHall() {
   if (checking || !venue.state || venue.stopped) return;
   checking = true;
+  const key = s.showKey;
   clearTimeout(venue.poll);
   try {
     await hallCall("poll");
   } catch (error) {
+    if (key !== s.showKey) return;
     venue.failures++;
     if (spectator && error.message === "401") {
       try {
@@ -236,6 +248,7 @@ function refreshSeats() {
   const info = venue.state;
   if (!info) return;
   const n = info.people.length;
+  if (!screen && !spectator) boardTruck(info.people);
   const count = $(".hallLink b");
   if (count && count.textContent !== String(n)) count.textContent = String(n);
   for (const el of document.querySelectorAll(".fanTotal")) {
@@ -255,6 +268,105 @@ function refreshSeats() {
 // One audience ticket per performance. Room redraws (e.g. a partner joining)
 // reuse the same ticket, including an in-flight opening request.
 let openingTicket;
+function adoptShow(key) {
+  sessionStorage.removeItem("doome.lobby");
+  $(".lobbyInvite")?.remove();
+  if (!s.showKey || s.showKey === key) return;
+  // Joining somebody else's Duo room or resuming a saved song changes the audience.
+  clearTimeout(venue.poll);
+  clearTimeout(discoverTimer);
+  hallNotice?.close();
+  openingTicket = null;
+  Object.assign(venue, {
+    state: null,
+    serial: null,
+    poll: 0,
+    stopped: false,
+    online: false,
+    failures: 0,
+    lastSeen: 0,
+    rtt: Infinity,
+  });
+  boardTruck([]);
+}
+async function ensureLobbyTicket() {
+  const key = (s.showKey ??= uid());
+  venue.stopped = false;
+  if (!venue.joined()) {
+    const request = (openingTicket ??= hallCall("open", {
+      ...showProgress(),
+      lobby: true,
+    }));
+    try {
+      await request;
+    } finally {
+      if (request === openingTicket) openingTicket = null;
+    }
+  }
+  if (key !== s.showKey || !venue.state) return;
+  // The title can be chosen while the lobby request is still in flight.
+  if (s.stage === 0 && s.title && venue.state.title !== s.title)
+    await hallCall("progress", { ...showProgress(), title: s.title });
+  if (key === s.showKey) return venue.state;
+}
+async function mountLobbyInvite() {
+  if (isOwnerPreview || screen || id || spectator || guestId || !$(".menu"))
+    return;
+  const saved = sessionStorage.getItem("doome.lobby");
+  const reload =
+    performance.getEntriesByType?.("navigation")?.[0]?.type === "reload";
+  s.showKey ??= reload && /^[\w-]{24}$/.test(saved || "") ? saved : uid();
+  sessionStorage.setItem("doome.lobby", s.showKey);
+  const box = $(".lobbyInvite") || document.createElement("aside");
+  box.className = "lobbyInvite";
+  box.setAttribute("aria-label", passTitle());
+  box.innerHTML = `<div class="lobbyInviteTitle">${icon("Radio")}<strong>${passTitle()}</strong><b class="fanTotal" aria-live="polite">0</b></div>
+  <button class="showPass" type="button" disabled aria-label="${tr("Enlarge audience QR", "Phóng to QR khán giả")}"><span class="guestCode">${loadingInline(tr("Loading…", "Đang tải…"))}</span></button>
+  <div class="ticketActions"><button type="button" class="sendPass" disabled>${icon("Link")}${tr("Copy link", "Chép link")}</button><button type="button" class="zoomPass" disabled aria-label="${tr("Enlarge", "Phóng to")}">${icon("Search")}</button></div>`;
+  main.append(box);
+  try {
+    const data = await ensureLobbyTicket();
+    if (!data || !box.isConnected || s.stage) return;
+    const link = audienceURL(data.ticket);
+    withQR(box.querySelector(".guestCode"), link);
+    const zoom = () => {
+      const pass = document.createElement("dialog");
+      pass.className = "guestPass passZoom";
+      pass.setAttribute("aria-label", passTitle());
+      pass.innerHTML = `<div class="passBody"><div class="passTicket"><button class="passCode" type="button" autofocus><span class="roomQR"></span><span class="qrCaption">${icon("ArrowLeft")}${tr("Back", "Trở lại")}</span></button></div></div>`;
+      pass.onclose = () => pass.remove();
+      pass.querySelector("button").onclick = () => pass.close();
+      document.body.append(pass);
+      withQR(pass.querySelector(".roomQR"), link);
+      pass.showModal();
+    };
+    for (const b of box.querySelectorAll("button")) b.disabled = false;
+    box.querySelector(".showPass").onclick = zoom;
+    box.querySelector(".zoomPass").onclick = zoom;
+    const copy = box.querySelector(".sendPass");
+    const label = copy.innerHTML;
+    let reset;
+    copy.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(link);
+        copy.innerHTML = icon("Check") + tr("Copied", "Đã chép");
+        clearTimeout(reset);
+        reset = setTimeout(() => (copy.innerHTML = label), 1800);
+      } catch {
+        modal(
+          passTitle(),
+          `<input readonly aria-label="${tr("Audience link", "Liên kết khán giả")}" value="${esc(link)}" onclick="this.select()">`,
+        );
+        dialog.querySelector("input").select();
+      }
+    };
+    refreshSeats();
+  } catch {
+    if (!box.isConnected) return;
+    box.innerHTML = `<strong>${passTitle()}</strong><button class="retryTicket">${icon("RefreshCw")}${tr("Retry QR", "Tải lại QR")}</button>`;
+    box.querySelector("button").onclick = mountLobbyInvite;
+  }
+}
 async function lobbyTicket() {
   const body = dialog.querySelector(".lobbyPass");
   if (!body) return;
@@ -268,19 +380,9 @@ async function lobbyTicket() {
   body.innerHTML = loadingInline(
     tr("Opening the concert…", "Đang mở buổi diễn…"),
   );
-  s.showKey ??= uid();
-  venue.stopped = false;
   try {
-    if (!venue.joined() || venue.state.title !== s.title) {
-      openingTicket ??= hallCall("open", {
-        ...showProgress(),
-        lobby: true,
-      }).finally(() => {
-        openingTicket = null;
-      });
-      await openingTicket;
-    }
-    if (!body.isConnected || !dialog.open || screen) return;
+    const data = await ensureLobbyTicket();
+    if (!data || !body.isConnected || !dialog.open || screen) return;
     renderAudienceTicket(dialog, body, venue.state);
   } catch {
     if (!body.isConnected || !dialog.open) return;
@@ -894,7 +996,7 @@ function mountWarmup() {
     );
   }
   function sync(info) {
-    const key = [info.stage, ...info.picks].join("/");
+    const key = JSON.stringify([info.stage, info.title, ...info.picks]);
     stageNo = info.stage;
     if (renderKey === key) return;
     const initial = !renderKey;

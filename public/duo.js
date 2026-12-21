@@ -219,6 +219,7 @@ async function room(a, options = null) {
     id = r.id;
     me = r.p;
     token = r.token;
+    adoptShow(r.s.showKey);
     s = r.s;
     clearInvite();
     beginSave();

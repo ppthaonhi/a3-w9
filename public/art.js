@@ -77,9 +77,7 @@ function truck() {
     path("M363 126h21", "none", ink, 6) +
     path("M375 155q-8 -12 -15 -3t16 23q26 -17 14 -25q-8 -4 -15 5", milk) +
     path("M16 137H335V194H16Z", "#d75269") +
-    group(0, 27, 1.03, sheep(0, -1)) +
-    group(102, 4, 1.17, sheep(1)) +
-    group(224, 39, 0.98, sheep(2)) +
+    '<g class="truckGuests" aria-hidden="true"></g>' +
     rep(3, (j) =>
       group(
         8,
@@ -121,6 +119,66 @@ function truck() {
         .map((x) => group(x, 206, 1, '<g class="wheel">' + wheel + "</g>"))
         .join(""),
   );
+}
+// Use each listener's stage colours. Their seat can move without replaying the landing.
+function truckSheep(id) {
+  const fur = audienceFleece[id % audienceFleece.length];
+  const pads = showColors[id % showColors.length];
+  return group(
+    0,
+    0,
+    1,
+    dot(0, 38, 39, fur, 29) +
+      rep(9, (j) =>
+        dot(32 * Math.cos(j * 0.698), 38 + 19 * Math.sin(j * 0.698), 11, fur),
+      ) +
+      path("M-29 16Q0 37 29 16L24 29Q0 46 -24 29Z", pads, ink, 2) +
+      sheepHead(id, false, fur) +
+      path("M-34 -2Q-33 -35 0 -35T34 -2", "none", ink, 6) +
+      path("M-34 -2Q-33 -35 0 -35T34 -2", "none", pads, 3) +
+      rep(
+        2,
+        (j) =>
+          dot(j ? 34 : -34, 1, 9, ink, 12) + dot(j ? 35 : -35, 1, 6, pads, 9),
+      ),
+    id % 2 ? -5 : 5,
+  );
+}
+function boardTruck(people) {
+  const bed = $(".truckGuests");
+  if (!bed) return;
+  const manifest = people.map((p) => p.id).join(",");
+  if (manifest === bed.dataset.manifest) return;
+  bed.dataset.manifest = manifest;
+  const seats = new Map(
+    Array.from(bed.children, (el) => [+el.dataset.rider, el]),
+  );
+  const count = people.length;
+  const cols = count <= 3 ? count : Math.ceil(Math.sqrt(count * 1.72));
+  const rows = Math.ceil(count / Math.max(cols, 1));
+  const size = Math.min(
+    1.2,
+    303 / (95 * Math.max(cols, 1)),
+    125 / (67 * Math.max(rows, 1)),
+  );
+  let arrivals = 0;
+  people.forEach(({ id }, i) => {
+    const row = Math.floor(i / cols);
+    const across = Math.min(cols, count - row * cols);
+    const x =
+      168 + ((i % cols) - (across - 1) / 2) * Math.min(111, 303 / across);
+    const y = 98 - (0.52 + rows - 1 - row) * 67 * size;
+    let seat = seats.get(id);
+    if (!seat) {
+      seat = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      seat.dataset.rider = id;
+      seat.innerHTML = `<g class="truckDrop" style="--lag:${Math.min(8, arrivals++) * 88}ms;--fall:${-285 / size}px">${truckSheep(id)}</g>`;
+      bed.append(seat);
+    }
+    seat.style.transform = `translate(${x}px, ${y}px) scale(${size})`;
+    seats.delete(id);
+  });
+  for (const seat of seats.values()) seat.remove();
 }
 const leafYellow = "#f9f3b7";
 // Paired leaves sit in the open spaces of each crown, clear of all three branches.

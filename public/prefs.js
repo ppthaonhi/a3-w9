@@ -130,6 +130,7 @@ function saveProgress() {
   }
 }
 function beginSave() {
+  sessionStorage.removeItem("doome.lobby");
   draftBook = {};
   triedBass = false;
   slot = prefix + Date.now() + "." + Math.random().toString(36).slice(2);
@@ -370,6 +371,7 @@ async function resumeGame(key) {
   }
   busy = false;
   dialog.close();
+  adoptShow(v.s.showKey);
   slot = key;
   ({
     s,

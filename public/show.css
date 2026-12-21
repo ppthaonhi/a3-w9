@@ -1218,3 +1218,165 @@ dialog.passZoom:has(.lobbyPass) {
   width: 100%;
   flex-basis: 100%;
 }
+
+/* A small, directly scannable ticket beside the lobby menu. */
+.lobbyInvite {
+  --ticket-width: clamp(155px, min(24vh, 21vw), 250px);
+  position: absolute;
+  left: min(
+    calc(100% - var(--ticket-width) - 2.6vw),
+    calc(50% + clamp(145px, 19.5vh, 210px) + min(4vw, 8vh))
+  );
+  top: 33.7%;
+  width: var(--ticket-width);
+  display: grid;
+  gap: 0.5em;
+  padding: 0.68em;
+  border: clamp(2px, 0.32vh, 3px) solid var(--dark);
+  border-radius: 1.42em;
+  background: var(--cream);
+  box-shadow: 0 0.32em var(--dark);
+  font-size: clamp(12px, min(1.9vh, 1.6vw), 19px);
+  line-height: 1.2;
+}
+.lobbyInviteTitle,
+.ticketActions {
+  display: flex;
+  align-items: center;
+  gap: 0.38em;
+}
+.lobbyInviteTitle > .ico {
+  color: #c43652;
+}
+.lobbyInviteTitle b {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  border-radius: 1em;
+  padding: 0.26em 0.42em;
+  min-width: 1.74em;
+  background: var(--sky);
+}
+.lobbyInvite .showPass {
+  cursor: zoom-in;
+  background: white;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 0.91em;
+  border: 1px solid #c2d6e0;
+}
+.lobbyInvite .showPass:enabled:hover {
+  scale: 1;
+  filter: none;
+  box-shadow: 0 0 0 2px var(--sky);
+}
+.guestCode,
+.guestCode img {
+  display: block;
+  width: 100%;
+}
+.lobbyInvite .smallLoad {
+  font-size: 1em;
+  white-space: normal;
+}
+.ticketActions button,
+.lobbyInvite .retryTicket {
+  border-radius: 0.9em;
+  font-weight: 700;
+  background: var(--sky);
+  min-height: 2.35em;
+  gap: 0.4em;
+}
+.ticketActions .sendPass {
+  flex: 1;
+}
+.ticketActions .zoomPass {
+  width: 2.35em;
+}
+@media (max-height: 570px) {
+  .lobbyInvite {
+    --ticket-width: clamp(121px, 32vh, 154px);
+    top: 28%;
+    left: min(
+      calc(100% - var(--ticket-width) - 2.6vw),
+      calc(50% + 120px + 4.7vw)
+    );
+    padding: 0.52em;
+    font-size: clamp(10px, 2.6vh, 12px);
+    gap: 0.44em;
+  }
+  .lobbyInviteTitle > .ico {
+    display: none;
+  }
+  .ticketActions button {
+    min-height: 2.7em;
+  }
+  .ticketActions .zoomPass {
+    width: 2.7em;
+  }
+  .lobbyInviteTitle b {
+    padding: 0.15em 0.38em;
+  }
+}
+@media (max-aspect-ratio: 1/1) and (min-height: 571px) {
+  .lobbyInvite {
+    --ticket-width: clamp(132px, 21vw, 172px);
+    top: auto;
+    bottom: 3%;
+    left: auto;
+    right: 2%;
+    font-size: clamp(11px, 1.6vw, 13px);
+  }
+  .lobbyInviteTitle > .ico {
+    display: none;
+  }
+}
+#truck > svg {
+  overflow: visible;
+}
+.truckGuests > g {
+  transition: transform 0.4s ease-in-out;
+}
+.truckDrop {
+  animation: boardTruck 0.96s var(--lag) both;
+}
+@keyframes boardTruck {
+  0% {
+    transform: translateY(var(--fall)) rotate(-14deg);
+    opacity: 0;
+    animation-timing-function: ease-in;
+  }
+  14% {
+    opacity: 1;
+  }
+  49% {
+    transform: translateY(3px) rotate(3deg);
+    animation-timing-function: ease-out;
+  }
+  66% {
+    transform: translateY(-26px) rotate(-4deg);
+    animation-timing-function: ease-in;
+  }
+  79% {
+    transform: translateY(1px) rotate(1deg);
+    animation-timing-function: ease-out;
+  }
+  90% {
+    transform: translateY(-7px);
+    animation-timing-function: ease-in;
+  }
+  100% {
+    transform: none;
+  }
+}
+.still .truckGuests > g {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .truckDrop {
+    animation: none;
+  }
+  .truckGuests > g {
+    transition: none;
+  }
+}

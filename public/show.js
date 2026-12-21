@@ -594,6 +594,16 @@ function fanSheep(i) {
   );
 }
 function paintSeats(list, info) {
+  // A reaction changes the room version but normally leaves every seat intact.
+  const last = list.seating;
+  if (
+    last && last.me === info.me &&
+    last.people.length === info.people.length &&
+    info.people.every((p, i) =>
+      p.id === last.people[i].id && p.name === last.people[i].name
+    )
+  ) return;
+  list.seating = { me: info.me, people: info.people };
   const first = !list.childElementCount;
   // Preserve each guest's element, animation phase and scroll position across polls.
   const active = new Map(

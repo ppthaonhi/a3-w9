@@ -294,7 +294,7 @@ function artistArt(width, height, cast) {
   for (let i = 0; i < 4; i++) {
     const dir = i < 2 ? -1 : 1,
       edge = i === 0 || i === 3,
-      x = (edge ? 0.412 : 0.27) * W * dir,
+      x = (edge ? 0.399 : 0.27) * W * dir,
       y = edge ? 594 : 575,
       k = Math.min(1.32, scale * 1.16),
       label = "EADG"[i],
@@ -311,7 +311,8 @@ function artistArt(width, height, cast) {
           path("M67 -8L88 -10L90 5L67 5Z", c, dark, 2) +
           path("M10 -2H82M10 1H82", "none", milk, 1.3) +
           dot(0, 0, 22, c, 24),
-        -25,
+        // Lift the outside necks so they clear the screen, even while swaying.
+        edge ? -56 : -25,
       ) +
         back(i, true) +
         path("M-28 -61L29 -24", "none", dark, 8) +

@@ -914,6 +914,9 @@ body[data-stage] nav .hallLink b:not(:empty) {
 }
 
 /* Stage-facing camera, with listeners between the distant bleachers and the footlights. */
+.artistView .chordSinger {
+  cursor: default;
+}
 .artistView .frontRow {
   top: 30%;
   bottom: 46.45%;
@@ -1029,6 +1032,8 @@ body[data-stage] nav .hallLink b:not(:empty) {
     top: 78%;
     max-width: 60%;
   }
+  .artistView .chordSinger.singing,
+  .artistView .playingString,
   .artistView .fanSeat svg {
     filter: none;
   }

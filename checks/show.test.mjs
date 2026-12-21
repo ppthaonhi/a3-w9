@@ -2,6 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import worker from "../dist/server/index.js";
 import { testDatabase } from "./database.mjs";
+import gameRules from "../shared/game.cjs";
+const { fresh, change } = gameRules;
 const DB = testDatabase();
 const api = async (body, route = "/api/show", status = 200) => {
   const res = await worker.fetch(
@@ -154,4 +156,21 @@ test("Only a host can close a Duo room. A stale host code still closes its own c
   assert(closed.closed);
   await api({ a: "poll", id: roll.id, token: peer.token }, "/api", 404);
   await show({ ticket }, "info", {}, 404);
+});
+
+test("Either musician can choose both chords while both players still confirm", () => {
+  for (const picker of [0, 1]) {
+    const s = { ...fresh(), stage: 1, names: ["A", "B"] };
+    change(s, picker, "place", 0);
+    change(s, 1 - picker, "next", { stage: 1 });
+    assert.deepEqual(s.ready, []);
+    change(s, picker, "place", 5);
+    change(s, picker, "place", 8);
+    assert.equal(s.picks.length, 2);
+    change(s, 1 - picker, "next", { stage: 1 });
+    assert.equal(s.stage, 1);
+    assert.deepEqual(s.ready, [1 - picker]);
+    change(s, picker, "next", { stage: 1 });
+    assert.equal(s.stage, 2);
+  }
 });

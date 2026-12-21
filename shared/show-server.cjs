@@ -10,6 +10,7 @@ const clean = (s, n) =>
     : "";
 const failure = (status) => ({ status, data: { error: status } });
 const seconds = (x) => Number.isInteger(x) && x >= 0 && x <= 300;
+const validAccent = (n) => Number.isInteger(n) && n >= 0 && n < 6;
 const eventTypes = ["heart", "rose", "clap", "fireworks", "rocket", "sheep"];
 function progress(state, body, now) {
   const { rev, stage, picks } = body;
@@ -114,7 +115,9 @@ async function showAPI(
         if (!name) return failure(400);
         if (!seat) {
           if (v.people.length >= 160) return failure(409);
-          seat = { visitor, id: ++v.next, ready: false };
+          // Older clients go straight to soundcheck. New clients opt in from the dressing room.
+          seat = { visitor, id: ++v.next, ready: false, attending: body.attending !== false };
+          if (validAccent(body.accent)) seat.accent = body.accent;
           v.people.push(seat);
         }
         seat.name = name;
@@ -131,6 +134,11 @@ async function showAPI(
       if (a === "skip") v.seconds = 0;
       else if (seconds(body.seconds)) v.seconds = body.seconds;
       else return failure(400);
+    } else if (a === "fanReady") {
+      if (!seat) return failure(403);
+      if (!validAccent(body.accent)) return failure(400);
+      seat.accent = body.accent;
+      seat.attending = true;
     } else if (a === "leave" && seat) {
       v.people = v.people.filter((t) => t !== seat);
     } else if (a === "mix") {
@@ -176,7 +184,7 @@ async function showAPI(
       v.mixed &&
       !v.starts &&
       now >= until &&
-      (now >= v.mixed + 8000 || v.people.every((t) => t.ready))
+      (now >= v.mixed + 8000 || v.people.every((t) => t.attending === false || t.ready))
     ) {
       v.starts = now + 3550;
     }
@@ -216,12 +224,13 @@ async function showAPI(
     if (a !== "info") {
       out.me = seat?.id || 0;
       out.picks = v.picks;
-      out.people = v.people.map(({ id, name }) => ({ id, name }));
+      if (seat) out.attending = seat.attending !== false;
+      out.people = v.people.map(({ id, name, accent }) => ({ id, name, accent }));
       out.serial = v.serial;
       out.events = v.events.filter(
         (e) => e.seq > body.after && now - e.at < 3500,
       );
-      if (a === "score" && v.mixed) {
+      if (a === "score" && v.mixed && seat?.attending !== false) {
         const saved = await store.first(
           "SELECT score FROM shows WHERE ticket=? AND version>=?",
           row.ticket,

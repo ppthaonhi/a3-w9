@@ -121,9 +121,9 @@ function truck() {
   );
 }
 // Use each listener's stage colours. Their seat can move without replaying the landing.
-function truckSheep(id) {
+function truckSheep(id, accent) {
   const fur = audienceFleece[id % audienceFleece.length];
-  const pads = showColors[id % showColors.length];
+  const pads = fanColor(id, accent);
   return group(
     0,
     0,
@@ -147,7 +147,7 @@ function truckSheep(id) {
 function boardTruck(people) {
   const bed = $(".truckGuests");
   if (!bed) return;
-  const manifest = people.map((p) => p.id).join(",");
+  const manifest = people.map((p) => [p.id, p.accent].join(":")).join(",");
   if (manifest === bed.dataset.manifest) return;
   bed.dataset.manifest = manifest;
   const seats = new Map(
@@ -162,7 +162,7 @@ function boardTruck(people) {
     125 / (67 * Math.max(rows, 1)),
   );
   let arrivals = 0;
-  people.forEach(({ id }, i) => {
+  people.forEach(({ id, accent }, i) => {
     const row = Math.floor(i / cols);
     const across = Math.min(cols, count - row * cols);
     const x =
@@ -172,9 +172,12 @@ function boardTruck(people) {
     if (!seat) {
       seat = document.createElementNS("http://www.w3.org/2000/svg", "g");
       seat.dataset.rider = id;
-      seat.innerHTML = `<g class="truckDrop" style="--lag:${Math.min(8, arrivals++) * 88}ms;--fall:${-285 / size}px">${truckSheep(id)}</g>`;
+      seat.innerHTML = `<g class="truckDrop" style="--lag:${Math.min(8, arrivals++) * 88}ms;--fall:${-285 / size}px">${truckSheep(id, accent)}</g>`;
       bed.append(seat);
+    } else if (seat.dataset.color !== fanColor(id, accent)) {
+      seat.firstElementChild.innerHTML = truckSheep(id, accent);
     }
+    seat.dataset.color = fanColor(id, accent);
     seat.style.transform = `translate(${x}px, ${y}px) scale(${size})`;
     seats.delete(id);
   });

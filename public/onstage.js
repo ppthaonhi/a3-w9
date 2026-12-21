@@ -7,10 +7,18 @@ const audienceFleece = [
   "#ffe380",
   "#9adad6",
 ];
-const showColors = ["#f95a80", "#7ceada", "#ffbc54", "#73cbff"];
-function facingFan(i) {
+const showColors = [
+  "#f95a80",
+  "#7ceada",
+  "#ffbc54",
+  "#73cbff",
+  "#bf95ff",
+  "#ff8860",
+];
+const fanColor = (id, accent) => showColors[accent] || showColors[id % 4];
+function facingFan(i, accent) {
   const fur = audienceFleece[i % 6],
-    color = showColors[i % 4];
+    color = fanColor(i, accent);
   const wand = group(
     46,
     67,

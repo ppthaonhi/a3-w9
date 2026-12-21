@@ -79,12 +79,19 @@ async function hallCall(a, props = {}) {
   if (info.unchanged) {
     venue.online = true;
     document.body.classList.remove("hallOffline");
-    if (spectator && before?.mixed && !guestMix) loadLiveMix(before.mixed);
+    if (spectator && venue.state?.attending && venue.state.mixed && !guestMix)
+      loadLiveMix(venue.state.mixed);
     return info;
   }
   if (a !== "info" && !venue.stopped) {
     receiveHall(info);
-    if (a === "join" || a === "event" || a === "delay" || a === "skip")
+    if (
+      a === "join" ||
+      a === "fanReady" ||
+      a === "event" ||
+      a === "delay" ||
+      a === "skip"
+    )
       notifyHall();
   }
   return info;
@@ -121,7 +128,10 @@ function receiveHall(info) {
     else $(".cheers")?.cheer?.(ev.kind, true, ev.by);
     hopGuest(ev.by);
   }
-  if (spectator && info.mixed && !guestMix) loadLiveMix(info.mixed);
+  if (spectator) {
+    syncFanSetup(info);
+    if (info.attending && info.mixed && !guestMix) loadLiveMix(info.mixed);
+  }
   if (!venue.poll) queueHall();
 }
 // Nearby tabs only exchange a wake-up. The server remains authoritative across devices.
@@ -201,7 +211,7 @@ async function pollHall() {
     venue.failures++;
     if (spectator && error.message === "401") {
       try {
-        await hallCall("join", { name: venue.nickname });
+        await hallCall("join", fanJoinData(venue.nickname));
       } catch {}
     } else if (error.message === "404") {
       venue.stopped = true;
@@ -526,6 +536,7 @@ function expiredPass() {
   stopConcert();
   prepStage?.destroy();
   document.querySelector(".guestPass")?.close();
+  document.querySelector(".fanWardrobe")?.close();
   modal(
     tr("Ticket unavailable", "Vé không còn hiệu lực"),
     "<p>" +
@@ -539,6 +550,186 @@ function expiredPass() {
   dialog.querySelector(".close").onclick = leave;
   dialog.oncancel = leave;
 }
+// The audience's Ready choice is independent of the audio buffer and Duo's votes.
+const fanChoiceKey = "doome.fan." + spectator + ".accent";
+function fanJoinData(name) {
+  const saved = sessionStorage.getItem(fanChoiceKey);
+  const chosen = saved != null && /^[0-5]$/.test(saved);
+  return {
+    name,
+    attending: chosen,
+    accent: chosen ? Number(saved) : undefined,
+  };
+}
+let offeredFitting = false,
+  offeredEntry = false;
+function syncFanSetup(info) {
+  const edit = $(".dressFan");
+  if (!edit || !info?.me) return;
+  const mine = info.people.find((p) => p.id === info.me);
+  if (!mine) return;
+  const ready = info.attending;
+  if (
+    ready &&
+    mine.accent != null &&
+    sessionStorage.getItem(fanChoiceKey) !== String(mine.accent)
+  )
+    sessionStorage.setItem(fanChoiceKey, String(mine.accent));
+  edit.hidden = ready && info.stage === 4;
+  const label =
+    ready || info.stage === 4
+      ? tr("Ready", "Sẵn sàng")
+      : tr("Your sheep", "Cừu của bạn");
+  edit.title = tr("Choose accessory color", "Chọn màu phụ kiện");
+  if (edit.textContent !== label || edit.dataset.done !== String(ready)) {
+    edit.innerHTML =
+      (ready ? icon("Check") : icon("Headphones")) +
+      label +
+      (ready ? icon("Pencil") : "");
+    edit.dataset.done = String(ready);
+  }
+  const panel = $(".fanWardrobe");
+  if (ready && info.stage === 4) {
+    panel?.close();
+    return;
+  }
+  if (panel) {
+    if (info.stage === 4) offeredEntry = true;
+    const help = panel.querySelector(".fittingHint");
+    const msg = ready
+      ? tr(
+          "You're ready for the concert. You can change your color until Stage 4.",
+          "Bạn đã sẵn sàng. Bạn có thể đổi màu đến khi chặng 4 bắt đầu.",
+        )
+      : info.stage === 4
+        ? tr(
+            "The concert is open. Tap Ready to join.",
+            "Buổi diễn đã mở. Bấm Sẵn sàng để vào xem.",
+          )
+        : tr(
+            "Once you're ready, you'll join automatically after Stage 3.",
+            "Bấm Sẵn sàng để tự động vào xem khi người chơi xong chặng 3.",
+          );
+    if (help.textContent !== msg) help.textContent = msg;
+    const song = panel.querySelector(".fittingSong span");
+    if (song.textContent !== (info.title || liveTitle()))
+      song.textContent = info.title || liveTitle();
+    return;
+  }
+  if (ready || dialog.open || info.stage === 0) return;
+  if (!offeredFitting || (info.stage === 4 && !offeredEntry)) dressFan(info);
+}
+function dressFan(info) {
+  const mine = info?.people.find((p) => p.id === info.me);
+  if (!mine || $(".fanWardrobe")) return;
+  offeredFitting = true;
+  offeredEntry = info.stage === 4;
+  const labels = tr(
+    ["Pink", "Mint", "Gold", "Blue", "Lilac", "Peach"],
+    ["Hồng", "Bạc hà", "Vàng", "Xanh biển", "Tím", "Cam đào"],
+  );
+  const panel = document.createElement("dialog");
+  panel.className = "fanWardrobe";
+  panel.setAttribute("aria-labelledby", "fittingTitle");
+  panel.innerHTML = `<button type="button" class="close" aria-label="${tr("Close", "Đóng")}">${icon("X")}</button>
+  <div class="fittingGrid">
+    <div class="fittingStage">
+      <div class="fittingSong">${icon("Music2")}<span></span></div>
+      <div class="fittingStars" aria-hidden="true">${svg(
+        240,
+        200,
+        [
+          [23, 45, 9],
+          [204, 23, 6],
+          [202, 158, 8],
+          [48, 146, 4],
+          [219, 72, 3],
+          [58, 16, 4],
+          [16, 98, 4],
+        ]
+          .map(([x, y, size], i) =>
+            group(
+              x,
+              y,
+              size / 10,
+              path(
+                "M0 -12Q1 -1 10 0Q1 2 0 12Q-1 2 -10 0Q-1 -1 0 -12",
+                i % 2 ? milk : "#ffe684",
+              ),
+            ),
+          )
+          .join(""),
+      )}</div>
+      <div class="fittingSheep"></div>
+      <strong class="fittingName">${esc(mine.name)}</strong>
+    </div>
+    <div class="fittingControls">
+      <h2 id="fittingTitle">${tr("Style your sheep", "Diện đồ cho cừu")}</h2>
+      <p class="fittingHint"></p>
+      <fieldset class="fanPalette"><legend>${tr("Accessory color", "Màu phụ kiện")}</legend><div>${showColors.map((c, i) => `<label style="--shade:${c}" title="${labels[i]}"><input type="radio" name="accent" value="${i}" aria-label="${labels[i]}"><span>${icon("Check")}</span></label>`).join("")}</div></fieldset>
+      <button class="btn primary fanReady">${icon("Check")}${info.attending ? tr("Save", "Lưu") : tr("Ready", "Sẵn sàng")}</button>
+      <span class="fanError" role="status"></span>
+    </div>
+  </div>`;
+  const find = (key) => panel.querySelector(key);
+  const art = find(".fittingSheep"),
+    choices = find(".fanPalette"),
+    confirm = find(".fanReady"),
+    close = find(".close");
+  let selected = mine.accent ?? mine.id % 4;
+  function preview() {
+    art.innerHTML = facingFan(mine.id, selected);
+    if (!prefs.still && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+      art.animate(
+        [
+          { transform: "rotate(-4deg) translateY(-5%)" },
+          { transform: "rotate(3deg)" },
+          { transform: "none" },
+        ],
+        { duration: 330 },
+      );
+  }
+  find(`[value="${selected}"]`).checked = true;
+  preview();
+  choices.onchange = (e) => {
+    selected = Number(e.target.value);
+    preview();
+  };
+  close.onclick = () => panel.close();
+  panel.oncancel = (e) => {
+    if (confirm.disabled) e.preventDefault();
+  };
+  panel.onclose = () => panel.remove();
+  confirm.onclick = async () => {
+    audio.resume();
+    const content = confirm.innerHTML;
+    confirm.disabled = choices.disabled = close.disabled = true;
+    confirm.innerHTML = loadingInline(tr("Saving…", "Đang lưu…"));
+    try {
+      await hallCall("fanReady", { accent: selected });
+      if (panel.open) panel.close();
+      if (venue.state.stage < 4) {
+        hopGuest(mine.id);
+        toast(
+          tr(
+            "Ready! You'll join after Stage 3.",
+            "Đã sẵn sàng! Bạn sẽ tự vào xem sau chặng 3.",
+          ),
+        );
+      }
+    } catch {
+      confirm.disabled = choices.disabled = close.disabled = false;
+      confirm.innerHTML = content;
+      find(".fanError").textContent = tr(
+        "Couldn’t save. Try again.",
+        "Chưa lưu được. Thử lại nhé.",
+      );
+    }
+  };
+  document.body.append(panel);
+  syncFanSetup(info);
+  panel.showModal();
+}
 async function welcomeFan() {
   screen = 4;
   document.body.dataset.stage = 4;
@@ -551,9 +742,10 @@ async function welcomeFan() {
   sessionStorage[storage] = venue.visitor;
   const arrive = async (name) => {
     venue.nickname = name;
-    await hallCall("join", { name });
+    await hallCall("join", fanJoinData(name));
     sessionStorage[storage + ".name"] = name;
     if (dialog.open) dialog.close();
+    syncFanSetup(venue.state);
   };
   if (!/^[\w-]{24}$/.test(spectator)) return expiredPass();
   try {
@@ -691,9 +883,9 @@ function backgroundFans(w, h, lip, sx) {
     "</g>"
   );
 }
-function fanSheep(i) {
+function fanSheep(i, accent) {
   const fur = audienceFleece[i % 6];
-  const color = showColors[i % 4];
+  const color = fanColor(i, accent);
   const stick = group(
     i % 2 ? 45 : -45,
     51,
@@ -754,7 +946,10 @@ function paintSeats(list, info) {
     last.me === info.me &&
     last.people.length === info.people.length &&
     info.people.every(
-      (p, i) => p.id === last.people[i].id && p.name === last.people[i].name,
+      (p, i) =>
+        p.id === last.people[i].id &&
+        p.name === last.people[i].name &&
+        p.accent === last.people[i].accent,
     )
   )
     return;
@@ -772,9 +967,14 @@ function paintSeats(list, info) {
       seat = document.createElement("div");
       seat.className = "fanSeat";
       seat.dataset.fan = p.id;
-      seat.innerHTML =
-        "<span></span>" + (artist ? facingFan(p.id) : fanSheep(p.id));
       list.append(seat);
+    }
+    const color = fanColor(p.id, p.accent);
+    if (seat.dataset.color !== color) {
+      seat.dataset.color = color;
+      seat.innerHTML =
+        "<span></span>" +
+        (artist ? facingFan(p.id, p.accent) : fanSheep(p.id, p.accent));
     }
     const label = seat.firstElementChild;
     if (label.textContent !== p.name) label.title = label.textContent = p.name;
@@ -903,6 +1103,14 @@ function mountWarmup() {
  <div id="lyric"></div><div class="concertDock"><div class="cheers" role="group" aria-label="${tr("Cheer for the band", "Cổ vũ ban nhạc")}"></div></div>`;
   attachAudience(sec);
   installReactions(sec);
+  if (spectator) {
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.className = "dressFan";
+    edit.hidden = true;
+    edit.onclick = () => dressFan(venue.state);
+    sec.querySelector(".concertDock").append(edit);
+  }
   const stage = sec.querySelector(".scenery"),
     board = $(".callBoard"),
     kicker = $(".showKicker"),
@@ -953,6 +1161,7 @@ function mountWarmup() {
     const at = counter || info?.starts || 0;
     const remain = Math.max(0, Math.ceil((until - t) / 1000));
     const num = at ? Math.ceil((at - t) / 1000) : 0;
+    const notReady = spectator && !info?.attending;
     const count = num > 0 && num <= 3 && prepStage?.ready;
     const open = remain > 0 && !spectator && !at;
     start.hidden = !open;
@@ -972,27 +1181,35 @@ function mountWarmup() {
     };
     set(
       kicker,
-      count
-        ? tr("Showtime", "Giờ diễn")
-        : remain
-          ? tr("Doors open", "Đang đón khách")
-          : tr("Backstage", "Hậu trường"),
+      notReady
+        ? liveTitle()
+        : count
+          ? tr("Showtime", "Giờ diễn")
+          : remain
+            ? tr("Doors open", "Đang đón khách")
+            : tr("Backstage", "Hậu trường"),
     );
     set(
       name,
-      count
-        ? String(num)
-        : remain
-          ? Math.floor(remain / 60) + ":" + String(remain % 60).padStart(2, "0")
-          : tr("Sound check", "Thử âm thanh"),
+      notReady
+        ? info?.title || "DOOME"
+        : count
+          ? String(num)
+          : remain
+            ? Math.floor(remain / 60) +
+              ":" +
+              String(remain % 60).padStart(2, "0")
+            : tr("Sound check", "Thử âm thanh"),
     );
     set(
       status,
-      count
-        ? ""
-        : !venue.online && info
-          ? tr("Reconnecting…", "Đang kết nối lại…")
-          : detail,
+      notReady
+        ? tr("Tap Ready to join the concert.", "Bấm Sẵn sàng để vào buổi diễn.")
+        : count
+          ? ""
+          : !venue.online && info
+            ? tr("Reconnecting…", "Đang kết nối lại…")
+            : detail,
     );
   }
   function sync(info) {

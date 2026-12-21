@@ -1219,15 +1219,12 @@ dialog.passZoom:has(.lobbyPass) {
   flex-basis: 100%;
 }
 
-/* A small, directly scannable ticket beside the lobby menu. */
+/* Keep the ticket inside the safe area on phones in landscape. */
 .lobbyInvite {
   --ticket-width: clamp(155px, min(24vh, 21vw), 250px);
   position: absolute;
-  left: min(
-    calc(100% - var(--ticket-width) - 2.6vw),
-    calc(50% + clamp(145px, 19.5vh, 210px) + min(4vw, 8vh))
-  );
-  top: 33.7%;
+  right: max(2.6vw, env(safe-area-inset-right));
+  bottom: max(3.4vh, env(safe-area-inset-bottom));
   width: var(--ticket-width);
   container-type: inline-size;
   display: grid;
@@ -1303,11 +1300,8 @@ dialog.passZoom:has(.lobbyPass) {
 @media (max-height: 570px) {
   .lobbyInvite {
     --ticket-width: clamp(121px, 32vh, 154px);
-    top: 28%;
-    left: min(
-      calc(100% - var(--ticket-width) - 2.6vw),
-      calc(50% + 120px + 4.7vw)
-    );
+    right: max(1.9vw, env(safe-area-inset-right));
+    bottom: max(3vh, env(safe-area-inset-bottom));
     padding: 0.52em;
     font-size: clamp(10px, 2.6vh, 12px);
     gap: 0.44em;
@@ -1328,10 +1322,6 @@ dialog.passZoom:has(.lobbyPass) {
 @media (max-aspect-ratio: 1/1) and (min-height: 571px) {
   .lobbyInvite {
     --ticket-width: clamp(132px, 21vw, 172px);
-    top: auto;
-    bottom: 3%;
-    left: auto;
-    right: 2%;
     font-size: clamp(11px, 1.6vw, 13px);
   }
   .lobbyInviteTitle > .ico {
@@ -1385,5 +1375,257 @@ dialog.passZoom:has(.lobbyPass) {
   }
   .truckGuests > g {
     transition: none;
+  }
+}
+
+/* A listener keeps their seat during the sound check and chooses their own outfit. */
+.soundCheck .concertDock {
+  flex-direction: row;
+}
+.dressFan:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.52em;
+  font-size: clamp(13px, 2vh, 18px);
+  font-weight: 700;
+  color: var(--dark);
+  background: var(--coral);
+  border: 2px solid var(--dark);
+  border-radius: 2em;
+  padding: 0.85em 1.08em;
+  box-shadow: 0 3px #151735;
+  white-space: nowrap;
+}
+.dressFan[hidden] {
+  display: none;
+}
+.dressFan[data-done="true"] {
+  background: #9de4c7;
+}
+.dressFan[data-done="true"] .ico:last-child {
+  width: 1em;
+}
+dialog.fanWardrobe {
+  width: min(93vw, 42em);
+  max-height: 94dvh;
+  font-size: clamp(15px, min(2.45vh, 2.1vw), 19px);
+  border-radius: 1.8em;
+  padding: 0.92em;
+  text-align: left;
+  color: var(--dark);
+}
+dialog.fanWardrobe::backdrop {
+  background: #12133e99;
+  backdrop-filter: blur(3px);
+}
+.fittingGrid {
+  display: grid;
+  grid-template-columns: 43% 1fr;
+  gap: 1.45em;
+  align-items: stretch;
+}
+.fittingStage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 17.5em;
+  border-radius: 1.15em;
+  border: 2px solid var(--dark);
+  color: var(--cream);
+  background: radial-gradient(
+    ellipse at 50% 110%,
+    #d96d91 0,
+    #654887 42%,
+    #252854 85%
+  );
+  padding: 1em 0.65em;
+}
+.fittingStage:before {
+  content: "";
+  position: absolute;
+  inset: 0 0 16%;
+  z-index: -2;
+  background: linear-gradient(#fff9cc0a, #ffeab335);
+  clip-path: polygon(38% 0, 62% 0, 96% 100%, 4% 100%);
+}
+.fittingStage:after {
+  content: "";
+  background: #f9a2bb;
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  bottom: 15%;
+  height: 10%;
+  border: 2px solid #262449;
+  border-radius: 50%;
+  box-shadow:
+    0 0.5em #a74368,
+    0 0.65em #262449;
+  z-index: -1;
+}
+.fittingStars {
+  position: absolute;
+  inset: 15% 1% 12%;
+  z-index: -1;
+}
+.fittingStars svg {
+  width: 100%;
+  height: 100%;
+}
+.fittingSong {
+  display: flex;
+  align-items: center;
+  gap: 0.42em;
+  max-width: 95%;
+  font-size: 0.86em;
+  font-weight: 700;
+  color: #ffe5a2;
+}
+.fittingSong span,
+.fittingName {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fittingName {
+  font-size: 0.96em;
+  max-width: 100%;
+}
+.fittingSheep {
+  position: absolute;
+  inset: 15% 6% 18%;
+}
+.fittingSheep svg {
+  width: 100%;
+  height: 100%;
+}
+.fittingControls {
+  padding: 1.3em 0.94em 1em 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 0.74em;
+  align-content: center;
+}
+.fittingControls h2 {
+  font-size: 1.56em;
+  margin: 0;
+  line-height: 1.18;
+  letter-spacing: -0.045em;
+}
+.fittingControls .fittingHint {
+  line-height: 1.54;
+  margin: 0 0 0.28em;
+  font-size: 0.91em;
+  color: #42566c;
+}
+.fanPalette {
+  border: 0;
+  padding: 0;
+  margin: 0 0 0.65em;
+  min-width: 0;
+}
+.fanPalette legend {
+  font-size: 0.9em;
+  font-weight: 700;
+  margin-bottom: 0.61em;
+  padding: 0;
+}
+.fanPalette > div {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.43em;
+}
+.fanPalette label {
+  position: relative;
+  display: block;
+  cursor: pointer;
+  aspect-ratio: 1;
+  min-width: 0;
+}
+.fanPalette label span {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--shade);
+  border: 2px solid var(--dark);
+  box-shadow: 0 2px var(--dark);
+}
+.fanPalette input {
+  cursor: pointer;
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  z-index: 1;
+}
+.fanPalette .ico {
+  visibility: hidden;
+  width: 60%;
+  height: 60%;
+  stroke-width: 3.7;
+}
+.fanPalette :checked + span .ico {
+  visibility: visible;
+}
+.fanPalette :checked + span {
+  outline: 2px solid var(--dark);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.fanPalette :focus-visible + span {
+  outline: 3px dashed #226796;
+  outline-offset: 3px;
+}
+.fanPalette label:hover input:not(:checked) + span {
+  translate: 0 -2px;
+}
+.fittingControls .fanReady {
+  font-size: 1.04em;
+  width: 100%;
+  padding: 0.62em;
+  line-height: 1.25;
+}
+.fanError {
+  font-size: 0.82em;
+  color: #a72647;
+}
+.fanError:empty {
+  display: none;
+}
+@media (max-height: 540px) {
+  dialog.fanWardrobe {
+    font-size: clamp(12.5px, 3.66dvh, 16px);
+    width: min(90vw, 43em);
+    padding: 0.72em;
+  }
+  .fittingStage {
+    min-height: 16.5em;
+  }
+  .fittingControls {
+    gap: 0.67em;
+    padding: 0.98em 0.95em 0.76em 0;
+  }
+  .fittingControls h2 {
+    font-size: 1.52em;
+  }
+  .fittingControls .fittingHint {
+    font-size: 1em;
+  }
+  .fanPalette legend {
+    font-size: 1em;
+  }
+  .dressFan:not([hidden]) {
+    font-size: 12px;
+    padding: 0.68em 0.86em;
   }
 }

@@ -286,3 +286,45 @@ test("Solo can still play directly and Duo vote state does not travel to the con
   for (const field of ["recordReady", "recordRound", "events"])
     assert.ok(!(field in s));
 });
+
+test("Audience colors stay with their owner and only confirmed listeners wait for audio", async () => {
+  const band = { secret: "G".repeat(24) };
+  const { ticket } = await show(band, "open", {
+    stage: 0,
+    rev: 0,
+    lobby: true,
+  });
+  const a = { ticket, visitor: "F".repeat(24) },
+    b = { ticket, visitor: "L".repeat(24) };
+  const first = await show(a, "join", { name: "Hoa", attending: false });
+  assert.equal(first.attending, false);
+  await show(b, "join", { name: "An", attending: false });
+  await show(band, "progress", { stage: 1, rev: 1 });
+  await show(a, "fanReady", { accent: 6 }, 400);
+  await show(a, "fanReady", { accent: "red" }, 400);
+  await show(band, "fanReady", { accent: 0 }, 403);
+  const look = await show(a, "fanReady", { accent: 4 });
+  assert.equal(look.attending, true);
+  assert.equal(look.people.find((p) => p.id === first.me).accent, 4);
+  const neighbor = await show(b, "poll");
+  assert.equal(neighbor.attending, false);
+  assert.equal(neighbor.people.find((p) => p.id === first.me).accent, 4);
+  assert.equal(
+    neighbor.people.find((p) => p.id === neighbor.me).accent,
+    undefined,
+  );
+  for (const stage of [2, 3, 4])
+    await show(band, "progress", { stage, rev: stage, picks: [17, 3] });
+  const mix = await show(band, "mix", { rev: 4, game, title: "Mây" });
+  assert(!mix.starts);
+  assert.equal((await show(b, "score")).score, undefined);
+  const start = await show(a, "ready", { mixed: mix.mixed });
+  assert(start.starts > 0);
+  const late = await show(b, "fanReady", { accent: 5 });
+  assert.equal(late.starts, start.starts);
+  assert((await show(b, "score")).score);
+  assert.deepEqual(
+    (await show(band, "poll")).people.map((p) => p.accent),
+    [4, 5],
+  );
+});

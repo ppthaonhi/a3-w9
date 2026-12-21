@@ -1,0 +1,295 @@
+// Guitar settings belong to the song. The preview transport belongs to this listener.
+const guitarLabelsByStyle = {
+  flock: ["By sheep", "Theo cừu"],
+  finger: ["Fingerstyle", "Gảy ngón"],
+  strum: ["Strumming", "Quạt dây"],
+  bossa: ["Bossa nova", "Bossa nova"],
+  classical: ["Classical arpeggio", "Rải cổ điển"],
+  muted: ["Muted guitar", "Chặn dây"],
+};
+function playingLabel(style = "flock") {
+  return tr(...guitarLabelsByStyle[style]);
+}
+function guitarLabels(picks, mode, absolute = false) {
+  if (!picks.length) return [];
+  if (mode === "original")
+    return picks.map(({ x }) => (absolute ? chords[x] : chordName(x)));
+  const plan = guitarHarmony(picks, mode);
+  const key = scoreKey(plan.key, plan.minor);
+  return picks.map(({ x }, i) => {
+    const chord = plan.progression[i];
+    if (chord.symbol) return absolute ? chords[x] : chordName(x);
+    const symbol = chordSymbol(chord, key).replace("#", "♯").replace("b", "♭");
+    if (absolute || !prefs.notation || prefs.notation === "letters")
+      return symbol;
+    const root = noteName(chord.root);
+    return root ? root + symbol.replace(/^[A-G][♯♭]?/, "") : "";
+  });
+}
+function paintChordLabels() {
+  const names = guitarLabels(s.picks, s.guitarMode ?? "original");
+  document.querySelectorAll(".stalls button").forEach((button, i) => {
+    const original = chordName(Number(button.dataset.sheep));
+    const label = button.querySelector("b");
+    const changed = names[i] && names[i] !== original;
+    label.classList.toggle("revoiced", !!changed);
+    label.textContent = changed ? original + " → " + names[i] : original;
+  });
+}
+const guitarIcon =
+  '<svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.3 9.7c-3-3-6.3-2.2-6.8.7-.3 1.8-1.8 1.2-3.5 2.1-3.9 2.3 1.2 10.7 5.7 8.1 1.5-.9 1.2-2.8 2.8-3.2 3.3-.7 4.4-4.2 1.8-7.7ZM14 10l5-5m-1 0 2-3 2 2-3 2M6.4 15.8l1.9 1.9"/><circle cx="11.3" cy="12.8" r="1.4"/></svg>';
+const repeatMark =
+  '<svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11V9a4 4 0 0 1 4-4h13m-3-3 3 3-3 3m4 5v2a4 4 0 0 1-4 4H4m3-3-3 3 3 3"/></svg>';
+function guitarControls() {
+  const style = s.guitarStyle ?? "flock";
+  const original = s.guitarMode !== "suggested";
+  const list = guitarStyles
+    .map((v, i) => {
+      const beats = [
+        "73625452",
+        "82546524",
+        "82642452",
+        "71256415",
+        "34578654",
+        "54835383",
+      ][i];
+      const pattern = Array.from(
+        beats,
+        (n) => '<i style="height:' + n * 10 + '%"></i>',
+      ).join("");
+      return (
+        '<button type="button" data-style="' +
+        v +
+        '" aria-pressed="' +
+        (style === v) +
+        '"><span class="figureBars" aria-hidden="true">' +
+        pattern +
+        "</span>" +
+        playingLabel(v) +
+        (style === v ? icon("Check") : "") +
+        "</button>"
+      );
+    })
+    .join("");
+  return (
+    '<div class="guitarTools">' +
+    '<button type="button" class="btn previewChords" ' +
+    (!s.picks.length ? "disabled" : "") +
+    "></button>" +
+    '<button type="button" class="btn stylePicker" aria-expanded="false" aria-controls="guitarStyles" aria-label="' +
+    tr("Guitar style", "Kiểu chơi guitar") +
+    " · " +
+    playingLabel(style) +
+    '">' +
+    guitarIcon +
+    "<span>" +
+    playingLabel(style) +
+    "</span>" +
+    icon("ChevronRight") +
+    "</button>" +
+    '<div class="chordModes" role="group" aria-label="' +
+    tr("Harmony", "Hòa âm") +
+    '">' +
+    '<button type="button" data-mode="original" aria-pressed="' +
+    original +
+    '">' +
+    tr("My chords", "Hợp âm gốc") +
+    "</button>" +
+    '<button type="button" data-mode="suggested" aria-pressed="' +
+    !original +
+    '">' +
+    icon("Sparkles") +
+    tr("Suggested mix", "Phối gợi ý") +
+    "</button></div>" +
+    '<div id="guitarStyles" hidden><strong>' +
+    tr("Guitar style", "Kiểu chơi guitar") +
+    "</strong><div>" +
+    list +
+    "</div></div></div>"
+  );
+}
+function loopButton() {
+  const button = $(".previewChords");
+  if (!button) return;
+  button.setAttribute("aria-pressed", String(!!guitarLoop));
+  button.ariaLabel = guitarLoop
+    ? tr("Stop loop", "Dừng vòng")
+    : tr("Play guitar loop", "Nghe vòng hợp âm");
+  button.innerHTML =
+    (guitarLoop ? icon("Pause") : repeatMark) +
+    "<span>" +
+    (guitarLoop ? tr("Stop", "Dừng") : tr("Loop", "Lặp")) +
+    "</span>";
+}
+function wireGuitarControls() {
+  const tools = $(".guitarTools");
+  if (!tools) return;
+  loopButton();
+  const toggle = $(".stylePicker"),
+    panel = $("#guitarStyles");
+  const expand = (open) => {
+    panel.hidden = !open;
+    toggle.setAttribute("aria-expanded", String(open));
+  };
+  toggle.onclick = () => expand(panel.hidden);
+  tools.onkeydown = (e) => {
+    if (e.key === "Escape") {
+      expand(false);
+      toggle.focus();
+    }
+  };
+  const preview = $(".previewChords");
+  // A tap following a drag can lose its synthetic click on mobile.
+  let lastTouch = -Infinity;
+  preview.onpointerup = (e) => {
+    if (e.pointerType === "touch" && e.isPrimary && !preview.disabled) {
+      e.preventDefault();
+      lastTouch = performance.now();
+      previewPicks();
+    }
+  };
+  preview.onclick = (e) => {
+    if (!e.detail || performance.now() - lastTouch > 550) previewPicks();
+  };
+  for (const button of tools.querySelectorAll("[data-style],[data-mode]")) {
+    button.onclick = () => {
+      const { style, mode } = button.dataset;
+      expand(false);
+      const focused = document.activeElement === button;
+      if (button.getAttribute("aria-pressed") !== "true")
+        act("guitar", style ? { guitarStyle: style } : { guitarMode: mode });
+      if (mode && s.picks.length && prefs.notation !== "hide") {
+        const labels = guitarLabels(s.picks, mode);
+        const changes = labels
+          .map((label, i) =>
+            label === chordName(s.picks[i].x)
+              ? ""
+              : chordName(s.picks[i].x) + " → " + label,
+          )
+          .filter(Boolean);
+        toast(
+          changes.join("  ·  ") ||
+            (mode === "suggested"
+              ? tr("Your chords already fit.", "Các hợp âm đã hòa hợp.")
+              : labels.join(" · ")),
+        );
+      }
+      if (focused)
+        (style ? $(".stylePicker") : $('[data-mode="' + mode + '"]'))?.focus({
+          preventScroll: true,
+        });
+    };
+  }
+}
+document.addEventListener(
+  "pointerdown",
+  (e) => {
+    if (
+      !e.target.closest?.("#guitarStyles,.stylePicker") &&
+      $("#guitarStyles")
+    ) {
+      $("#guitarStyles").hidden = true;
+      $(".stylePicker").setAttribute("aria-expanded", "false");
+    }
+  },
+  true,
+);
+
+let guitarLoop = null;
+function stopProgression() {
+  const loop = guitarLoop;
+  if (!loop) return;
+  guitarLoop = null;
+  clearTimeout(loop.timer);
+  clearTimeout(loop.paint);
+  if (loop.bus) {
+    loop.bus.gain.setTargetAtTime(0, audio.currentTime, 0.012);
+    setTimeout(() => loop.bus.disconnect(), 130);
+  }
+  document.querySelector(".audible")?.classList.remove("audible");
+  if (sessionLive?.action === "preview") shareAction("stop");
+  loopButton();
+}
+function syncGuitarLoop() {
+  const loop = guitarLoop;
+  if (!loop) return;
+  if (!s.picks.length || screen !== 1) return stopProgression();
+  const ids = s.picks.map((t) => t.x);
+  const signature = JSON.stringify([ids, s.guitarMode, s.guitarStyle]);
+  if (loop.signature === signature) return;
+  let at = 0;
+  if (loop.signature) {
+    const swap = ids.findIndex((x, i) => x !== loop.ids[i]);
+    at = swap < 0 ? loop.index : swap;
+    stopProgression();
+    guitarLoop = {};
+  }
+  startLoopBar(at % ids.length, ids, signature);
+}
+function previewPicks() {
+  if (guitarLoop) return stopProgression();
+  if (!s.picks.length || screen !== 1) return;
+  audio.resume();
+  guitarLoop = {};
+  syncGuitarLoop();
+  loopButton();
+}
+function startLoopBar(index, ids, signature) {
+  const loop = guitarLoop;
+  Object.assign(loop, { ids, index, signature });
+  const plan = guitarHarmony(s.picks, s.guitarMode ?? "original");
+  const span = composition(s.picks, undefined, undefined, 0, 0).barSec;
+  const play = () => {
+    if (loop !== guitarLoop) return;
+    loop.bus = gain(audio, live.guitar, 0.84);
+    let next = audio.currentTime + 0.008;
+    function schedule() {
+      if (loop !== guitarLoop) return;
+      if (screen !== 1 || document.hidden) return stopProgression();
+      const i = index;
+      const when = Math.max(next, audio.currentTime + 0.005);
+      const chord = plan.progression[i];
+      const shape = chord.shape.map((n) => ({
+        ...n,
+        midi: n.midi + liveOctave(),
+      }));
+      guitarBar(
+        audio,
+        loop.bus,
+        { ...chord, shape },
+        s.guitarStyle,
+        when,
+        span,
+      );
+      loop.paint = setTimeout(
+        () => {
+          if (guitarLoop !== loop) return;
+          loop.index = i;
+          document.querySelector(".audible")?.classList.remove("audible");
+          $('.stalls button[data-sheep="' + ids[i] + '"]')?.classList.add(
+            "audible",
+          );
+          shareAction("preview", ids[i], Math.ceil(span * 1000) + 150);
+        },
+        Math.max(0, (when - audio.currentTime) * 1000),
+      );
+      index = (i + 1) % ids.length;
+      next = when + span;
+      loop.timer = setTimeout(
+        schedule,
+        Math.max(35, (next - audio.currentTime - 0.075) * 1000),
+      );
+    }
+    schedule();
+  };
+  if (instruments.has("nylon")) play();
+  else {
+    whenReady("nylon", play);
+    loadBank("nylon").then(() => {
+      if (!instruments.has("nylon") && loop === guitarLoop) stopProgression();
+    });
+  }
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) stopProgression();
+});

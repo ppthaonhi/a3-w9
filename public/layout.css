@@ -1113,22 +1113,6 @@ body[data-stage]:not([data-stage="4"]) nav .draftButton {
   background: #c3eaf1;
   color: #20374a;
 }
-.draftButton span {
-  display: none;
-}
-@media (min-width: 1140px) and (min-aspect-ratio: 3/2) {
-  body[data-stage="1"] nav .draftButton {
-    width: auto;
-    aspect-ratio: auto;
-    padding: 0 0.72em;
-    gap: 0.42em;
-    border-radius: 2em;
-    font-size: var(--tagSize);
-  }
-  .draftButton span {
-    display: inline;
-  }
-}
 @media (max-width: 1030px), (max-aspect-ratio: 7/5) {
   body[data-stage]:not([data-stage="4"]) nav {
     gap: clamp(2px, 0.46vw, 6px);

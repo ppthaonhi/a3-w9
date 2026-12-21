@@ -4,7 +4,7 @@ function draftButton() {
   const title = tr("Drafts", "Bản nháp");
   const content =
     screen === 1
-      ? icon("BookOpen") + `<span>${title}</span>`
+      ? icon("BookOpen")
       : svg(
           24,
           24,
@@ -21,7 +21,12 @@ function draftButton() {
 function currentPart() {
   const own = (item) => item.p === me;
   if (screen === 1)
-    return { stage: 1, items: s.picks.filter(own).map((t) => t.x) };
+    return {
+      stage: 1,
+      guitarMode: s.guitarMode,
+      guitarStyle: s.guitarStyle,
+      items: s.picks.filter(own).map((t) => t.x),
+    };
   if (screen === 2)
     return {
       stage: 2,

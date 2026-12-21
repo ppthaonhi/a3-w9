@@ -341,6 +341,7 @@ async function resumeGame(key) {
           v.s.notes.forEach((t) => (t.p = 0));
           v.s.ready = [];
           delete v.s.events;
+          delete v.s.skipPending;
           delete v.s.recordReady;
           delete v.s.recordRound;
           v.s.stage ||= 1;

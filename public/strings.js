@@ -233,7 +233,15 @@ function holdChord(i) {
   function play() {
     if (stopped) return;
     next = Math.max(next || 0, audio.currentTime + 0.005);
-    pickPattern(audio, bus, i, liveShape(i), next, step, 1, Math.random);
+    const playStyle = s.guitarStyle ?? "flock";
+    guitarBar(
+      audio,
+      bus,
+      { x: i, shape: liveShape(i) },
+      playStyle,
+      next,
+      8 * step,
+    );
     next += step * 8;
     timer = setTimeout(
       play,

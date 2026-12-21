@@ -25,6 +25,12 @@ const verbs = {
 // Short-lived gestures have their own channel. Announce room edits only after
 // the server accepts them, even if several edits arrive in one refresh.
 const roomMessages = {
+  guitar: ["Changed the guitar sound", "Đã đổi tiếng guitar"],
+  replace: ["Swapped a chord", "Đã thay một hợp âm"],
+  instrumental: [
+    "Wants an instrumental. Tap Instrumental to agree.",
+    "Muốn chơi không lời. Bấm Không lời để đồng ý.",
+  ],
   pick: ["Changed a chord", "Đã đổi hợp âm"],
   place: ["Picked a sheep", "Đã chọn cừu"],
   return: ["Returned a sheep", "Đã thả cừu về"],

@@ -179,11 +179,7 @@ function showNoteNames() {
     button.querySelector("b").textContent = name;
     button.classList.toggle("unnamed", !name);
   }
-  for (const button of document.querySelectorAll(".stalls button")) {
-    button.querySelector("b").textContent = chordName(
-      Number(button.dataset.sheep),
-    );
-  }
+  if (screen === 1) paintChordLabels();
   for (const badge of document.querySelectorAll(".bassSeat")) {
     const index = "EADG".indexOf(badge.dataset.string),
       label = noteName(bassNotes[index]);

@@ -85,12 +85,7 @@ async function hallCall(a, props = {}) {
   }
   if (a !== "info" && !venue.stopped) {
     receiveHall(info);
-    if (
-      a === "join" ||
-      a === "fanReady" ||
-      a === "event"
-    )
-      notifyHall();
+    if (a === "join" || a === "fanReady" || a === "event") notifyHall();
   }
   return info;
 }
@@ -1237,11 +1232,10 @@ async function openCurtain(prep, record) {
   if (venue.joined()) {
     if (spectator) await hallCall("ready", { mixed: guestMix });
     else {
-      const { names, picks, bass, voices, notes } = s;
       await hallCall("mix", {
         ...record,
         rev: s.v,
-        game: { names, picks, bass, voices, notes },
+        game: songParts(s),
       });
     }
   }
@@ -1251,8 +1245,7 @@ async function openCurtain(prep, record) {
   while (prepStage === prep) {
     const at = local || venue.state?.starts;
     if (at && venue.now() >= at) return at;
-    if (!at)
-      prep.report(tr("Syncing the band…", "Đang đồng bộ ban nhạc…"));
+    if (!at) prep.report(tr("Syncing the band…", "Đang đồng bộ ban nhạc…"));
     if (venue.stopped || (!local && Date.now() - venue.lastSeen > 22000))
       throw Error("Lost concert connection");
     await wait(at ? Math.min(70, Math.max(5, at - venue.now())) : 170);

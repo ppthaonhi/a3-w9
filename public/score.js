@@ -271,6 +271,108 @@ function harmonize(picks) {
   return winner;
 }
 
+// The loop, concert, tablature and shared recording use the same voicings.
+function guitarHarmony(picks, mode) {
+  const plan = harmonize(picks);
+  if (!mode || !picks.length) return plan; // Preserve previously published albums.
+  for (const [i, { x }] of picks.entries()) {
+    const chord = plan.progression[i];
+    const shape = voicing(x);
+    const root = pc(x);
+    const tones = [...new Set(shape.map((n) => pc(n.midi)))];
+    const same =
+      root === chord.root &&
+      tones.length === chord.tones.length &&
+      tones.every((v) => chord.tones.includes(v));
+    if (mode === "suggested" && !same) continue;
+    const triad = tones.filter((v) => [0, 3, 4, 7].includes(pc(v - root)));
+    if (triad.length < 3) triad.push(tones.find((v) => !triad.includes(v)));
+    plan.progression[i] = { root, x, shape, tones, triad, symbol: chords[x] };
+  }
+  if (mode === "original") {
+    // Resolve on the first selection without introducing two unrelated chords.
+    const list = plan.progression;
+    list.splice(picks.length, 2, list[picks.length - 1], list[0]);
+  }
+  return plan;
+}
+
+// Eight subdivisions per bar, including when the backing is in 3/4.
+function guitarBar(
+  ctx,
+  out,
+  chord,
+  style,
+  t,
+  span,
+  level = 1,
+  rng = Math.random,
+) {
+  const { x, shape } = chord;
+  const d = span / 8;
+  if (!style || style === "flock")
+    return pickPattern(ctx, out, x, shape, t, d, level, rng);
+  const pluck = (i, p, power, ring, delay = 0) => {
+    const n = shape.at(i);
+    pluckGuitar(
+      ctx,
+      out,
+      n.midi,
+      n.string,
+      t + p * d + delay + rng() * 0.004,
+      power * level * (0.96 + 0.08 * rng()),
+      Math.min(ring * d, (8 - p) * d + 0.03),
+      rng() * 2 - 1,
+    );
+  };
+  if (style === "strum") {
+    // Down, down-up, up-down-up. Light upstrokes catch only the treble strings.
+    for (const p of [0, 2, 3, 5, 6, 7])
+      brush(
+        ctx,
+        out,
+        shape,
+        t + p * d,
+        (p === 0 ? 0.6 : p % 2 ? 0.34 : 0.46) * level,
+        (p === 0 ? 1.95 : p === 3 ? 1.7 : 0.86) * d,
+        !!(p % 2),
+        rng,
+      );
+  } else if (style === "classical") {
+    [0, 1, -3, -2, -1, -2, -3, 1].forEach((n, p) =>
+      pluck(n, p, p === 0 ? 0.77 : p === 4 ? 0.68 : 0.54, 4.8),
+    );
+  } else if (style === "bossa") {
+    pluck(0, 0, 0.76, 2.7);
+    pluck(1, 4, 0.64, 2.3);
+    for (const p of [0, 3, 5.5, 7]) {
+      [-3, -2, -1].forEach((n, k) =>
+        pluck(n, p, p === 3 ? 0.52 : 0.39, p === 0 ? 1.75 : 0.9, k * 0.005),
+      );
+    }
+  } else if (style === "muted") {
+    for (const p of [0, 1, 2, 3.5, 4, 6, 7]) {
+      const accent = p === 2 || p === 6;
+      const strings = accent ? shape : shape.slice(0, 3);
+      strings.forEach((n, i) =>
+        pluck(
+          i,
+          p,
+          accent ? 0.56 : p % 2 ? 0.32 : 0.49,
+          Math.min(0.4, 0.087 / d),
+          i * 0.006,
+        ),
+      );
+    }
+  } else {
+    // Fingerstyle: alternating thumb under a syncopated top line.
+    [0, 1, 0, 1].forEach((n, i) => pluck(n, 2 * i, 0.67, 1.85));
+    [-1, -3, -2, -1, -3, -2].forEach((n, i) =>
+      pluck(n, [0, 1, 2.5, 3, 5, 6.5][i], i === 0 ? 0.61 : 0.52, 2.6),
+    );
+  }
+}
+
 function bassPart(ctx, out, entry, chord, t, beat, step, final, span, power) {
   const target = entry ? bassNotes[entry.x] : 34;
   const root = closestTone([chord.root], target, 28, 43);
@@ -607,16 +709,19 @@ function arrange(
   form,
   seed,
   voices = [],
+  settings = {},
 ) {
   const { style, beat, barSec, bars, signature, rounds } = form;
   const { steps, id } = style;
-  const { progression, minor, key } = harmonize(picks);
+  const { guitarMode, guitarStyle } = settings;
+  const instrumental = settings.instrumental === true || !lines.length;
+  const { progression, minor, key } = guitarHarmony(picks, guitarMode);
   const length = picks.length;
   const fallback = melodyModel(signature, minor);
   const rng = () =>
     (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   const drum = kit(ctx, mix.bass, rng);
-  const sing = choir(ctx, mix.guitar),
+  const sing = instrumental ? null : choir(ctx, mix.guitar),
     tone = keys(ctx, mix.guitar);
   const cues = [],
     bassCues = [];
@@ -633,7 +738,13 @@ function arrange(
     const j = ending ? length + bar - (bars - 2) : bar % length;
     const round = Math.floor(bar / length);
     const { shape, triad, x, tones } = progression[j];
-    const measure = { root: progression[j].root, tones, melody: [], bass: [] };
+    const measure = {
+      root: progression[j].root,
+      tones,
+      symbol: progression[j].symbol,
+      melody: [],
+      bass: [],
+    };
     sheet.measures.push(measure);
     const chorus = !end && (round === rounds - 1 || round % 2 === 1);
     const t = bar * barSec,
@@ -641,13 +752,14 @@ function arrange(
     const at = (p) =>
       t + unit * (p + (id === "lofi" && p % 2 === 1 ? 0.29 : 0));
     const lineIndex = Math.floor((bar * lines.length) / bars);
-    const words = lines[lineIndex].trim().split(/\s+/);
+    const words = instrumental ? [] : lines[lineIndex].trim().split(/\s+/);
     if (lastLine !== lineIndex) {
       wordIndex = 0;
       lastLine = lineIndex;
     }
     const intensity = chorus ? 1 : 0.83;
     const pick = (p, k, amp, ring) => {
+      if (guitarMode) return;
       const n = shape[k];
       pluckGuitar(
         ctx,
@@ -661,6 +773,7 @@ function arrange(
       );
     };
     const strum = (p, v, ring, up = false) =>
+      (!guitarMode || end) &&
       brush(ctx, mix.guitar, shape, at(p), v, ring * unit, up, rng);
     const chordKeys = (kind, p, ring, v) =>
       shape
@@ -672,8 +785,21 @@ function arrange(
       times.forEach((p, i) =>
         drum(index, at(p) + rng() * 0.007, v * intensity * (i % 2 ? 0.83 : 1)),
       );
-    // Carry the pen performance into the song as a recurring guitar answer.
-    if (
+    // Current songs keep the chosen guitar part across every backing style.
+    // Older albums retain their original rhythm and seeded sequence.
+    if (guitarMode) {
+      if (!end)
+        guitarBar(
+          ctx,
+          mix.guitar,
+          progression[j],
+          guitarStyle,
+          t,
+          barSec,
+          (chorus ? 0.92 : 0.78) * (instrumental ? 1.08 : 1),
+          rng,
+        );
+    } else if (
       !ending &&
       (bar === 0 || j === 1 || (round === rounds - 1 && j % 2 === 0))
     )
@@ -687,10 +813,11 @@ function arrange(
         id === "folk" ? 0.42 : id === "dream" ? 0.26 : 0.31,
         rng,
       );
+    const resolution = progression[j].root;
     if (end) {
       strum(0, 0.48, steps + 1);
       chordKeys(id === "lofi" ? "piano" : "pad", 0, steps + 0.65, 0.051);
-      tone("bell", closestTone([key], 73, 66, 78), at(1), barSec, 0.092);
+      tone("bell", closestTone([resolution], 73, 66, 78), at(1), barSec, 0.092);
     } else if (id === "folk") {
       const figure = (j + x) % 2 ? [0, 2, 3, 4, 3, 2] : [0, 3, 4, 1, 2, 3];
       figure.forEach((n, p) => pick(p, n, p % 2 ? 0.32 : 0.42, 3.1));
@@ -728,7 +855,7 @@ function arrange(
       [0, 1, 2, 3, 4, 5, 6, 7].forEach((p) =>
         tone(
           "synth",
-          shape[[2, 3, 4, 3][p % 4]].midi + (chorus ? 12 : 0),
+          shape.at([-3, -2, -1, -2][p % 4]).midi + (chorus ? 12 : 0),
           at(p),
           unit * 1.22,
           0.09,
@@ -744,7 +871,7 @@ function arrange(
       [0, 1, 3, 5].forEach((p, k) =>
         tone(
           "bell",
-          shape[motif[(k + x) % 4]].midi + 12,
+          shape.at(motif[(k + x) % 4] - 5).midi + 12,
           at(p),
           unit * 4,
           0.092,
@@ -781,7 +908,7 @@ function arrange(
     // Each saved quartet answers the melody in turn, tuned to the current chord.
     const partsByPlayer = voices.filter((v) => Array.isArray(v));
     const quartet = partsByPlayer[bar % partsByPlayer.length];
-    if (quartet && !ending)
+    if (!instrumental && quartet && !ending)
       quartet.forEach((offset, i) => {
         if (offset < 0) return;
         const pitch = closestTone(triad, 52 + offset + i * 2, 49, 76);
@@ -806,7 +933,7 @@ function arrange(
       const center =
         style.range + line + (guide - 2.5) * 1.38 + (chorus ? 2 : 0);
       const midi = end
-        ? closestTone([key], 65, 58, 71)
+        ? closestTone([resolution], 65, 58, 71)
         : closestTone(k && pulse % 2 ? tones : triad, center, 55, 76, previous);
       previous = midi;
       const onset = at(pulse) + 0.024;
@@ -815,15 +942,25 @@ function arrange(
         : ((k + 1 < rhythm.length ? at(rhythm[k + 1]) : t + barSec) -
             at(pulse)) *
           (id === "pop" ? 0.74 : 0.96);
-      const word = words[wordIndex++ % words.length];
+      const word = instrumental ? "" : words[wordIndex++ % words.length];
       const answer = chorus && (k === 0 || len > beat * 0.67);
       const backing = closestTone(triad, midi - 5, midi - 9, midi - 2);
-      sing(midi, word, onset, len, style.level, 0);
-      if (answer) {
+      if (!instrumental) sing(midi, word, onset, len, style.level, 0);
+      if (answer && !instrumental) {
         sing(backing, "o", onset + 0.018, len, 0.052, -0.42);
         sing(midi, "a", onset + 0.029, len, 0.034, 0.48);
       }
-      if (["folk", "bossa"].includes(id)) {
+      if (instrumental) {
+        // Keep a quiet melodic answer. No vowel samples or choir synthesis.
+        tone(
+          id === "dream" ? "bell" : "piano",
+          midi,
+          onset,
+          len,
+          chorus ? 0.117 : 0.083,
+          1,
+        );
+      } else if (["folk", "bossa"].includes(id)) {
         pluckGuitar(
           ctx,
           mix.guitar,
@@ -845,7 +982,7 @@ function arrange(
         );
       }
       measure.melody.push({ pulse, midi });
-      cues.push({ at: onset, len, answer, chorus, bar });
+      if (!instrumental) cues.push({ at: onset, len, answer, chorus, bar });
     }
   }
   return { cues, bassCues, sheet };
@@ -857,6 +994,8 @@ if (typeof module !== "undefined")
     chordFamilies,
     chordFamily,
     harmonize,
+    guitarHarmony,
+    guitarBar,
     parts,
     voicing,
     pc,

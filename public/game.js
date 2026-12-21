@@ -1,8 +1,39 @@
 const cheerTypes = ["heart", "rose", "clap", "fireworks", "rocket", "sheep"];
+const guitarStyles = [
+  "flock",
+  "finger",
+  "strum",
+  "bossa",
+  "classical",
+  "muted",
+];
+function validGuitar(mode, style) {
+  return (
+    (mode === "original" || mode === "suggested") &&
+    guitarStyles.includes(style)
+  );
+}
+// Never publish unused writing or choir takes in an instrumental.
+function songParts(state) {
+  const { names, picks, bass, guitarMode, guitarStyle } = state;
+  const instrumental = state.instrumental === true;
+  return {
+    names,
+    picks,
+    bass,
+    guitarMode,
+    guitarStyle,
+    instrumental,
+    notes: instrumental ? [] : state.notes,
+    voices: instrumental ? [] : state.voices,
+  };
+}
 function fresh() {
   return {
     stage: 0,
     picks: [],
+    guitarMode: "original",
+    guitarStyle: "flock",
     notes: [],
     bass: [],
     ready: [],
@@ -109,6 +140,15 @@ function restoreTake(s, p, take) {
     s.voices ??= [];
     s.voices[p] = take.voices?.slice() ?? null;
   }
+  if (
+    s.stage === 1 &&
+    s.names.length === 1 &&
+    validGuitar(take.guitarMode, take.guitarStyle)
+  ) {
+    s.guitarMode = take.guitarMode;
+    s.guitarStyle = take.guitarStyle;
+  }
+  delete s.skipPending;
   s.v += Math.max(0, extra - 1);
   s.ready = [];
   return true;
@@ -155,6 +195,47 @@ function change(s, p, a, x) {
       if (votes.length === 1) a = "cancelRecording";
       resetRecorder(s);
     }
+  } else if (a === "instrumental" && s.stage === 2 && x?.stage === 2) {
+    // Explicit, matching votes. A regular Ready cannot approve skipping lyrics.
+    if (!s.skipPending) s.ready = [];
+    if (s.ready.includes(p)) return;
+    s.ready.push(p);
+    if (s.ready.length === n) {
+      s.instrumental = true;
+      s.stage = 3;
+      s.ready = [];
+      delete s.skipPending;
+    } else s.skipPending = true;
+  } else if (a === "guitar" && s.stage === 1) {
+    if (x?.guitarStyle !== undefined && !guitarStyles.includes(x.guitarStyle))
+      return;
+    if (
+      x?.guitarMode !== undefined &&
+      !["original", "suggested"].includes(x.guitarMode)
+    )
+      return;
+    const mode = x?.guitarMode ?? s.guitarMode ?? "original";
+    const style = x?.guitarStyle ?? s.guitarStyle ?? "flock";
+    if (
+      !validGuitar(mode, style) ||
+      (mode === s.guitarMode && style === s.guitarStyle)
+    )
+      return;
+    s.guitarStyle = style;
+    s.guitarMode = mode;
+    s.ready = [];
+  } else if (a === "replace" && s.stage === 1) {
+    const slot = s.picks.find((t) => t.p === p && t.x === x?.from);
+    if (
+      !slot ||
+      !Number.isInteger(x.to) ||
+      x.to < 0 ||
+      x.to >= 24 ||
+      s.picks.some((t) => t.x === x.to)
+    )
+      return;
+    slot.x = x.to;
+    s.ready = [];
   } else if (a === "restoreTake") {
     if (!restoreTake(s, p, x)) return;
   } else if (
@@ -189,7 +270,7 @@ function change(s, p, a, x) {
         return;
       s.picks.push({ p, x: sheep });
     }
-    s.ready = s.ready.filter((i) => i !== p);
+    s.ready = [];
   } else if (
     s.stage === 2 &&
     a === "save" &&
@@ -215,6 +296,7 @@ function change(s, p, a, x) {
     s.voices[p] = x;
     s.ready = s.ready.filter((i) => i !== p);
   } else if (a === "previous" && n === 1 && s.stage >= 2 && s.stage <= 4) {
+    if (s.stage === 3) delete s.instrumental;
     s.stage--;
     s.ready = [];
   } else if (s.stage === 3 && a === "bassRun") {
@@ -252,6 +334,10 @@ function change(s, p, a, x) {
     (a === "start" && !s.stage && n === 2) ||
     (a === "next" && canAdvance(s))
   ) {
+    if (s.skipPending) {
+      delete s.skipPending;
+      s.ready = [];
+    }
     if (s.ready.includes(p)) return;
     s.ready.push(p);
     if (s.ready.length === n) {
@@ -265,6 +351,15 @@ function change(s, p, a, x) {
     ["clearBass", "restoreTake", "voices"].includes(a)
   )
     resetRecorder(s);
+  if (s.skipPending && ["unready", "save", "delete"].includes(a)) {
+    s.ready = [];
+    delete s.skipPending;
+  }
+  // Upgrade active sessions while leaving finished, previously shared albums intact.
+  if (!s.guitarMode && s.stage < 4) {
+    s.guitarMode = "original";
+    s.guitarStyle = "flock";
+  }
   s.v++;
   // Confirmed edits only. Gestures and private drafts never enter this feed.
   if (
@@ -292,4 +387,6 @@ if (typeof module !== "undefined")
     cheerTypes,
     playerView,
     validVoices,
+    validGuitar,
+    songParts,
   };

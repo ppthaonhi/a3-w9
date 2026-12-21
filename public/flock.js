@@ -4,7 +4,6 @@ function showPicks() {
   const signature = JSON.stringify([s.picks, lang, s.names, me]);
   if (target._signature === signature) return;
   target._signature = signature;
-  if (previewing) stopProgression();
   const duo = s.names.length === 2;
   // Let owners of older saves remove extra sheep without discarding their choice.
   const slots = Math.max(4, s.picks.length);
@@ -68,7 +67,6 @@ function showPicks() {
         e.preventDefault();
         const to = k + delta;
         if (to >= 0 && to < s.picks.length) {
-          stopProgression();
           await act("reorder", { sheep: x, to });
           $(`.stalls [data-sheep="${x}"].mySheep`)?.focus();
         }
@@ -77,7 +75,6 @@ function showPicks() {
         btn.classList.add("carried");
     } else {
       btn.onclick = () => {
-        stopProgression();
         shareAction("preview", x, 1100);
         chord(x);
         toast([s.names[p], chordName(x)].filter(Boolean).join(" · "));
@@ -109,7 +106,6 @@ function canPickSheep(i) {
   return true;
 }
 function selectSheep(i) {
-  stopProgression();
   if (canPickSheep(i)) return act("place", i);
 }
 function inside(rect, x, y, pad = 0) {
@@ -132,7 +128,7 @@ function closestStall(x, y) {
       shortest = distance;
     }
   });
-  return Math.min(nearest, s.picks.length - 1);
+  return nearest;
 }
 // Keep motion on the compositor. Landing animates transform independently.
 function positionSheep(t, size) {
@@ -239,7 +235,6 @@ function lift(e, i, fromStall = false) {
     target = $(".target");
   const box = source.querySelector("svg").getBoundingClientRect();
   const pointer = e.pointerId;
-  stopProgression();
   const release = holdChord(i);
   const ghost = (drag = document.createElement("div"));
   ghost.className = "ghost flyingSheep";
@@ -267,7 +262,7 @@ function lift(e, i, fromStall = false) {
       { duration: 245, easing: "ease-out" },
     );
   $("footer").innerHTML =
-    `<span class="nowPicking"><i class="familyDot" style="--swatch:${chordFamily(i).color}"></i>${chordName(i) ? esc(chordName(i)) + " · " : ""}${tr(...chordFamily(i).label)} · ${styleName(i)}</span>`;
+    `<span class="nowPicking"><i class="familyDot" style="--swatch:${chordFamily(i).color}"></i>${chordName(i) ? esc(chordName(i)) + " · " : ""}${tr(...chordFamily(i).label)} · ${s.guitarStyle && s.guitarStyle !== "flock" ? playingLabel(s.guitarStyle) : styleName(i)}</span>`;
   let moved = false,
     hover;
   function move(ev) {
@@ -284,7 +279,7 @@ function lift(e, i, fromStall = false) {
       fromStall && inside(flock.getBoundingClientRect(), x, y),
     );
     hover?.classList.remove("overSlot");
-    if (right && fromStall && moved) {
+    if (right && moved) {
       hover = $(".stalls")?.children[closestStall(x, y)];
       hover?.classList.add("overSlot");
     }
@@ -320,11 +315,25 @@ function lift(e, i, fromStall = false) {
       if (fromStall && commit) {
         if (!moved || inField) act("return", i);
         else if (inStalls) {
-          const to = closestStall(x, y);
+          const to = Math.min(closestStall(x, y), s.picks.length - 1);
           if (to !== s.picks.findIndex((t) => t.x === i && t.p === me))
             act("reorder", { sheep: i, to });
         }
-      } else if (!fromStall && inStalls) selectSheep(i);
+      } else if (!fromStall && inStalls) {
+        const k = closestStall(x, y);
+        const existing = s.picks[k];
+        const stall = $(".stalls").children[k];
+        if (existing && inside(stall.getBoundingClientRect(), x, y, 0)) {
+          if (existing.p === me) act("replace", { from: existing.x, to: i });
+          else
+            toast(
+              tr(
+                "You can only replace your own sheep.",
+                "Chỉ được thay cừu của bạn.",
+              ),
+            );
+        } else selectSheep(i);
+      }
     } finally {
       sendLift(null);
       const from = ghost.getBoundingClientRect();

@@ -1,0 +1,180 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+import gameRules from "../shared/game.cjs";
+import { snapshot } from "../shared/snapshot.mjs";
+import { testDatabase } from "./database.mjs";
+import worker from "../dist/server/index.js";
+const { fresh, change, songParts } = gameRules;
+const source = (name) =>
+  readFileSync(new URL("../public/" + name + ".js", import.meta.url), "utf8");
+const sandbox = { module: { exports: {} }, plucks: [] };
+vm.runInNewContext(
+  source("score") +
+    "\nfunction pluckGuitar(ctx,out,n,str,t,v,len){ plucks.push([n,t,len]); }\n" +
+    "function brush(ctx,out,shape,time,velocity,len,up){ plucks.push([shape[0].midi,time,len,up]); }",
+  sandbox,
+);
+const { guitarBar, guitarHarmony, voicing, parts, styles, composition } =
+  sandbox.module.exports;
+const picks = (ids) => ids.map((x) => ({ x, p: 0 }));
+const base = () => ({
+  ...fresh(),
+  names: ["Mel"],
+  stage: 1,
+  picks: picks([0, 4]),
+});
+
+test("Game rules are identical in the browser and Worker", () => {
+  assert.equal(
+    source("game"),
+    readFileSync(new URL("../shared/game.cjs", import.meta.url), "utf8"),
+  );
+});
+
+test("All 24 original voicings survive the mix, including extensions and four-string shapes", () => {
+  const shapes = parts.map((part, i) => voicing(i));
+  for (let i = 0; i < 24; i += 4) {
+    const list = picks([i, i + 1, i + 2, i + 3]);
+    const { progression } = guitarHarmony(list, "original");
+    for (const [j, { x }] of list.entries()) {
+      assert.deepEqual(progression[j].shape, shapes[x]);
+      assert.equal(progression[j].symbol, parts[x][0]);
+      assert.equal(progression[j].root, x % 12);
+      assert.equal(progression[j].triad.length, 3);
+      assert.ok(progression[j].triad.every((n) => Number.isInteger(n)));
+    }
+    assert.ok(progression.every((c) => list.some(({ x }) => x === c.x)));
+  }
+});
+test("Switching C E to Suggested mix gives C F without mutating either sheep", () => {
+  const list = base().picks;
+  assert.equal(guitarHarmony(list, "suggested").progression[1].root, 5);
+  assert.equal(guitarHarmony(list, "original").progression[1].root, 4);
+  assert.deepEqual(list, picks([0, 4]));
+  assert.equal(guitarHarmony(list, undefined).progression[1].root, 5);
+});
+test("All six picking options schedule distinct playable patterns for every sheep", () => {
+  for (let x = 0; x < 24; x++) {
+    const chord = { x, shape: voicing(x) };
+    const patterns = new Set();
+    for (const style of [
+      "flock",
+      "strum",
+      "finger",
+      "classical",
+      "bossa",
+      "muted",
+    ]) {
+      for (const backing of styles) {
+        const span = composition(
+          picks([0, 4]),
+          backing.id,
+          undefined,
+          0,
+          0,
+        ).barSec;
+        sandbox.plucks.length = 0;
+        guitarBar(null, null, chord, style, 0, span, 1, () => 0.5);
+        assert(sandbox.plucks.length > 0);
+        for (const [midi, time, len] of sandbox.plucks) {
+          assert(Number.isFinite(midi) && time >= 0 && time < span && len > 0);
+          if (style === "muted") assert(len <= 0.088);
+        }
+      }
+      patterns.add(JSON.stringify(sandbox.plucks));
+    }
+    assert.equal(patterns.size, 6);
+  }
+});
+test("A swap respects Duo ownership and changing the shared part resets Ready", () => {
+  const room = { ...base(), names: ["A", "B"] };
+  room.picks[1].p = 1;
+  change(room, 0, "next", { stage: 1 });
+  change(room, 0, "replace", { from: 4, to: 7 });
+  assert.deepEqual(room.ready, [0]);
+  change(room, 1, "replace", { from: 4, to: 0 });
+  assert.equal(room.picks[1].x, 4);
+  change(room, 1, "replace", { from: 4, to: 7 });
+  assert.deepEqual(room.ready, []);
+  assert.equal(room.picks[1].x, 7);
+  change(room, 1, "guitar", { guitarMode: "suggested" });
+  change(room, 0, "guitar", { guitarStyle: "muted" });
+  change(room, 1, "guitar", { guitarMode: "???", guitarStyle: "bad" });
+  assert.equal(room.guitarMode, "suggested");
+  assert.equal(room.guitarStyle, "muted");
+});
+test("Solo can skip immediately and recover pinned verses when going back", () => {
+  const game = base();
+  change(game, 0, "next");
+  change(game, 0, "next");
+  assert.equal(game.stage, 2);
+  change(game, 0, "instrumental", { stage: 2 });
+  assert.equal(game.stage, 3);
+  assert.equal(game.instrumental, true);
+  change(game, 0, "previous");
+  assert(!game.instrumental);
+  change(game, 0, "save", { text: "My saved verse" });
+  change(game, 0, "instrumental", { stage: 2 });
+  assert.deepEqual(songParts(game).notes, []);
+  change(game, 0, "previous");
+  assert.equal(game.notes[0].text, "My saved verse");
+  change(game, 0, "next");
+  assert.equal(game.stage, 3);
+  assert(!game.instrumental);
+});
+test("Duo skip needs two distinct approvals and never consumes a normal Ready", () => {
+  const room = { ...base(), names: ["A", "B"], stage: 2 };
+  const vote = (p, a) => change(room, p, a, { stage: 2 });
+  change(room, 0, "save", { text: "Never publish this" });
+  vote(0, "next");
+  vote(1, "instrumental");
+  vote(1, "instrumental");
+  assert.deepEqual(room.ready, [1]);
+  assert.equal(room.stage, 2);
+  vote(0, "next");
+  assert.deepEqual(room.ready, [0]);
+  vote(1, "instrumental");
+  vote(1, "unready");
+  assert.deepEqual(room.ready, []);
+  vote(0, "instrumental");
+  vote(1, "instrumental");
+  assert.equal(room.stage, 3);
+  assert(room.instrumental);
+  assert(!room.skipPending);
+  assert.deepEqual(room.ready, []);
+});
+test("Shared instrumental and listening link keep the guitar choices without voices or unused text", async () => {
+  const game = {
+    ...base(),
+    guitarMode: "suggested",
+    guitarStyle: "bossa",
+    instrumental: true,
+    notes: [{ p: 0, text: "Never publish this" }],
+    voices: [[0, 2, 4, 7]],
+  };
+  const body = { game: songParts(game), title: "Guitar", mix: "pop" };
+  assert(!snapshot({ ...body, game: { ...body.game, instrumental: false } }));
+  assert(!snapshot({ ...body, game: { ...body.game, guitarStyle: "bad" } }));
+  const DB = testDatabase();
+  const baseURL = "https://doome.test/api/songs";
+  const response = await worker.fetch(
+    new Request(baseURL, {
+      method: "POST",
+      body: JSON.stringify(body),
+      headers: { "content-type": "application/json" },
+    }),
+    { DB },
+  );
+  const result = await response.json();
+  assert(result.id, JSON.stringify(result));
+  const album = await (
+    await worker.fetch(new Request(baseURL + "/" + result.id), { DB })
+  ).json();
+  assert.equal(album.game.guitarMode, "suggested");
+  assert.equal(album.game.guitarStyle, "bossa");
+  assert.equal(album.game.instrumental, true);
+  assert.deepEqual(album.game.notes, []);
+  assert.deepEqual(album.game.voices, []);
+});

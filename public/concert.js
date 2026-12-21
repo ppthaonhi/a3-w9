@@ -684,13 +684,17 @@ function showConcert(
     seek.value = pos;
     if (elapsed.textContent !== time(pos)) elapsed.textContent = time(pos);
     seek.style.setProperty("--filled", (100 * pos) / duration + "%");
-    const index = Math.min(
-      lines.length - 1,
-      Math.floor((pos / (barSec * bars)) * lines.length),
-    );
+    const index = form.chordTrack
+      ? Math.min(bars - 1, Math.floor(pos / barSec))
+      : Math.min(
+          lines.length - 1,
+          Math.floor((pos / (barSec * bars)) * lines.length),
+        );
     if (line !== index) {
       line = index;
-      lyric.textContent = lines[index];
+      lyric.textContent = form.chordTrack
+        ? tr("Instrumental", "Không lời") + " · " + form.chordTrack[index]
+        : lines[index] || "";
     }
     const active = playing && audio.currentTime >= startAt;
     sec.classList.toggle("live", active);
@@ -829,7 +833,7 @@ function showConcert(
     modal(
       tr("Change arrangement", "Đổi bản phối"),
       "<p>" +
-        s.picks.map((t) => chords[t.x]).join(" · ") +
+        guitarLabels(s.picks, s.guitarMode, true).join(" · ") +
         '</p><div class="mixMenu">' +
         styles
           .map((option, i) => {

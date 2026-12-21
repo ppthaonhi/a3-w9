@@ -389,9 +389,19 @@ function wall() {
   $(".stageHint").textContent = rows
     ? headings().tips[2]
     : tr(
-        "Take a sheet and pin your first verse to the wall.",
-        "Lấy giấy, viết lời rồi dán lên tường.",
+        "Pin a verse to the wall or choose Instrumental to skip lyrics.",
+        "Viết lời và dán lên tường, hoặc chọn Không lời để bỏ qua.",
       );
+  if (s.skipPending)
+    $(".stageHint").textContent = s.ready.includes(me)
+      ? tr(
+          "Waiting for your partner to confirm Instrumental.",
+          "Đang chờ bạn cùng chơi đồng ý chơi không lời.",
+        )
+      : tr(
+          "Your partner chose Instrumental. Tap Instrumental to agree.",
+          "Bạn cùng chơi muốn bỏ qua lời. Bấm Không lời để đồng ý.",
+        );
   const board = rows
     ? s.notes.map(pinnedNote).join("")
     : `<button class="firstPage" onclick="writeNote()"><i></i>${notebookDrawing()}<b>${tr("Start your first verse", "Viết đoạn đầu tiên")}</b><span>${icon("PencilLine")}${tr("Write a note", "Viết lời")}</span></button>`;

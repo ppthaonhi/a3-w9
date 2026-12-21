@@ -1,4 +1,4 @@
-import {validVoices} from "./game.cjs";
+import { validVoices, validGuitar } from "./game.cjs";
 const str = (s, n) => (typeof s === "string" ? s.trim().slice(0, n) : "");
 const between = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 const validId = (v) =>
@@ -7,7 +7,13 @@ export function snapshot(data) {
   const { game, plan } = data;
   if (!game || !Array.isArray(game.names) || !between(game.names.length, 1, 2))
     return;
-  const { names, picks, notes, bass, voices } = game;
+  const { names, picks, notes, bass, voices, guitarMode, guitarStyle } = game;
+  const instrumental = game.instrumental === true;
+  if (
+    (guitarMode !== undefined || guitarStyle !== undefined) &&
+    !validGuitar(guitarMode, guitarStyle)
+  )
+    return;
   const owner = (v) => (between(v, 0, names.length - 1) ? v : 0);
   if (
     !Array.isArray(picks) ||
@@ -17,7 +23,7 @@ export function snapshot(data) {
     return;
   if (
     !Array.isArray(notes) ||
-    !between(notes.length, 1, 24) ||
+    !(instrumental ? notes.length === 0 : between(notes.length, 1, 24)) ||
     !notes.every((t) => str(t?.text, 350))
   )
     return;
@@ -29,7 +35,9 @@ export function snapshot(data) {
     return;
   const song = {
     stage: 4,
-    title: str(data.title, 64) || str(notes[0].text, 40),
+    title: str(data.title, 64) || str(notes[0]?.text, 40) || "DOOME",
+    ...(guitarMode ? { guitarMode, guitarStyle } : {}),
+    ...(instrumental ? { instrumental } : {}),
     names: names.map((n) => str(n, 18) || "DOOME"),
     picks: picks.map((t) => ({ x: t.x, p: owner(t.p) })),
     notes: notes.map((t, id) => ({
@@ -48,7 +56,9 @@ export function snapshot(data) {
           : undefined,
       ms: between(t.ms, 105, 6000) ? t.ms : undefined,
     })),
-    voices: names.map((_, i) => (validVoices(voices?.[i]) ? voices[i] : null)),
+    voices: instrumental
+      ? []
+      : names.map((_, i) => (validVoices(voices?.[i]) ? voices[i] : null)),
     ready: [],
     v: 0,
   };

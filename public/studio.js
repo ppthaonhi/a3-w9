@@ -71,13 +71,16 @@ function updatePartner() {
     screen === 1
       ? s.picks.filter((t) => t.p === partner).length
       : (s.hidden?.notes ?? s.notes.filter((t) => t.p === partner).length);
-  const label = done
-    ? tr("Ready", "Sẵn sàng")
-    : screen === 1
-      ? n + "/2"
-      : screen === 2
-        ? (n || 0) + " " + tr(n === 1 ? "verse" : "verses", "đoạn")
-        : tr("Bass", "Bass");
+  const label =
+    done && s.skipPending
+      ? tr("Instrumental", "Không lời")
+      : done
+        ? tr("Ready", "Sẵn sàng")
+        : screen === 1
+          ? n + "/2"
+          : screen === 2
+            ? (n || 0) + " " + tr(n === 1 ? "verse" : "verses", "đoạn")
+            : tr("Bass", "Bass");
   const armed = screen === 3 && s.recordReady?.includes(partner);
   const taking = armed && s.recordReady.length === 2;
   const shown = taking
@@ -94,12 +97,16 @@ function updatePartner() {
   el.dataset.ready = !!(done || armed);
   if (partnerAction) paintAction();
 }
-let stopProgression = () => {},
-  previewing = false;
 function studioButtons() {
-  if (screen === 1)
-    return `<button class="btn previewChords" onclick="previewPicks()" aria-label="${previewing ? tr("Stop preview", "Dừng nghe thử") : tr("Preview chords", "Nghe thử hợp âm")}" aria-pressed="${previewing}" ${s.picks.length ? "" : "disabled"}>${icon(previewing ? "Pause" : "Play")}<span>${previewing ? tr("Stop", "Dừng") : tr("Preview", "Nghe thử")}</span></button>`;
-  if (screen === 3)
+  if (screen === 1) return guitarControls();
+  if (screen === 2)
+    return btn(
+      tr("Instrumental", "Không lời") + (s.skipPending ? " · 1/2" : ""),
+      "act('instrumental')",
+      "AudioLines",
+      "btn skipLyrics",
+    );
+  if (screen === 3 && !s.instrumental)
     return btn(
       tr("Choir", "Đồng ca"),
       "editVoices()",
@@ -107,40 +114,6 @@ function studioButtons() {
       "btn openChoir",
     );
   return "";
-}
-function previewPicks() {
-  if (previewing) return stopProgression();
-  const chosen = s.picks.slice();
-  if (!chosen.length) return;
-  audio.resume();
-  previewing = true;
-  const bus = gain(audio, live.guitar, 1);
-  let timer,
-    at = 0;
-  stopProgression = () => {
-    stopProgression = () => {};
-    previewing = false;
-    if (sessionLive?.action === "preview") shareAction("stop");
-    clearTimeout(timer);
-    bus.gain.setTargetAtTime(0, audio.currentTime, 0.02);
-    setTimeout(() => bus.disconnect(), 150);
-    if (screen === 1 && $(".previewChords"))
-      $(".previewChords").outerHTML = studioButtons();
-    document.querySelector(".audible")?.classList.remove("audible");
-  };
-  function next() {
-    if (!previewing || screen !== 1) return;
-    if (at === chosen.length) return stopProgression();
-    const i = chosen[at].x;
-    shareAction("preview", i, 1190);
-    document.querySelector(".audible")?.classList.remove("audible");
-    document.querySelectorAll(".stalls button")[at]?.classList.add("audible");
-    brush(audio, bus, liveShape(i), audio.currentTime, 0.59, 1.22);
-    at++;
-    timer = setTimeout(next, 1160);
-  }
-  $(".previewChords").outerHTML = studioButtons();
-  whenReady("nylon", next);
 }
 function editVoices() {
   stopStudio();
@@ -434,7 +407,7 @@ function installAlbum(title, cover, form, record) {
     ref,
     record,
     authors: s.names.join(" & "),
-    lyrics: s.notes.map((n) => n.text),
+    lyrics: songParts(s).notes.map((n) => n.text),
   };
   $(".transport .shareButton").onclick = () => albumDetails(true);
   $(".transport .downloadButton").onclick = () => openDownloads(album);
@@ -451,6 +424,7 @@ function installAlbum(title, cover, form, record) {
 function albumDetails(sharing = false) {
   const current = album;
   const { title, cover, form, ref } = current;
+  const recordChords = guitarLabels(s.picks, s.guitarMode, true);
   const labels = cheerStickers();
   modal(
     sharing
@@ -459,19 +433,23 @@ function albumDetails(sharing = false) {
         ? "Album"
         : tr("Your album", "Album"),
     `<div class="album${sharing ? " shareAlbum" : ""}">
- <div class="albumTitle"><div>${cover}</div><div><strong>${esc(title)}</strong><span>${esc(s.names.join(" & "))}</span><small>${form.style.name} · ${form.bpm} BPM</small></div></div>
+ <div class="albumTitle"><div>${cover}</div><div><strong>${esc(title)}</strong><span>${esc(s.names.join(" & "))}</span><small>${form.style.name} · ${form.bpm} BPM${s.guitarMode ? " · " + playingLabel(s.guitarStyle) : ""}</small></div></div>
  <div class="countRow">${cheerTypes.map((k) => `<span title="${labels[k][0]}">${svg(64, 64, labels[k][1])}<b data-count="${k}">${reactionCounts[k] || 0}</b></span>`).join("")}</div>
  <div class="albumParts">${s.names
    .map(
      (name, i) => `<div><b>${esc(name)}</b>
  <p>${s.picks
-   .filter((t) => t.p === i)
-   .map((t) => chords[t.x])
+   .map((t, k) => (t.p === i ? recordChords[k] : ""))
+   .filter(Boolean)
    .join(" · ")}</p>
- <p>${s.notes
-   .filter((t) => (t.p || 0) === i)
-   .map((t) => esc(t.text))
-   .join("\n")}</p>
+ <p>${
+   s.instrumental
+     ? tr("Instrumental", "Không lời")
+     : s.notes
+         .filter((t) => (t.p || 0) === i)
+         .map((t) => esc(t.text))
+         .join("\n")
+ }</p>
  <small>Bass · ${
    s.bass
      .filter((t) => t.p === i)
@@ -497,13 +475,7 @@ function albumDetails(sharing = false) {
     );
     try {
       const result = await studioRequest("songs", {
-        game: {
-          names: s.names,
-          picks: s.picks,
-          notes: s.notes,
-          bass: s.bass,
-          voices: s.voices,
-        },
+        game: songParts(s),
         title,
         mix: form.style.id,
         plan: songPlan,

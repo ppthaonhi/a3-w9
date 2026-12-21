@@ -255,6 +255,8 @@ function start() {
 let confirmedRoom;
 const pendingWrites = [];
 const immediateActions = new Set([
+  "replace",
+  "guitar",
   "place",
   "reorder",
   "return",
@@ -359,7 +361,8 @@ function act(a, x) {
     if (!recording || s.recordReady?.length !== 2) return;
     x = { note: x, round: s.recordRound ?? 0 };
   }
-  if (["start", "next", "unready"].includes(a)) x = { stage: screen };
+  if (["start", "next", "unready", "instrumental"].includes(a))
+    x = { stage: screen };
   return new Promise((resolve) => {
     const begin = !pendingWrites.length;
     if (begin) confirmedRoom = s;
@@ -385,7 +388,7 @@ async function soloAction(a, x) {
     heard = false;
     reactionCounts = {};
   }
-  change(s, 0, a, x);
+  change(s, 0, a, a === "instrumental" ? { stage: screen } : x);
   saveProgress();
   render();
 }
@@ -400,8 +403,8 @@ function headings() {
     tips = [
       "",
       tr(
-        "Hold to listen. Drag 2–4 sheep into the barn on the right.",
-        "Giữ để nghe. Kéo 2–4 cừu vào chuồng bên phải.",
+        "Hold to listen. Drag 2–4 sheep into the barn. Drop one on another to swap.",
+        "Giữ để nghe. Kéo 2–4 cừu vào chuồng. Thả lên cừu đã chọn để thay.",
       ),
       tr(
         "Tap a note to edit it or drag it to the bin",
@@ -502,6 +505,7 @@ function render() {
   if (screen >= 1 && screen <= 3) {
     const waiting = s.ready.includes(me);
     const label = tr("Ready", "Sẵn sàng");
+    if (screen === 1) waiting ? stopProgression() : syncGuitarLoop();
     const mine = s.picks.filter((t) => t.p === me).length;
     const count =
       screen === 1 && id
@@ -527,7 +531,9 @@ function render() {
       verses +
       (waiting
         ? btn(
-            tr("Waiting · Cancel", "Đang chờ · Huỷ"),
+            s.skipPending
+              ? tr("Instrumental · Cancel", "Không lời · Huỷ")
+              : tr("Waiting · Cancel", "Đang chờ · Huỷ"),
             "act('unready')",
             "Undo2",
             "btn cancelAdvance",
@@ -537,11 +543,14 @@ function render() {
           '<button class="btn primary stageReady" ' +
           " onclick=\"act('next')\">" +
           label +
-          (id ? " · " + s.ready.length + "/2" : "") +
+          (id ? " · " + (s.skipPending ? 0 : s.ready.length) + "/2" : "") +
           icon("ArrowRight") +
           "</button>");
     if (screen === 3) paintBassPanel($("footer"), actions);
-    else $("footer").innerHTML = actions;
+    else {
+      $("footer").innerHTML = actions;
+      if (screen === 1) wireGuitarControls();
+    }
     updateReady();
   }
 }

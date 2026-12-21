@@ -27,6 +27,7 @@ function scoreKey(key, minor) {
   return { name, spell, signature, tonic: name(key) + (minor ? "m" : "") };
 }
 function chordSymbol(measure, key) {
+  if (measure.symbol) return measure.symbol.replace("♯", "#").replace("♭", "b");
   const intervals = measure.tones.map((n) => (n - measure.root + 12) % 12);
   const third = { 2: "sus2", 3: "m", 4: "", 5: "sus4" }[intervals[1]];
   const extra = { 2: "add9", 9: "6", 10: "7", 11: "maj7" }[intervals[3]] || "";

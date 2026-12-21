@@ -50,7 +50,7 @@ async function renderSong(remix) {
   );
   let data = {
     chords: s.picks.map((t) => chords[t.x]),
-    lyrics: s.notes.map((t) => t.text),
+    lyrics: songParts(s).notes.map((t) => t.text),
     bass: s.bass.map((t) => t.x),
   };
   const reveal = new Promise((r) => setTimeout(r, remix ? 0 : 1200));
@@ -69,7 +69,11 @@ async function renderSong(remix) {
       btn(tr("Retry", "Thử lại"), "finalSong()", "Music2", "btn primary");
     return;
   }
-  report(tr("Arranging the chords and vocals…", "Đang phối hợp âm và bè hát…"));
+  report(
+    s.instrumental
+      ? tr("Arranging guitar and bass…", "Đang phối guitar và bass…")
+      : tr("Arranging the chords and vocals…", "Đang phối hợp âm và bè hát…"),
+  );
   await new Promise((r) => setTimeout(r, 25));
   saveProgress();
   let hash = 0;
@@ -84,7 +88,7 @@ async function renderSong(remix) {
     s.title ||
     (typeof plan?.title === "string"
       ? plan.title
-      : lines[0].split(/\s+/).slice(0, 6).join(" ")
+      : (lines[0] || "DOOME").split(/\s+/).slice(0, 6).join(" ")
     ).slice(0, 40);
   let picture = Array.isArray(plan?.art)
     ? plan.art
@@ -131,8 +135,13 @@ async function renderSong(remix) {
     form,
     hash,
     s.voices || [],
+    s,
   );
   guitarLogs.delete(mix.guitar);
+  if (s.instrumental) {
+    const key = scoreKey(sheet.key, sheet.minor);
+    form.chordTrack = sheet.measures.map((m) => chordSymbol(m, key));
+  }
   report(tr("Mixing the concert…", "Đang trộn nhạc cho buổi diễn…"));
   const [buffer] = await Promise.all([off.startRendering(), reveal]);
   report(tr("Balancing the sound…", "Đang cân bằng âm lượng…"));

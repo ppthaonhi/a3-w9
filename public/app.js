@@ -15,7 +15,7 @@ let s = fresh(),
   id,
   token,
   timer,
-  nameLocal = localStorage.nameLocal || freshSuggestion("name"),
+  nameLocal = freshSuggestion("name"),
   screen = 0,
   drag,
   vol = prefs.vol ?? 0.85,
@@ -40,7 +40,6 @@ function toast(t) {
 }
 function modal(t, b) {
   dialog.classList.remove("scanMode");
-  releaseMidiNotes();
   dialog.innerHTML =
     btn("", "dialog.close()", "X", "close") + "<h2>" + t + "</h2>" + b;
   dialog.querySelector(".close").ariaLabel = tr("Close", "Đóng");
@@ -49,17 +48,12 @@ function modal(t, b) {
 function controls() {
   $("nav").innerHTML =
     (screen
-      ? audienceNav() +
-        round("House", "home()", tr("Lobby", "Về sảnh")) +
-        round("Settings", "settings()", tr("Settings", "Cài đặt"))
+      ? audienceNav() + round("House", "home()", tr("Lobby", "Về sảnh"))
       : "") +
+    round("Settings", "settings()", tr("Settings", "Cài đặt")) +
     round(muted ? "VolumeX" : "Volume2", "sound()", tr("Sound", "Âm thanh")) +
     round("CircleHelp", "help()", tr("How to play", "Cách chơi"));
   refreshSeats();
-  $("aside").innerHTML = screen
-    ? ""
-    : round("Settings", "settings()", tr("Settings", "Cài đặt")) +
-      round("UserRound", "profile()", tr("Profile", "Hồ sơ"));
 }
 function sound() {
   audio.resume();
@@ -68,32 +62,12 @@ function sound() {
   controls();
   if (!muted && screen !== 4) chord(0);
 }
-function profile() {
-  modal(
-    tr("Profile", "Hồ sơ"),
-    randomField(
-      tr("Your name", "Tên của bạn"),
-      "profileName",
-      nameLocal,
-      18,
-      "name",
-    ) +
-      "<p>" +
-      btn(
-        tr("Save", "Lưu"),
-        "localStorage.nameLocal=nameLocal=dialog.querySelector('input').value.trim()||freshSuggestion('name');dialog.close()",
-        "Check",
-        "btn primary",
-      ) +
-      "</p>",
-  );
-}
 function help() {
   modal(
     tr("How to play", "Cách chơi"),
     tr(
-      "<p>Play solo or send a Duo room code to a friend. Use Invite audience to share a separate QR and set the wait before the concert.</p><p>Hold a sheep to hear its chord. Each accessory shape has a picking style. Tap a colour above the pen to highlight a chord family. Tap it again to see the whole flock. Choose 2–4 sheep, or 1–2 each in Duo. Drag into the right pen, then drag your sheep there to change the chord order. Tap to return one.</p><p>Pin your lyrics to the wall. Try the bass sheep freely. Tap Record to save your gestures. Make a record, then try different mixes at the concert. Tap a reaction to cheer on the sheep. Open the share icon to see the album and invite listeners.</p><p>Both players confirm before each stage. A coral tag shows which sheep your partner is playing. Only the author can edit a signed verse.</p>",
-      "<p>Chơi Solo hoặc tạo phòng Duo rồi gửi mã cho bạn. Chọn Mời khán giả để chia sẻ QR riêng và hẹn giờ trước buổi diễn. Cả hai cần xác nhận để bắt đầu và qua từng chặng. Chỉ người ký tên trên giấy mới có thể sửa hoặc bỏ tờ giấy đó.</p><p>Giữ cừu để nghe hợp âm. Kiểu phụ kiện cho biết cách gảy. Chạm vào một màu phía trên chuồng để làm nổi bật nhóm hợp âm. Chạm lại để xem cả đàn. Kéo cừu sang chuồng phải. Chọn 2–4 con khi chơi Solo, mỗi người 1–2 con khi chơi Duo, rồi kéo các con trong chuồng phải để đổi thứ tự. Chạm để trả cừu về.</p><p>Lấy giấy, viết lời và dán lên tường. Thử bass thoải mái, bấm Thu bass để ghi các nốt tiếp theo. Tạo đĩa rồi thử các kiểu phối khác nhau tại buổi diễn. Chạm biểu tượng cảm xúc để cổ vũ. Mở nút chia sẻ để xem album và mời bạn nghe.</p><p>Trong Duo, thẻ tên màu hồng cho biết bạn chơi cùng đang cầm con nào.</p>",
+      "<p>Play solo or send a Duo room code to a friend. Use Invite audience to share a separate QR and set the wait before the concert.</p><p>Hold a sheep to hear its chord. Each accessory shape has a picking style. Tap a colour above the pen to highlight a chord family. Tap it again to see the whole flock. Choose 2–4 sheep in total. Each Duo player can pick up to two. Drag into the right pen, then drag your sheep there to change the chord order. Tap to return one.</p><p>Pin your lyrics to the wall. Try the bass sheep freely. Tap Record to save your gestures. Make a record, then try different mixes at the concert. Send hearts and roses from the stage to your audience. Open the share icon to see the album and invite listeners.</p><p>Both players confirm before each stage. A coral tag shows which sheep your partner is playing. Only the author can edit a signed verse.</p>",
+      "<p>Chơi Solo hoặc tạo phòng Duo rồi gửi mã cho bạn. Chọn Mời khán giả để chia sẻ QR riêng và hẹn giờ trước buổi diễn. Cả hai cần xác nhận để bắt đầu và qua từng chặng. Chỉ người ký tên trên giấy mới có thể sửa hoặc bỏ tờ giấy đó.</p><p>Giữ cừu để nghe hợp âm. Kiểu phụ kiện cho biết cách gảy. Chạm vào một màu phía trên chuồng để làm nổi bật nhóm hợp âm. Chạm lại để xem cả đàn. Kéo cừu sang chuồng phải. Chọn tổng cộng 2–4 con. Trong Duo, mỗi người chọn tối đa 2 con. Kéo cừu trong chuồng phải để đổi thứ tự. Chạm để trả cừu về.</p><p>Lấy giấy, viết lời và dán lên tường. Thử bass thoải mái, bấm Thu bass để ghi các nốt tiếp theo. Tạo đĩa rồi thử các kiểu phối khác nhau tại buổi diễn. Gửi tim và hoa từ sân khấu đến khán giả. Mở nút chia sẻ để xem album và mời bạn nghe.</p><p>Trong Duo, thẻ tên màu hồng cho biết bạn chơi cùng đang cầm con nào.</p>",
     ),
   );
 }
@@ -196,6 +170,7 @@ function invite() {
       "</div>",
   );
   sharedRoomLink();
+  watchDuoAudience();
   dialog.querySelector(".close").onclick = () => leave();
   dialog.oncancel = (e) => {
     if (!s.stage) {
@@ -428,8 +403,8 @@ function headings() {
     ];
   if (id)
     tips[1] = tr(
-      "Hold to listen. Each player drags 1–2 sheep into the barn.",
-      "Giữ để nghe. Mỗi người kéo 1–2 cừu vào chuồng bên phải.",
+      "Choose 2–4 sheep together. Up to 2 per player.",
+      "Chọn tổng cộng 2–4 con, mỗi người tối đa 2 con.",
     );
   if (id)
     tips[2] = tr(
@@ -469,7 +444,6 @@ function render() {
     return;
   }
   if (screen !== s.stage) {
-    releaseMidiNotes();
     if (screen === 3) stopStudio();
     if (screen === 2) {
       if (dialog.open && dialog.querySelector(".signedVerse")) dialog.close();
@@ -669,7 +643,7 @@ function wander(now) {
   if (!h || !w) return;
   const { cols, rows, size } = penLayout(w, h);
   const active = herd.filter((t) => t.el);
-  const freeze = prefs.still || dialog.open;
+  const freeze = prefs.still || dialog.open || !!$(".guestPass[open]");
   for (const t of active) {
     if (t.w !== w || t.h !== h) {
       t.w = w;
@@ -679,12 +653,13 @@ function wander(now) {
         (t.placed?.y ?? (Math.floor(t.cell / cols) + 0.5) / rows) * h;
       t.el.style.width = size + "px";
       t.el.style.height = size * 0.9 + "px";
-      t.el.style.left = t.x - size / 2 + "px";
-      t.el.style.top = t.y - size * 0.45 + "px";
+      positionSheep(t, size);
     }
+    t.airborne = t.el.matches(".carried,.peerHeld");
     t.paused =
       freeze ||
-      t.el.matches(".carried,.landing,.peerHeld,.midiHeld") ||
+      t.airborne ||
+      t.el.matches(".landing,.midiHeld") ||
       (!drag &&
         now > (t.walkUntil || 0) &&
         t.el.matches(":hover,:focus-visible"));
@@ -703,11 +678,13 @@ function wander(now) {
     vx += ((t.homeX - t.x) * 1.3) / Math.max(size, w / cols);
     vy += ((t.homeY - t.y) * 1.65) / Math.max(size, h / rows);
     for (const b of active) {
-      if (t === b || b.el.matches(".carried,.peerHeld")) continue;
-      const dx = (t.x - b.x) / size,
-        dy = (t.y - b.y) / (0.84 * size),
-        dist = Math.hypot(dx, dy) || 0.001;
-      if (dist < 1) {
+      if (t === b || b.airborne) continue;
+      const dx = (t.x - b.x) / size;
+      if (Math.abs(dx) >= 1) continue;
+      const dy = (t.y - b.y) / (0.84 * size);
+      const dist2 = dx * dx + dy * dy;
+      if (dist2 < 1) {
+        const dist = Math.sqrt(dist2) || 0.001;
         const repel = ((1 - dist) * 5) / dist;
         vx += dx * repel;
         vy += dy * repel;
@@ -719,8 +696,7 @@ function wander(now) {
     if (t.y < size * 0.45 || t.y > h - size * 0.45) t.angle = -t.angle;
     t.x = Math.max(size * 0.5, Math.min(w - size * 0.5, t.x));
     t.y = Math.max(size * 0.45, Math.min(h - size * 0.45, t.y));
-    t.el.style.left = t.x - size / 2 + "px";
-    t.el.style.top = t.y - size * 0.45 + "px";
+    positionSheep(t, size);
     if (Math.abs(vx) > 0.1)
       t.el.firstChild.style.scale = vx < 0 ? "-1 1" : "1 1";
     t.el.firstChild.style.rotate = t.rest
@@ -1070,7 +1046,6 @@ function englishHint() {
   );
 }
 
-dialog.addEventListener("close", () => stopPreview());
 if (new URLSearchParams(location.search).has("sounds") && !code) {
   resetGameURL();
   settings();

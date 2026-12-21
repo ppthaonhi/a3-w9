@@ -134,6 +134,10 @@ function closestStall(x, y) {
   });
   return Math.min(nearest, s.picks.length - 1);
 }
+// Keep motion on the compositor. Landing animates transform independently.
+function positionSheep(t, size) {
+  t.el.style.translate = `${(t.x - size / 2).toFixed(2)}px ${(t.y - size * 0.45).toFixed(2)}px`;
+}
 function placeOnGrass(t, point) {
   const r = $(".pen").getBoundingClientRect();
   const { size } = penLayout(r.width, r.height);
@@ -150,8 +154,7 @@ function placeOnGrass(t, point) {
   t.y = limit(point.y - r.y, size * 0.45, t.h);
   t.el.style.width = size + "px";
   t.el.style.height = size * 0.9 + "px";
-  t.el.style.left = t.x - size * 0.5 + "px";
-  t.el.style.top = t.y - size * 0.45 + "px";
+  positionSheep(t, size);
   // If the player drops directly on a sheep, that one steps into the vacant space.
   const neighbour = herd.find(
     (b) => b !== t && b.el && Math.hypot(t.x - b.x, t.y - b.y) < size * 0.45,
@@ -160,8 +163,7 @@ function placeOnGrass(t, point) {
     neighbour.x = limit(old.x, size * 0.5, t.w);
     neighbour.y = limit(old.y, size * 0.45, t.h);
     settleHere(neighbour);
-    neighbour.el.style.left = neighbour.x - size * 0.5 + "px";
-    neighbour.el.style.top = neighbour.y - size * 0.45 + "px";
+    positionSheep(neighbour, size);
   }
   settleHere(t);
   t.rest = false;
@@ -232,7 +234,6 @@ function positionLift(ghost, x, y) {
 function lift(e, i, fromStall = false) {
   if (drag || e.button !== 0 || remoteLift?.i === i) return;
   e.preventDefault();
-  releaseMidiNotes();
   const source = e.currentTarget,
     flock = $(".pen"),
     target = $(".target");

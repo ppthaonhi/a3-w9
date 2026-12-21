@@ -1,4 +1,8 @@
 const prefs = JSON.parse(localStorage.doomeSettings || "{}");
+// Retired play controls use game defaults. Keep server-only privacy choices.
+for (const key of ["octave", "duoSound", "trails", "flow"]) delete prefs[key];
+if (prefs.notation === "custom") prefs.notation = "letters";
+prefs.emoteSound ??= true;
 let lang = prefs.lang || "en";
 const tr = (en, vi) => (lang === "en" ? en : vi);
 function applyPrefs() {
@@ -12,126 +16,71 @@ function applyPrefs() {
   localStorage.doomeSettings = JSON.stringify(prefs);
 }
 applyPrefs();
-let stopPreview = () => {};
-function tryInstrument(name, button) {
-  audio.resume();
-  const already = button.getAttribute("aria-pressed") === "true";
-  stopPreview();
-  if (already) return;
-  const hint = $(".audition small");
-  if (muted || !vol) {
-    hint.textContent = tr(
-      "Turn up the volume first",
-      "Tăng âm lượng để nghe thử",
-    );
-    return;
-  }
-  hint.innerHTML = loadingInline(tr("Loading…", "Đang tải…"));
-  const bus = gain(audio, name === "nylon" ? live.guitar : live.bass, 1);
-  let timer,
-    stopped = false;
-  button.setAttribute("aria-pressed", "true");
-  button.querySelector("svg").outerHTML = icon("Pause");
-  stopPreview = () => {
-    stopped = true;
-    clearTimeout(timer);
-    button.setAttribute("aria-pressed", "false");
-    button.querySelector("svg").outerHTML = icon("Play");
-    bus.gain.setTargetAtTime(0, audio.currentTime, 0.018);
-    setTimeout(() => bus.disconnect(), 125);
-    hint.textContent = "";
-    stopPreview = () => {};
-  };
-  loadBank(name).then(() => {
-    if (stopped) return;
-    if (!instruments.has(name)) {
-      stopPreview();
-      hint.textContent = tr(
-        "Could not load. Tap to retry.",
-        "Chưa tải được. Chạm để thử lại.",
-      );
-      return;
-    }
-    const t = audio.currentTime + 0.012;
-    if (name === "nylon") {
-      hint.textContent = [0, 1, 18, 19]
-        .map(chordName)
-        .filter(Boolean)
-        .join("  ·  ");
-      [0, 1, 18, 19].forEach((i, j) =>
-        pickPattern(
-          audio,
-          bus,
-          i,
-          liveShape(i),
-          t + j * 1.65,
-          0.2,
-          1,
-          Math.random,
-        ),
-      );
-    } else {
-      hint.textContent = bassNotes.map(noteName).filter(Boolean).join("  ·  ");
-      bassNotes.forEach((midi, j) => {
-        const start = t + j * 1.15;
-        const voice = bassVoice(
-          audio,
-          bus,
-          midi + liveOctave(),
-          start,
-          "normal",
-          0.69,
-        );
-        if (j === 3) {
-          voice.tune(2 / 19, start + 0.42);
-          voice.tune(0, start + 0.76);
-        }
-        voice.release(start + (j === 3 ? 1.72 : 1.02));
-      });
-    }
-    timer = setTimeout(() => stopPreview(), name === "nylon" ? 6800 : 5600);
-  });
+function settingSegments(id, label, current, choices, action) {
+  return `<div class="settingRow">
+    <span id="${id}Label">${label}</span>
+    <div class="settingSegments" id="${id}" role="group" aria-labelledby="${id}Label">
+      ${choices
+        .map(
+          ([value, text]) =>
+            `<button type="button" value="${value}" aria-pressed="${value === current}" onclick="${action}">${text}</button>`,
+        )
+        .join("")}
+    </div>
+  </div>`;
+}
+function chooseNotation(button) {
+  setMusicOption("notation", button.value);
+  for (const option of button.parentElement.children)
+    option.setAttribute("aria-pressed", String(option === button));
 }
 function settings() {
-  stopPreview();
+  const level = muted ? 0 : vol;
   modal(
     tr("Settings", "Cài đặt"),
     `<div class="settingsGrid">
-   <div class="options preferences">
-   <h3>${tr("Play settings", "Cách chơi")}</h3>
-   ${musicRows()}
-   <small class="networkHint">${tr("Auto can connect you directly. Your partner may see your IP address.", "Kết nối tự động có thể cho bạn cùng chơi thấy địa chỉ IP của bạn.")}</small>
-   <div class="midiField"></div>
-   <h3>${tr("General", "Cài đặt chung")}</h3>
- <label>${tr("Language", "Ngôn ngữ")}<select onchange="switchLanguage(this.value)"><option value="en">English</option><option value="vi" ${lang === "vi" ? "selected" : ""}>Tiếng Việt</option></select></label>
- <label>${tr("Text size", "Cỡ chữ")}<input type="range" min="75" max="110" step="5" value="${prefs.size || 90}" oninput="prefs.size=+this.value;applyPrefs();this.nextElementSibling.textContent=this.value+'%'"><span>${prefs.size || 90}%</span></label>
- <label>${tr("Volume", "Âm lượng")}<input type="range" min="0" max="1" step=".01" value="${muted ? 0 : vol}" oninput="vol=+this.value;muted=!vol;volume();controls()" onchange="if(!document.querySelector('.audition [aria-pressed=true]'))chord(0)"></label>
- <label>${tr("Reduce motion", "Giảm chuyển động")}<input type="checkbox" id="still" ${prefs.still ? "checked" : ""} onchange="setMusicOption('still',this.checked)"></label>
- <label>${tr("Ask before deleting rooms", "Hỏi trước khi xoá phòng")}<input type="checkbox" id="askBeforeDelete" ${askBeforeDeleting() ? "checked" : ""} onchange="setDeletePrompt(this.checked)"></label>
- </div>
- <div class="stringsColumn">
-    ${noteEditor()}
-    <h3>${tr("Try the instruments", "Nghe thử nhạc cụ")}</h3>
- <div class="audition" role="group" aria-label="${tr("Try the instruments", "Nghe thử nhạc cụ")}">
- <button aria-pressed="false" onclick="tryInstrument('nylon',this)">${icon("Play")} Guitar</button>
- <button aria-pressed="false" onclick="tryInstrument('bass',this)">${icon("Play")} Bass</button>
- <small aria-live="polite"></small></div>
- </div>
+    ${settingSegments(
+      "language",
+      tr("Language", "Ngôn ngữ"),
+      lang,
+      [
+        ["en", "English"],
+        ["vi", "Tiếng Việt"],
+      ],
+      "switchLanguage(this.value)",
+    )}
+    ${settingSegments(
+      "notation",
+      tr("Note names", "Tên nốt"),
+      prefs.notation || "letters",
+      [
+        ["letters", "C D E"],
+        ["solfege", "Do Re Mi"],
+        ["hide", tr("Hide", "Ẩn")],
+      ],
+      "chooseNotation(this)",
+    )}
+    <label class="settingRow">${tr("Text size", "Cỡ chữ")}
+      <input type="range" min="75" max="110" step="5" value="${prefs.size || 90}" oninput="prefs.size=+this.value;applyPrefs();this.nextElementSibling.textContent=this.value+'%'">
+      <span aria-hidden="true">${prefs.size || 90}%</span>
+    </label>
+    <label class="settingRow">${tr("Volume", "Âm lượng")}
+      <input type="range" min="0" max="1" step=".01" value="${level}" oninput="vol=+this.value;muted=!vol;volume();controls();this.nextElementSibling.textContent=Math.round(vol*100)+'%'" onchange="if(!muted)chord(0)">
+      <span aria-hidden="true">${Math.round(level * 100)}%</span>
+    </label>
+    <label class="settingRow">${tr("Reduce motion", "Giảm chuyển động")}<input type="checkbox" id="still" ${prefs.still ? "checked" : ""} onchange="setMusicOption('still',this.checked);if(this.checked)document.querySelectorAll('.noteTrace').forEach(el=>el.remove())"></label>
+    <label class="settingRow">${tr("Emojis", "Biểu cảm")}<input type="checkbox" id="emojis" ${prefs.emojis !== false ? "checked" : ""} onchange="setMusicOption('emojis',this.checked)"></label>
+    <label class="settingRow">${tr("Ask before deleting rooms", "Hỏi trước khi xoá phòng")}<input type="checkbox" id="askBeforeDelete" ${askBeforeDeleting() ? "checked" : ""} onchange="setDeletePrompt(this.checked)"></label>
+    <label class="settingRow">${tr("Emote sound", "Âm thanh biểu cảm")}<input type="checkbox" id="emoteSound" ${prefs.emoteSound ? "checked" : ""} onchange="setMusicOption('emoteSound',this.checked)"></label>
  </div><div class="sourceLinks"><a href="/credits.txt" target="_blank">${tr("Credits", "Nguồn tài nguyên")}</a></div>`,
   );
-  drawNeck(
-    prefs.instrument === "bass" || (!prefs.instrument && screen === 3)
-      ? "bass"
-      : "nylon",
-  );
-  renderMidi();
-  updateMusicOptions();
   dialog.scrollTop = 0;
 }
 function switchLanguage(v) {
+  if (v === lang) return;
   lang = prefs.lang = v;
   applyPrefs();
-  if (!localStorage.nameLocal) nameLocal = freshSuggestion("name");
+  if (!screen && !id) nameLocal = freshSuggestion("name");
   if (screen) {
     saveProgress();
     farmWindow().location.reload();

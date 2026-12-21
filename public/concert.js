@@ -528,7 +528,8 @@ function showConcert(
   let encoreDuration = 3.02;
   let applauseSource;
   const cast = concertCast(s.picks);
-  cast.venue = !!premiere || venue.joined();
+  const artist = !spectator && !guestId && !demoConcert;
+  cast.venue = artist || !!premiere || venue.joined();
   const toggleLabel = tr("Play or pause", "Phát hoặc tạm dừng");
   const time = (t) =>
     Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
@@ -536,6 +537,7 @@ function showConcert(
   sec.className =
     "showtime" +
     (cast.venue ? " concertRoom" : "") +
+    (artist ? " artistView" : "") +
     (premiere ? " openingNight" : "");
   sec.style.setProperty("--beat", beat + "s");
   sec.innerHTML = `<div class="scenery"></div>
@@ -550,6 +552,12 @@ function showConcert(
    <button type="button" class="round shareButton" aria-haspopup="dialog" title="${tr("Share", "Chia sẻ")}" aria-label="${tr("Share", "Chia sẻ")}">${icon("Share2")}</button>
    <button type="button" class="round downloadButton" aria-haspopup="dialog" title="${tr("Download", "Tải xuống")}" aria-label="${tr("Download", "Tải xuống")}">${icon("Download")}</button></div><div class="cheers" role="group" aria-label="${tr("Cheer for the band", "Cổ vũ ban nhạc")}"></div></div>`;
   if (cast.venue) attachAudience(sec);
+  if (artist && premiere && !prefs.still) {
+    sec.insertAdjacentHTML(
+      "beforeend",
+      `<svg class="stageReveal" viewBox="-487 0 974 520" preserveAspectRatio="none" aria-hidden="true">${velvetDrape(0, 532)}</svg>`,
+    );
+  }
   installReactions(sec);
   const scenery = $(".scenery"),
     seek = $("#seek"),
@@ -573,6 +581,7 @@ function showConcert(
     playing = false;
   let inserted = pos > 0 || remix;
   if (inserted) sec.classList.add("inserted");
+  let priorSize = "";
   function draw() {
     // Let the night sky continue behind the progress bar, but keep the roof below it.
     const h = sec.clientHeight;
@@ -583,14 +592,17 @@ function showConcert(
         0.042 * h -
         Math.max(0, h - (sec.clientWidth * 740) / 720) * 0.18,
     );
-    const { art, deck, lip, record, unit } = concertArt(
+    const sizeKey = [sec.clientWidth, h, headroom].join("/");
+    if (!h || sizeKey === priorSize) return;
+    priorSize = sizeKey;
+    const { art, deck, lip, record, unit } = (artist ? artistArt : concertArt)(
       sec.clientWidth,
       sec.clientHeight,
       cast,
       headroom,
     );
     scenery.innerHTML = art;
-    if (cast.venue) enableSingers(scenery);
+    if (cast.venue && !artist) enableSingers(scenery);
     showNoteNames();
     sec.style.setProperty("--deck", deck + "px");
     sec.style.setProperty("--lip", lip + "px");
@@ -599,7 +611,7 @@ function showConcert(
     singers = [...scenery.querySelectorAll(".chordSinger")];
     bassPlayers = [...scenery.querySelectorAll(".bassPlayer")];
     lastBass = null;
-    bassPlayers.forEach((el) => poseSheep(el, 0, false));
+    if (!artist) bassPlayers.forEach((el) => poseSheep(el, 0, false));
     if (!cast.venue)
       for (const el of singers) {
         const set = (q, x, y, cy) => {
@@ -630,6 +642,15 @@ function showConcert(
     sec.classList.toggle("chorus", !!cue?.chorus);
   }
   function poseBass(cue) {
+    if (artist) {
+      if (lastBass?.x !== cue?.x) {
+        if (lastBass)
+          bassPlayers[lastBass.x]?.classList.remove("playingString");
+        if (cue) bassPlayers[cue.x]?.classList.add("playingString");
+      }
+      lastBass = cue;
+      return;
+    }
     if (lastBass && lastBass !== cue)
       poseSheep(bassPlayers[lastBass.x], 0, false);
     if (cue && (!prefs.still || cue !== lastBass)) {
@@ -650,12 +671,18 @@ function showConcert(
     }
     lastBass = cue;
   }
-  function update() {
+  let lastPaint = -Infinity;
+  function update(stamp) {
+    if (playing && stamp && stamp - lastPaint < 30) {
+      frame = requestAnimationFrame(update);
+      return;
+    }
+    lastPaint = stamp || -Infinity;
     if (playing)
       pos = Math.min(duration, Math.max(0, audio.currentTime - startAt));
     playhead = pos;
     seek.value = pos;
-    elapsed.textContent = time(pos);
+    if (elapsed.textContent !== time(pos)) elapsed.textContent = time(pos);
     seek.style.setProperty("--filled", (100 * pos) / duration + "%");
     const index = Math.min(
       lines.length - 1,
@@ -758,7 +785,10 @@ function showConcert(
         pos = offset;
         play();
       });
-    setTimeout(() => sec.classList.remove("openingNight"), 1050);
+    setTimeout(() => {
+      sec.classList.remove("openingNight");
+      sec.querySelector(".stageReveal")?.remove();
+    }, 1050);
   } else if (
     (remix || !demoConcert) &&
     audio.state === "running" &&

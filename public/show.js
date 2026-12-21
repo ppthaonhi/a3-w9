@@ -13,6 +13,7 @@ const venue = {
   stopped: false,
   lastSeen: 0,
   sent: new Set(),
+  failures: 0,
   now() {
     return Date.now() + this.offset;
   },
@@ -25,7 +26,7 @@ const passTitle = () => tr("Invite audience", "Mời khán giả");
 const audienceTitle = () => tr("Audience", "Khán giả");
 const audienceURL = (ticket) => location.origin + "/?watch=" + ticket;
 function audienceButton() {
-  return `<button type="button" class="inviteFans" onclick="audiencePass()"><span>${icon("Radio")}</span><span><strong>${passTitle()}</strong><small>${tr("Concert QR & start timer", "QR buổi diễn và hẹn giờ")}</small></span>${icon("ChevronRight")}</button>`;
+  return `<button type="button" class="inviteFans" onclick="audiencePass()"><span>${icon("Radio")}</span><span><strong>${passTitle()}</strong><small>${tr("Concert QR & start timer", "QR buổi diễn và hẹn giờ")}</small></span><b class="fanTotal" aria-live="polite">${venue.state?.people.length || 0}</b></button>`;
 }
 function audienceNav() {
   if (
@@ -36,7 +37,7 @@ function audienceNav() {
     (screen === 4 && !venue.joined())
   )
     return "";
-  return `<button type="button" class="round hallLink" onclick="audiencePass()" aria-label="${passTitle()}" title="${passTitle()}">${icon("Radio")}<b></b></button>`;
+  return `<button type="button" class="round hallLink" onclick="audiencePass()" aria-label="${passTitle()}" title="${passTitle()}">${icon("Radio")}<b aria-live="polite"></b></button>`;
 }
 function showProgress() {
   return {
@@ -53,16 +54,19 @@ function venueAuth() {
 }
 async function hallCall(a, props = {}) {
   const then = Date.now();
+  const before = venue.state;
   const info = await studioRequest("show", {
     ...venueAuth(),
+    ...(a === "poll" && before
+      ? { version: before.version, ticket: before.ticket }
+      : {}),
     a,
     after: venue.serial ?? undefined,
     ...props,
   });
   if (info.inactive) {
-    venue.state = null;
-    clearTimeout(venue.poll);
-    venue.poll = 0;
+    // A discovery request may still be in flight as the first pass is opened.
+    if (!venue.state) watchDuoAudience();
     return info;
   }
   const now = Date.now(),
@@ -72,13 +76,26 @@ async function hallCall(a, props = {}) {
     venue.rtt = elapsed;
   }
   venue.lastSeen = now;
-  if (a !== "info" && !venue.stopped) receiveHall(info);
+  venue.failures = 0;
+  if (info.unchanged) {
+    venue.online = true;
+    document.body.classList.remove("hallOffline");
+    if (spectator && before?.mixed && !guestMix) loadLiveMix(before.mixed);
+    return info;
+  }
+  if (a !== "info" && !venue.stopped) {
+    receiveHall(info);
+    if (a === "join" || a === "event" || a === "delay" || a === "skip")
+      notifyHall();
+  }
   return info;
 }
 function receiveHall(info) {
   if (venue.state?.ticket === info.ticket && info.version < venue.state.version)
     return;
   const past = venue.state;
+  clearTimeout(discoverTimer);
+  if (past?.ticket !== info.ticket) connectNotice(info.ticket);
   venue.state = info;
   venue.online = true;
   venue.serial = info.serial;
@@ -102,34 +119,77 @@ function receiveHall(info) {
   for (const ev of info.events || []) {
     if (ev.seq <= (past?.serial || 0) || venue.sent.has(ev.nonce)) continue;
     if (ev.kind === "mic" || ev.kind === "dance") sheepSolo(ev.index, ev.kind);
-    else $(".cheers")?.cheer?.(ev.kind, true);
+    else $(".cheers")?.cheer?.(ev.kind, true, ev.by);
     hopGuest(ev.by);
   }
   if (spectator && info.mixed && !guestMix) loadLiveMix(info.mixed);
   if (!venue.poll) queueHall();
 }
-function queueHall() {
-  clearTimeout(venue.poll);
-  if (venue.stopped || !venue.state) return;
-  const active = screen === 4;
-  venue.poll = setTimeout(
-    pollHall,
-    document.hidden
-      ? 4200
-      : active
-        ? venue.state.mixed && !venue.state.starts
-          ? 530
-          : 760
-        : 2100,
+// Nearby tabs only exchange a wake-up. The server remains authoritative across devices.
+let hallNotice, discoverTimer;
+function connectNotice(ticket) {
+  hallNotice?.close();
+  if (typeof BroadcastChannel === "undefined") return;
+  try {
+    hallNotice = new BroadcastChannel("doome.audience." + ticket);
+    hallNotice.onmessage = () => {
+      if (!document.hidden) queueHall(45);
+    };
+  } catch {
+    hallNotice = null;
+  }
+}
+function notifyHall() {
+  hallNotice?.postMessage("refresh");
+}
+function watchDuoAudience() {
+  clearTimeout(discoverTimer);
+  if (
+    !id ||
+    !s.showKey ||
+    venue.state ||
+    venue.stopped ||
+    screen === 4 ||
+    roomGone
+  )
+    return;
+  discoverTimer = setTimeout(
+    async () => {
+      if (venue.state || screen === 4 || roomGone) return;
+      try {
+        await hallCall("poll", { discover: true });
+      } catch {
+        watchDuoAudience();
+      }
+    },
+    document.hidden ? 5000 : 1650,
   );
+}
+function queueHall(delay) {
+  clearTimeout(venue.poll);
+  venue.poll = 0;
+  if (venue.stopped || !venue.state) return;
+  const focused = screen === 4 || !!$(".guestPass[open]") || screen === 0;
+  const ms = document.hidden
+    ? 3100
+    : venue.failures
+      ? Math.min(3200, 400 * venue.failures)
+      : focused
+        ? venue.state.mixed && !venue.state.starts
+          ? 335
+          : 510
+        : 850;
+  venue.poll = setTimeout(pollHall, delay ?? ms);
 }
 let checking = false;
 async function pollHall() {
   if (checking || !venue.state || venue.stopped) return;
   checking = true;
+  clearTimeout(venue.poll);
   try {
     await hallCall("poll");
   } catch (error) {
+    venue.failures++;
     if (spectator && error.message === "401") {
       try {
         await hallCall("join", { name: venue.nickname });
@@ -179,18 +239,19 @@ function refreshSeats() {
   if (!info) return;
   const n = info.people.length;
   const count = $(".hallLink b");
-  if (count) count.textContent = n || "";
+  if (count && count.textContent !== String(n)) count.textContent = String(n);
   for (const el of document.querySelectorAll(".fanTotal")) {
-    el.textContent = String(n);
+    if (el.textContent !== String(n)) el.textContent = String(n);
   }
   const seatList = $(".frontRow");
   if (seatList) paintSeats(seatList, info);
   const pass = $(".guestPass");
   if (pass?.open) {
-    const select = pass.querySelector("select");
-    if (select && select !== document.activeElement) {
-      select.value = info.seconds;
-      select.disabled = !!info.starts;
+    const field = pass.querySelector(".delayOptions");
+    if (field && !field.dataset.busy) {
+      field.disabled = !!info.starts;
+      for (const option of field.querySelectorAll("input"))
+        option.checked = +option.value === info.seconds;
     }
   }
 }
@@ -218,6 +279,7 @@ async function audiencePass() {
   <div class="passBody">${loadingInline(tr("Opening the concert…", "Đang mở buổi diễn…"))}</div>`;
   pass.querySelector(".close").onclick = close;
   pass.showModal();
+  if (venue.joined()) queueHall(80);
   const body = pass.querySelector(".passBody");
   s.showKey ??= uid();
   saveProgress();
@@ -237,7 +299,7 @@ async function audiencePass() {
    <div class="passTicket"><button type="button" class="passCode" aria-label="${tr("Enlarge QR code", "Phóng to mã QR")}"><span class="roomQR"></span><span class="qrCaption">${icon("Search")}${tr("Enlarge", "Phóng to")}</span></button>
     <div class="passFields">
       <div class="passSeats">${icon("Users")}${audienceTitle()} <b class="fanTotal">${data.people.length}</b></div>
-      <label>${tr("Wait after Stage 3", "Chờ sau chặng 3")}<select>${[0, 10, 15, 30, 60, 120, 180, 300].map((n) => `<option value="${n}">${secondsLabel(n)}</option>`).join("")}</select></label>
+      <fieldset class="delayOptions"><legend>${tr("Wait after Stage 3", "Chờ sau chặng 3")}</legend><div>${[0, 10, 15, 30, 60, 120, 180, 300].map((n) => `<label title="${secondsLabel(n)}"><input type="radio" name="delay" value="${n}" aria-label="${secondsLabel(n)}" ${n === data.seconds ? "checked" : ""}><span>${n < 60 ? n + "s" : n / 60 + "m"}</span></label>`).join("")}</div></fieldset>
       <button class="btn passCopy" type="button">${icon("Link")}${tr("Copy link", "Chép liên kết")}</button>
       <input class="ticketURL" readonly aria-label="${tr("Audience link", "Liên kết khán giả")}">
     </div>
@@ -245,7 +307,7 @@ async function audiencePass() {
    <button class="btn primary passDone">${icon("Check")}${tr("Done", "Xong")}</button>`;
     const find = (q) => body.querySelector(q);
     const code = find(".passCode"),
-      field = find("select"),
+      field = find(".delayOptions"),
       input = find(".ticketURL");
     input.value = link;
     input.onclick = input.onfocus = () => input.select();
@@ -275,19 +337,20 @@ async function audiencePass() {
         input.select();
       }
     };
-    field.onchange = async () => {
+    field.onchange = async (e) => {
+      field.dataset.busy = "true";
       field.disabled = true;
       find(".passDone").disabled = true;
       try {
-        await hallCall("delay", { seconds: +field.value });
+        await hallCall("delay", { seconds: +e.target.value });
       } catch {
         find(".passDetail").textContent = tr(
           "Could not set the timer. Please try again.",
           "Chưa đặt được giờ. Hãy thử lại.",
         );
       } finally {
-        field.disabled = !!venue.state?.starts;
-        field.value = venue.state?.seconds ?? 15;
+        delete field.dataset.busy;
+        refreshSeats();
         find(".passDone").disabled = false;
       }
     };
@@ -476,15 +539,8 @@ function backgroundFans(w, h, lip, sx) {
   );
 }
 function fanSheep(i) {
-  const fur = [
-    "#fff8da",
-    "#f9bed0",
-    "#bfe9f6",
-    "#d1c4ff",
-    "#ffe380",
-    "#9adad6",
-  ][i % 6];
-  const color = ["#f95a80", "#7ceada", "#ffbc54", "#73cbff"][i % 4];
+  const fur = audienceFleece[i % 6];
+  const color = showColors[i % 4];
   const stick = group(
     i % 2 ? 45 : -45,
     51,
@@ -538,22 +594,35 @@ function fanSheep(i) {
   );
 }
 function paintSeats(list, info) {
-  const key = JSON.stringify(info.people) + ":" + info.me;
-  if (list.dataset.set === key) return;
-  list.dataset.set = key;
-  const offset = list.scrollLeft,
-    first = !list.childElementCount;
-  list.innerHTML = info.people
-    .map(
-      (p) =>
-        `<div class="fanSeat ${info.me === p.id ? "isMe" : ""}" data-fan="${p.id}"><span title="${esc(p.name)}">${esc(p.name)}</span>${fanSheep(p.id)}</div>`,
-    )
-    .join("");
-  const mine = list.querySelector(".isMe");
-  list.scrollLeft =
-    first && mine
-      ? mine.offsetLeft - list.clientWidth / 2 + mine.clientWidth / 2
-      : offset;
+  const first = !list.childElementCount;
+  // Preserve each guest's element, animation phase and scroll position across polls.
+  const active = new Map(
+    Array.from(list.children, (el) => [+el.dataset.fan, el]),
+  );
+  let mine;
+  const artist = list.closest(".artistView");
+  for (const p of info.people) {
+    let seat = active.get(p.id);
+    if (!seat) {
+      seat = document.createElement("div");
+      seat.className = "fanSeat";
+      seat.dataset.fan = p.id;
+      seat.innerHTML =
+        "<span></span>" + (artist ? facingFan(p.id) : fanSheep(p.id));
+      list.append(seat);
+    }
+    const label = seat.firstElementChild;
+    if (label.textContent !== p.name) label.title = label.textContent = p.name;
+    if (p.id === info.me) {
+      seat.classList.add("isMe");
+      mine = seat;
+    }
+    active.delete(p.id);
+  }
+  for (const stale of active.values()) stale.remove();
+  if (first && mine)
+    list.scrollLeft =
+      mine.offsetLeft - list.clientWidth / 2 + mine.clientWidth / 2;
 }
 function attachAudience(sec) {
   sec.insertAdjacentHTML(
@@ -590,7 +659,7 @@ function sheepSolo(index, kind) {
   const sheep = $('.chordSinger[data-sheep="' + index + '"]');
   if (!sheep || $(".houseClosed")) return;
   const check = kind === "mic";
-  const body = sheep.querySelector(".chordSheep");
+  const body = sheep.querySelector(".chordSheep") || sheep;
   if (!prefs.still)
     body.animate(
       check
@@ -682,6 +751,7 @@ function mountWarmup() {
     counter = 0,
     curtainEnd = 0,
     previousLabel;
+  let lastArt;
   function draw() {
     const h = sec.clientHeight;
     if (!h || !sec.clientWidth || !sec.isConnected) return;
@@ -689,6 +759,9 @@ function mountWarmup() {
       0,
       $(".progress").getBoundingClientRect().bottom + 8 - 0.042 * h,
     );
+    const sizeKey = [renderKey, pad, h, sec.clientWidth].join("/");
+    if (lastArt === sizeKey) return;
+    lastArt = sizeKey;
     const scene = concertArt(
       sec.clientWidth,
       h,

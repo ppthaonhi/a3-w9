@@ -99,7 +99,7 @@ async function showAPI(
       now - day,
     );
     if (!row)
-      return a === "progress"
+      return a === "progress" || (musician && a === "poll" && body.discover === true)
         ? { status: 200, data: { inactive: true } }
         : failure(404);
     const v = JSON.parse(row.state);
@@ -197,9 +197,14 @@ async function showAPI(
       );
       if (!result.meta.changes) continue;
     }
+    // Unchanged polls still renew presence and release the scheduled countdown.
+    // Never omit seats or events on a new join, version change or a missed event.
+    const version = row.version + Number(changed);
+    if (a === "poll" && body.version === version && body.after === v.serial && body.ticket === row.ticket)
+      return {status:200,data:{unchanged:true,now:Date.now()}};
     const out = {
       ticket: row.ticket,
-      version: row.version + Number(changed),
+      version,
       now: Date.now(),
       stage: v.stage,
       title: v.title,

@@ -10,7 +10,7 @@
     const frame = document.createElement("iframe");
     frame.id = "farmLandscape";
     frame.title = "DOOME";
-    frame.allow = "autoplay; clipboard-write; fullscreen; web-share; midi";
+    frame.allow = "autoplay; clipboard-write; fullscreen; web-share";
     const link = new URL(location.href);
     link.searchParams.set("farmView", "wide");
     frame.src = link.href;

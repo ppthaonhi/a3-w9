@@ -71,8 +71,13 @@ test("Solo soundcheck, audience, cheers, curtain timer, ready barrier and rewind
   const a = { ticket, visitor: "7".repeat(24) },
     b = { ticket, visitor: "8".repeat(24) };
   const initial = await show(a, "join", { name: "An" });
+  const cursor = {version:initial.version,after:initial.serial,ticket};
+  const idle = await show(band,"poll",cursor);
+  assert.equal(idle.unchanged,true);
+  assert.equal(idle.people,undefined);
   assert.equal((await show(a, "join", { name: "An" })).me, initial.me);
   assert.equal((await show(b, "join", { name: "B" })).people.length, 2);
+  assert.equal((await show(band,"poll",cursor)).people.length,2);
   assert.deepEqual(initial.picks, []);
   await show(a, "event", { kind: "mic", index: 17 }, 409);
   await show(band, "progress", {

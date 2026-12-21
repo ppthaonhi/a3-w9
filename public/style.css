@@ -179,8 +179,7 @@ button:disabled {
   height: 1.22em;
   flex: none;
 }
-nav,
-aside {
+nav {
   position: absolute;
   display: flex;
   gap: 13px;
@@ -190,9 +189,7 @@ aside {
 nav {
   top: 3.5vh;
 }
-aside {
-  bottom: 4.2vh;
-}
+
 .round,
 .btn,
 .join {
@@ -355,9 +352,6 @@ output:empty {
   }
   .menu {
     top: 35%;
-  }
-  aside {
-    bottom: 2%;
   }
 }
 @media (max-aspect-ratio: 2/3) {

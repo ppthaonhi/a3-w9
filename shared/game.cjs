@@ -20,7 +20,7 @@ function canAdvance(s) {
       s.names.length === 1 ||
       s.names.every((_, p) => {
         const count = s.picks.filter((t) => t.p === p).length;
-        return count >= 1 && count <= 2;
+        return count <= 2;
       })
     );
   }

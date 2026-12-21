@@ -230,192 +230,141 @@
   max-width: 720px;
 }
 
-/* Music settings */
+/* Music settings. The phone iframe provides at least 680 × 328. */
 dialog:has(.settingsGrid) {
-  width: min(945px, 95vw);
-  padding: 1.2em 1.75em;
-  max-height: 94dvh;
-  font-size: min(17px, 1em);
+  width: min(880px, 96vw);
+  max-width: 96vw;
+  padding: clamp(8px, 3dvh, 24px) clamp(14px, 2.6vw, 30px);
+  font-size: clamp(13px, calc(17px * var(--size)), min(2.1vw, 18px));
   overscroll-behavior: contain;
 }
 dialog:has(.settingsGrid) > h2 {
-  margin: 0 0 0.7em;
-  font-size: 1.58em;
+  font-size: 1.55em;
+  line-height: 1.3;
+  margin: 0 0 clamp(5px, 2dvh, 18px);
+}
+dialog:has(.settingsGrid) .close {
+  top: clamp(4px, 1.6dvh, 14px);
+  right: 12px;
+  width: 40px;
+  height: 40px;
 }
 .settingsGrid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 3.2em;
-  text-align: left;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 2em;
   position: relative;
+  text-align: left;
+  font-weight: 700;
+  line-height: 1.3;
 }
-.settingsGrid:after {
+.settingsGrid::after {
   content: "";
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 50%;
-  border-right: 2px dashed #27698747;
+  inset: 0 auto 0 50%;
+  border-left: 2px dashed #27698747;
 }
-.settingsGrid h3 {
-  font-size: 1.1em;
-  margin: 0 0 0.32em;
+.settingRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em;
+  min-height: clamp(44px, 13.5dvh, 64px);
 }
-.preferences {
-  margin: 0;
-  gap: 0;
-  align-content: start;
+.settingRow:nth-child(n + 3) {
+  border-top: 1px solid #1d344526;
 }
-.preferences label {
-  border-bottom: 1px solid #1d344522;
-  min-height: 2.53em;
-  padding: 0.23em 0;
+label.settingRow {
+  cursor: pointer;
 }
-.preferences label:last-child {
-  border: none;
+.settingSegments {
+  display: flex;
+  border: 2px solid var(--dark);
+  border-radius: 12px;
+  background: #e1f5fa;
+  white-space: nowrap;
 }
-.preferences h3:not(:first-child) {
-  margin-top: 0.8em;
-}
-.preferences select {
-  min-width: 0;
-  max-width: 56%;
-  font-size: 0.93em;
-  border: 1.5px solid var(--dark);
-  padding: 0.25em 0.53em;
-  line-height: 1.4;
+.settingSegments button {
+  padding: 0 0.65em;
+  min-height: clamp(32px, 10dvh, 40px);
+  font-size: 0.9em;
   border-radius: 9px;
-  background: #d8f2f6;
-  color: #173e5c;
-  font-weight: 700;
 }
-.preferences select:disabled {
-  opacity: 0.56;
-  background: #edf0ec;
+.settingSegments button[aria-pressed="true"] {
+  background: var(--sky);
+  box-shadow: 0 0 0 2px var(--dark);
 }
-.preferences input[type="range"] {
-  width: 37%;
+.settingSegments button:enabled:is(:hover, :active) {
+  scale: 1;
+  filter: none;
+}
+.settingSegments button[aria-pressed="false"]:hover {
+  background: #fff;
+}
+.settingsGrid input {
   padding: 0;
+  margin: 0;
+  accent-color: var(--coral);
+  cursor: pointer;
 }
-.preferences .midiField small {
-  display: block;
-  line-height: 1.35;
-  margin: 0.4em 0;
+.settingsGrid input[type="range"] {
+  width: 44%;
+  min-width: 0;
+  height: 32px;
+  margin-left: auto;
+  border: 0;
+}
+.settingRow input + span {
+  width: 3.3em;
+  color: #24597a;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.settingsGrid input[type="checkbox"] {
+  appearance: none;
+  flex: none;
+  width: 2.9em;
+  height: 1.65em;
+  border: 2px solid var(--dark);
+  border-radius: 2em;
+  background: #dcebf0;
+  display: grid;
+  align-items: center;
+  padding-inline: 0.14em;
+}
+.settingsGrid input[type="checkbox"]::before {
+  content: "";
+  width: 1.08em;
+  height: 1.08em;
+  box-sizing: border-box;
+  border: 2px solid var(--dark);
+  border-radius: 50%;
+  background: var(--cream);
+}
+.settingsGrid input:checked {
+  background: var(--coral);
+}
+.settingsGrid input:checked::before {
+  justify-self: end;
+}
+.settingsGrid :focus-visible {
+  outline: 3px solid #24597a;
+  outline-offset: 3px;
 }
 .sourceLinks {
-  margin-top: 1.1em;
+  margin-top: clamp(5px, 2dvh, 16px);
   border-top: 2px dashed #27698747;
-  padding: 0.65em 0 0;
+  padding-top: clamp(5px, 2dvh, 14px);
+  font-size: 0.9em;
 }
 .sourceLinks a {
   margin: 0 0.42em;
   font-weight: 600;
   color: #24597a;
 }
-.stringsColumn p {
-  font-size: 0.91em;
-  margin: 0.5em 0 0.9em;
-  line-height: 1.52;
-}
-.keyRename,
-.quickNames {
-  display: flex;
-  align-items: center;
-  gap: 0.56em;
-}
-.keyRename label {
-  font-size: 1.16em;
-  font-weight: 900;
-  min-width: 1.6em;
-  text-align: center;
-}
-.keyRename input {
-  min-width: 0;
-  width: 0;
-  flex: 1;
-  padding: 0.36em 0.7em;
-  font-weight: 700;
-}
-.resetKeys,
-.quickNames button {
-  background: #d6f1f8;
-  border: 1.6px solid var(--dark);
-  border-radius: 10px;
-  font-weight: 700;
-  padding: 0.43em 0.8em;
-  font-size: 0.9em;
-}
-.quickNames {
-  margin: 0.8em 0 0.7em;
-  flex-wrap: wrap;
-}
-.quickNames button {
-  font-size: 0.85em;
-  background: #fff;
-  padding: 0.27em 0.76em;
-}
-.resetKeys:hover,
-.quickNames button:hover {
-  background: #f9ef98;
-}
-.stringsColumn .listenHint {
-  color: #3a5568;
-  font-size: 0.82em;
-  margin-bottom: 1.1em;
-}
-.stringsColumn .audition {
-  margin: 0.6em 0 0;
-}
-.stringsColumn .audition button {
-  display: flex;
-  align-items: center;
-  gap: 0.48em;
-  justify-content: center;
-}
-@media (max-width: 749px) {
-  dialog:has(.settingsGrid) {
-    width: min(95vw, 470px);
-    padding: 1.3em 0.95em 1em;
-    font-size: min(16px, 1em);
-  }
-  .settingsGrid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1.35em;
-  }
-  .settingsGrid:after {
-    display: none;
-  }
-  .preferences label {
-    min-height: 2.95em;
-  }
-  .preferences select {
-    max-width: 55%;
-    font-size: 0.93em;
-    min-height: 2.4em;
-  }
-  .keyRename input {
-    font-size: 16px;
-  }
-  .sourceLinks a {
-    margin: 0 0.12em;
-  }
-  dialog:has(.settingsGrid) .close {
-    position: sticky;
-    top: 0;
-    float: right;
-    z-index: 5;
-    margin: -0.3em -0.2em 0 0;
-    background: var(--cream);
-    border-radius: 50%;
-  }
-  dialog:has(.settingsGrid) > h2 {
-    text-align: left;
-    position: sticky;
-    top: -0.87em;
-    z-index: 4;
-    background: var(--cream);
-    padding: 0.75em 0.6em 0.39em;
-    margin: -0.75em -0.6em 0.29em;
+@media (max-width: 760px) {
+  .settingSegments button {
+    padding-inline: 0.48em;
   }
 }
 
@@ -590,155 +539,6 @@ dialog:has(.settingsGrid) > h2 {
   [data-stage="2"] .wall[data-size="large"] .signature {
     font-size: 10px;
     line-height: 1.05;
-  }
-}
-
-.stringsColumn {
-  min-width: 0;
-}
-.neckTabs,
-.tuning {
-  display: flex;
-  align-items: center;
-  gap: 0.48em;
-}
-.neckTabs button {
-  flex: 1;
-  background: #fff;
-  color: var(--dark);
-  font-weight: 800;
-  border: 2px solid var(--dark);
-  border-radius: 1.5em;
-  padding: 0.5em 0.35em;
-}
-.neckTabs [aria-pressed="true"] {
-  background: #fa8192;
-  box-shadow: 0 3px var(--dark);
-}
-.tuning {
-  justify-content: space-between;
-  font-weight: 700;
-  font-size: 0.9em;
-  margin: 0.92em 0 0.2em;
-}
-.tuning select {
-  font: inherit;
-  padding: 0.42em 0.8em;
-  background: #d8f2f6;
-  color: #163553;
-  border-radius: 0.65em;
-  border: 1px solid #789aad;
-}
-.neck {
-  --fret: #28445b;
-  display: grid;
-  position: relative;
-}
-.neckRow,
-.fretNums {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-}
-.fretNums b {
-  text-align: center;
-  font-size: 0.76em;
-  color: #315368;
-  line-height: 1.7;
-}
-.neckRow {
-  background: var(--fret);
-}
-.neckRow:nth-child(2) {
-  border-radius: 0.8em 0.8em 0 0;
-  overflow: hidden;
-}
-.neckRow:last-child {
-  border-radius: 0 0 0.8em 0.8em;
-  overflow: hidden;
-}
-.neckRow button,
-.neckRow button:enabled:hover {
-  display: grid;
-  place-items: center;
-  position: relative;
-  border: 0;
-  border-right: 2px solid #89aec0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-  transform: none;
-  color: var(--cream);
-  font-size: 0.86em;
-  min-width: 0;
-  padding: 0;
-  height: clamp(30px, 4.15vh, 39px);
-}
-.neckRow button:first-child {
-  background: #20374d;
-  border-right: 4px solid var(--cream);
-}
-.neckRow button:last-child {
-  border: 0;
-}
-.neckRow button:before {
-  content: "";
-  background: #afd6de;
-  width: 100%;
-  height: var(--gauge);
-  position: absolute;
-  box-shadow: 0 1px 0 #06182a;
-}
-.neckRow button span {
-  position: relative;
-  min-width: 1.72em;
-  line-height: 1.72em;
-  border-radius: 2em;
-  padding: 0 0.25em;
-  font-weight: 700;
-  background: var(--fret);
-}
-.neckRow .wide span {
-  font-size: 0.82em;
-}
-.neckRow button:first-child span,
-.neckRow .samePitch span {
-  background: #b5e8f3;
-  color: #173852;
-}
-.neckRow button:hover span,
-.neckRow button:focus-visible span {
-  background: #fff9a7;
-  color: var(--dark);
-}
-.neckRow button[aria-pressed="true"] span {
-  background: #fc8d9d;
-  color: #202e42;
-  box-shadow: 0 0 0 2px var(--cream);
-}
-@media (pointer: coarse) {
-  .neckRow button,
-  .neckRow button:enabled:hover {
-    height: 37px;
-  }
-}
-@media (max-height: 530px) and (min-width: 580px) {
-  dialog:has(.settingsGrid) {
-    width: 96vw;
-    font-size: 14px;
-  }
-  .settingsGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 2.05em;
-  }
-  .settingsGrid:after {
-    display: block;
-  }
-  .neckRow button,
-  .neckRow button:enabled:hover {
-    height: 32px;
-  }
-  .preferences label {
-    min-height: 2.45em;
   }
 }
 
@@ -976,7 +776,4 @@ dialog.scanMode .close {
   flex: none;
   background: #157260;
   border-radius: 50%;
-}
-.neckRow button:enabled:hover {
-  scale: 1;
 }

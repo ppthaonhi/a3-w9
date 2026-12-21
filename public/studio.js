@@ -9,7 +9,9 @@ function uid() {
 }
 async function studioRequest(path, data) {
   const res = await fetch("/api/" + path, {
-    signal: AbortSignal.timeout(12000),
+    signal: AbortSignal.timeout(
+      path === "show" && data?.a === "poll" ? 3200 : 12000,
+    ),
     ...(data
       ? {
           method: "POST",
@@ -33,20 +35,26 @@ function newSong() {
   modal(
     tr("Create game", "Tạo trò chơi"),
     `<div class="setup">
- ${randomField(tr("Your name", "Tên của bạn"), "byline", nameLocal, 18, "name")}
- ${randomField(tr("Song title", "Tên bài hát"), "songTitle", freshSuggestion("title"), 64, "title")}
- ${audienceButton()}
+ ${randomField(tr("Song title", "Tên bài hát"), "songTitle", s.title || freshSuggestion("title"), 64, "title")}
  <div class="modeButtons"><button class="btn primary soloMode">${icon("UserRound")}Solo</button><button class="btn duoMode">${icon("Users")}Duo</button></div>
  </div>`,
   );
   const choose = (duo) => {
     if (busy) return;
-    const entered = $("#byline").value.trim();
-    if (entered && entered !== nameLocal) localStorage.nameLocal = entered;
-    nameLocal = entered || freshSuggestion("name");
-    s.title = $("#songTitle").value.trim();
+    s.title = $("#songTitle").value.trim() || freshSuggestion("title");
     if (duo) startDuo();
-    else solo();
+    else {
+      modal(
+        "Solo",
+        `<div class="soloSetup">
+        <strong>${icon("Music2")} ${esc(s.title)}</strong>
+        ${audienceButton()}
+        <div class="actions"><button class="btn backMode">${tr("Back", "Quay lại")}</button><button class="btn primary startSolo">${icon("Play")}${tr("Play", "Chơi")}</button></div>
+      </div>`,
+      );
+      $(".startSolo").onclick = solo;
+      $(".backMode").onclick = newSong;
+    }
   };
   $(".soloMode").onclick = () => choose(false);
   $(".duoMode").onclick = () => choose(true);

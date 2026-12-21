@@ -141,44 +141,281 @@
 .curtainTools .endLobby {
   color: #ad2a4b;
 }
+.transport .lineupButton {
+  position: relative;
+  background: #36436d;
+  color: #fffced;
+}
+.lineupButton b:not(:empty) {
+  position: absolute;
+  top: -0.42em;
+  right: -0.38em;
+  display: grid;
+  place-items: center;
+  min-width: 1.55em;
+  height: 1.55em;
+  padding: 0 0.25em;
+  font-size: 0.61em;
+  line-height: 1;
+  border-radius: 1em;
+  background: var(--coral);
+  color: #18233b;
+}
+dialog:has(.setManager) {
+  width: min(94vw, 54em);
+  font-size: clamp(14px, 2vh, 18px);
+  padding: 1.45em 1.6em;
+  color: var(--dark);
+}
+dialog:has(.setManager):not(:has(.setList)) {
+  width: min(91vw, 29em);
+}
+dialog:has(.setManager) h2 {
+  margin: 0 0 0.6em;
+}
+.setManager {
+  text-align: left;
+  display: grid;
+  gap: 1em;
+}
+.onAirTitle {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  background: #222749;
+  color: var(--cream);
+  padding: 0.7em 1.05em;
+  border-radius: 1em;
+  min-width: 0;
+}
+.onAirTitle .ico {
+  color: var(--coral);
+  font-size: 1.1em;
+}
+.onAirTitle span {
+  flex: none;
+  font-size: 0.88em;
+  color: var(--sky);
+  font-weight: 700;
+}
+.onAirTitle strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.setColumns {
+  display: grid;
+  gap: 1.1em;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.setColumns:has(.setList) {
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+}
+.setColumns h3 {
+  font-size: 1em;
+  margin: 0 0 0.55em;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.setCount {
+  background: #d0eef3;
+  border-radius: 3em;
+  padding: 0.22em 0.74em;
+}
+.upcoming,
 .setList {
   display: grid;
-  gap: 0.65em;
-  text-align: left;
+  align-content: start;
+  gap: 0.45em;
+  padding: 0 0.22em 0.35em 0;
   overflow: auto;
-  max-height: 50vh;
-  padding: 0.2em 0.4em 0.5em;
+  max-height: min(42dvh, 23em);
+  margin: 0;
+  overscroll-behavior: contain;
   touch-action: pan-y;
 }
-.setList button {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
+.upcoming li,
+.recordOption {
+  display: flex;
+  gap: 0.25em;
   align-items: center;
-  gap: 0.78em;
-  border-radius: 0.86em;
-  background: #e0f2f7;
-  border: 2px solid #96bfce;
-  text-align: left;
-  padding: 0.7em 0.85em;
-  color: var(--dark);
-  font-size: 1em;
+  min-width: 0;
 }
-.setList button:is(:first-child, :hover, :focus-visible) {
-  background: #ffdce2;
-  border-color: var(--coral);
+.upcoming li {
+  list-style: none;
+  min-height: 4.1em;
+  padding: 0.45em 0.48em 0.45em 0.72em;
+  border-radius: 0.94em;
+  background: #deeff6;
 }
+.upcoming li:first-child {
+  background: #ffdee1;
+}
+.upcoming li.emptyQueue {
+  min-height: 7em;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  padding: 1em;
+  font-size: 0.91em;
+  line-height: 1.45;
+  color: #466076;
+  border: 2px dashed #94b6c1;
+  background: #eff6ed;
+}
+.emptyQueue .ico {
+  color: #b53251;
+  font-size: 1.65em;
+}
+.upcoming li > b {
+  font-size: 0.9em;
+  margin-right: 0.5em;
+  color: #415272;
+}
+.upcoming li > span,
 .setList button span {
+  flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
+  text-align: left;
 }
-.setList small {
+.setColumns small:not(.setCount) {
   display: block;
-  margin-top: 0.16em;
-  color: #475d6c;
+  color: #485b70;
+  margin-top: 0.18em;
+  font-size: 0.8em;
 }
-.setList svg:first-child {
-  font-size: 1.6em;
+.upcoming button,
+.setList button {
+  font-size: 1em;
+  color: var(--dark);
 }
+.upcoming button,
+[data-extra] {
+  border-radius: 50%;
+  width: 2.15em;
+  height: 2.15em;
+  flex: none;
+  background: var(--cream);
+}
+.upcoming button:disabled {
+  opacity: 0.3;
+}
+.upcoming [data-op="up"] svg {
+  transform: rotate(-90deg);
+}
+.upcoming [data-op="down"] svg {
+  transform: rotate(90deg);
+}
+.upcoming [data-op="remove"] {
+  color: #ac2447;
+}
+.upcoming button:not(:disabled):hover,
+[data-extra] {
+  background: var(--sky);
+}
+.setList [data-record] {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 1;
+  gap: 0.66em;
+  min-height: 4.1em;
+  padding: 0.64em 0.76em;
+  border-radius: 0.94em;
+  background: #fffef8;
+  border: 2px solid #b5cbd0;
+}
+.setList [data-record]:hover,
+.setList [data-record]:focus-visible {
+  background: #e4f5fa;
+  border-color: #689bb0;
+}
+.setList [data-record] > .ico:first-child {
+  font-size: 1.4em;
+  color: #b33353;
+}
+.startQueue:not([hidden]) {
+  display: flex;
+  width: 100%;
+  margin-top: 0.6em;
+  font-size: 1em;
+}
+.startQueue[hidden] {
+  display: none;
+}
+.queuePane:has(.startQueue:not([hidden])) .upcoming {
+  max-height: min(42dvh - 3.6em, 19.4em);
+}
+.queueTip {
+  font-weight: 500;
+  text-align: center;
+  color: #465b70;
+}
+.trackChange {
+  position: absolute;
+  inset: 0;
+  z-index: 14;
+  display: flex;
+  gap: 1em;
+  align-items: center;
+  justify-content: center;
+  background: rgba(22, 27, 63, 0.94);
+  color: var(--cream);
+  font-size: clamp(18px, 3.1vh, 32px);
+  pointer-events: auto;
+}
+.trackChange span {
+  display: grid;
+  gap: 0.25em;
+  text-align: left;
+  max-width: 68%;
+  overflow-wrap: anywhere;
+}
+.trackChange small {
+  font-size: 0.68em;
+  color: var(--sky);
+}
+.trackChange .ico {
+  font-size: 2.5em;
+  color: var(--coral);
+  animation: spin 3s linear infinite;
+}
+@media (max-height: 550px), (max-width: 800px) {
+  dialog:has(.setManager) {
+    font-size: clamp(12px, 3.4vh, 15px);
+    padding: 1em 1.25em;
+    border-radius: 1.5em;
+  }
+  dialog:has(.setManager) h2 {
+    font-size: 1.38em;
+    margin-bottom: 0.44em;
+  }
+  .setManager {
+    gap: 0.72em;
+  }
+  .onAirTitle {
+    padding: 0.55em 0.9em;
+  }
+  .setColumns {
+    gap: 0.75em;
+  }
+  .upcoming li,
+  .setList [data-record] {
+    min-height: 3.35em;
+  }
+  .upcoming button,
+  [data-extra] {
+    width: 2.35em;
+    height: 2.35em;
+  }
+  .concertDock .transport:has(.lineupButton) {
+    gap: clamp(2px, 0.45vw, 6px);
+  }
+}
+
 .fanGifts {
   position: absolute;
   z-index: 5;

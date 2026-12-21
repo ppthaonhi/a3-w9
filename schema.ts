@@ -32,6 +32,7 @@ export const listeners=sqliteTable("listeners",{id:text("id").primaryKey(),seen:
 
 
 export const shows=sqliteTable("shows",{
+ guestCode:text("guest_code").unique(),
  ticket:text("ticket").primaryKey(),
  secret:text("secret").notNull().unique(),
  state:text("state").notNull(),

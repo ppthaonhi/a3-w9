@@ -31,6 +31,43 @@ function validPlace(at) {
     (at[2] === 1 || at[2] === -1)
   );
 }
+// A short code only resolves to the audience URL. It never grants a player seat.
+async function audienceCode(store, row, randomID) {
+  if (row.guest_code) return row.guest_code;
+  for (let i = 0; i < 5; i++) {
+    const code = randomID()
+      .toUpperCase()
+      .replace(/[^A-HJ-NP-Z2-9]/g, "")
+      .slice(0, 6);
+    if (code.length !== 6) continue;
+    const saved = await store.run(
+      "UPDATE OR IGNORE shows SET guest_code=? WHERE ticket=? AND guest_code IS NULL",
+      code,
+      row.ticket,
+    );
+    if (saved.meta.changes) return code;
+    const found = await store.first(
+      "SELECT guest_code FROM shows WHERE ticket=?",
+      row.ticket,
+    );
+    if (found?.guest_code) return found.guest_code;
+  }
+}
+
+// Keep full snapshots private until playback. Both musicians can edit the
+// order, with one revision per edit and one atomic transition per song.
+function startEncore(v, song, now) {
+  v.picks = song.game.picks.map((t) => t.x);
+  v.title = song.game.title;
+  v.encore = v.mixed = Math.max(now, v.mixed + 1);
+  v.starts = 0;
+  v.bandReady = false;
+  for (const fan of v.people) fan.ready = false;
+  v.intermission = false;
+  delete v.arrangement;
+  v.events = [];
+  return JSON.stringify(song);
+}
 const eventTypes = ["heart", "rose", "clap", "fireworks", "rocket", "sheep"];
 function progress(state, body) {
   const { rev, stage, picks } = body;
@@ -70,6 +107,19 @@ async function showAPI(
   { randomID, snapshot, limit, ip, now = Date.now() },
 ) {
   const { a, secret, ticket, visitor } = body;
+  if (a === "findAudience") {
+    if (!limit("guest-code:" + ip, 25, 60000)) return failure(429);
+    if (typeof body.code !== "string" || !/^[A-HJ-NP-Z2-9]{6}$/.test(body.code))
+      return failure(400);
+    const entry = await store.first(
+      "SELECT ticket FROM shows WHERE guest_code=? AND seen>? AND COALESCE(json_extract(state,'$.ended'),0)=0",
+      body.code,
+      now - day,
+    );
+    return entry
+      ? { status: 200, data: { ticket: entry.ticket } }
+      : failure(404);
+  }
   const musician = valid(secret);
   if (!musician && !valid(ticket)) return failure(400);
   if (
@@ -81,6 +131,7 @@ async function showAPI(
       "riff",
       "finish",
       "encore",
+      "lineup",
       "endShow",
       "newSet",
     ].includes(a) &&
@@ -130,7 +181,7 @@ async function showAPI(
   }
   for (let i = 0; i < 9; i++) {
     const row = await store.first(
-      "SELECT ticket,state,version,seen FROM shows WHERE " +
+      "SELECT ticket,guest_code,state,version,seen FROM shows WHERE " +
         (musician ? "secret" : "ticket") +
         "=? AND seen>?",
       musician ? secret : ticket,
@@ -176,6 +227,9 @@ async function showAPI(
         },
       };
     }
+    const guestCode = musician
+      ? await audienceCode(store, row, randomID)
+      : undefined;
     const previousMix = v.mixed;
     const prevStage = v.stage;
     v.people = v.people.filter((t) => t.seen > now - 25000);
@@ -205,22 +259,60 @@ async function showAPI(
       if (now - seat.seen > 6500) seat.seen = now;
     }
     let score, nextKey;
-    if (["finish", "encore", "endShow", "newSet"].includes(a)) {
+    if (a === "lineup") {
+      if (
+        v.stage !== 4 ||
+        !v.mixed ||
+        v.mixed !== body.mixed ||
+        body.revision !== (v.queueRev || 0)
+      )
+        return failure(409);
+      const q = (v.queue ??= []);
+      const { op, index, to } = body;
+      if (op === "add") {
+        if (q.length >= 12) return failure(409);
+        const song = snapshot(body);
+        if (!song) return failure(400);
+        q.push(song);
+      } else if (op === "start") {
+        if (!q.length || !v.intermission) return failure(409);
+        score = startEncore(v, q.shift(), now);
+      } else {
+        if (!Number.isInteger(index) || index < 0 || index >= q.length)
+          return failure(400);
+        if (op === "remove") q.splice(index, 1);
+        else if (
+          op === "move" &&
+          Number.isInteger(to) &&
+          to >= 0 &&
+          to < q.length
+        )
+          q.splice(to, 0, q.splice(index, 1)[0]);
+        else return failure(400);
+      }
+      v.queueRev = (v.queueRev || 0) + 1;
+    } else if (["finish", "encore", "endShow", "newSet"].includes(a)) {
       if (v.stage !== 4 || body.mixed !== v.mixed) return failure(409);
       if (a === "endShow") {
         v.ended = true;
+        delete v.queue;
         v.people = [];
         v.events = [];
         score = null;
       } else if (!v.starts || now < v.starts) return failure(409);
       else if (a === "finish") {
-        v.intermission = true;
+        if (!v.intermission && v.queue?.length && !body.manual) {
+          score = startEncore(v, v.queue.shift(), now);
+          v.queueRev++;
+        } else v.intermission = true;
       } else if (!v.intermission) return failure(409);
       else if (a === "newSet") {
         // Reuse the audience ticket without giving a previous save control of a new song.
         if (!valid(body.nextKey) || body.nextKey === secret)
           return failure(400);
         nextKey = body.nextKey;
+        delete v.queue;
+        delete v.queueRev;
         Object.assign(v, {
           stage: 0,
           rev: -1,
@@ -239,17 +331,7 @@ async function showAPI(
       } else {
         const song = snapshot(body);
         if (!song) return failure(400);
-        score = JSON.stringify(song);
-        v.picks = song.game.picks.map((t) => t.x);
-        v.title = song.game.title;
-        v.encore = v.mixed = Math.max(now, v.mixed + 1);
-        // Unlike the premiere, the selected record has not been rendered by the band yet.
-        v.starts = 0;
-        v.bandReady = false;
-        for (const fan of v.people) fan.ready = false;
-        v.intermission = false;
-        delete v.arrangement;
-        v.events = [];
+        score = startEncore(v, song, now);
       }
     } else if ((a === "open" || a === "progress") && v.encore) {
       // A reconnect from the original game must not overwrite the live set.
@@ -417,6 +499,14 @@ async function showAPI(
       starts: v.starts,
     };
     if (a !== "info") {
+      if (musician) out.guestCode = guestCode;
+      if (v.stage === 4) {
+        out.queueRev = v.queueRev || 0;
+        out.queue = (v.queue || []).map(({ game, mix }) => ({
+          title: game.title,
+          mix,
+        }));
+      }
       if (v.mixed) {
         out.duet = !!v.duet;
         out.riffs = v.riffs || [0, 0, 0];

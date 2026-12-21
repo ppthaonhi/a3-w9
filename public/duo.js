@@ -152,8 +152,42 @@ function invitePrompt(info, message = "") {
     room("join", info);
   };
 }
-function joinFromLobby() {
+async function joinFromLobby() {
   const input = $(".join input");
+  const code = input.value.trim().toUpperCase().replace(/\s/g, "");
+  if (/^[A-HJ-NP-Z2-9]{6}$/.test(code)) {
+    if (input.disabled) return;
+    const button = input.form.querySelector("button");
+    button.disabled = input.disabled = true;
+    const finish = busySheep(
+      tr("Finding the show…", "Đang tìm buổi diễn…"),
+      180,
+    );
+    try {
+      const { ticket } = await studioRequest("show", {
+        a: "findAudience",
+        code,
+      });
+      if (input.isConnected && /^[\w-]{24}$/.test(ticket))
+        farmWindow().location.assign(audienceURL(ticket));
+    } catch (error) {
+      toast(
+        error.message === "404"
+          ? tr(
+              "Check the guest code. This show may have ended.",
+              "Kiểm tra mã khách. Có thể buổi diễn đã kết thúc.",
+            )
+          : tr(
+              "Can’t reach the show. Try again.",
+              "Chưa vào được buổi diễn. Thử lại nhé.",
+            ),
+      );
+    } finally {
+      finish();
+      button.disabled = input.disabled = false;
+    }
+    return;
+  }
   try {
     const link = new URL(input.value);
     const watch = link.searchParams.get("watch");
@@ -165,8 +199,8 @@ function joinFromLobby() {
   if (!info)
     return toast(
       tr(
-        "Enter a code like A-123 or paste an invite link.",
-        "Nhập mã như A-123 hoặc dán link mời.",
+        "Enter a Duo code, a six-character guest code or an invite link.",
+        "Nhập mã Duo, mã khách 6 ký tự hoặc link mời.",
       ),
     );
   if (isOwnerPreview && !input.value.includes(location.hostname)) {

@@ -549,6 +549,7 @@ function showConcert(
    <div class="timeline"><h2 id="track">${esc(title)}</h2>
    <div class="trackTime"><span id="elapsed">0:00</span><input id="seek" type="range" min="0" max="${duration}" step=".01" value="0" aria-label="${tr("Seek", "Tua nhạc")}"><span>${time(duration)}</span></div>
    </div>
+   ${artist || spectator ? lineButton() : ""}
    <button type="button" class="round shareButton" aria-haspopup="dialog" title="${tr("Share", "Chia sẻ")}" aria-label="${tr("Share", "Chia sẻ")}">${icon("Share2")}</button>
    <button type="button" class="round downloadButton" aria-haspopup="dialog" title="${tr("Download", "Tải xuống")}" aria-label="${tr("Download", "Tải xuống")}">${icon("Download")}</button></div><div class="cheers" role="group" aria-label="${tr("Cheer for the band", "Cổ vũ ban nhạc")}"></div></div>`;
   if (cast.venue) attachAudience(sec);
@@ -820,6 +821,7 @@ function showConcert(
   )
     play();
   sec.dataset.genre = style.id;
+  refreshLineup();
   sec.dataset.mixed = String(venue.state?.mixed || 0);
   if (premiere && pos >= duration) queueMicrotask(() => songFinished(sec));
   if (guestId || spectator) {

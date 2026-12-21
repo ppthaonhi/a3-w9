@@ -14,9 +14,13 @@ function label(hash) {
   );
 }
 async function finalSong(remix = false) {
-  const done = remix
-    ? busySheep(tr("Mixing the new arrangement…", "Đang phối lại bài hát…"), 0)
-    : () => {};
+  const done =
+    remix && !remix.replay
+      ? busySheep(
+          tr("Mixing the new arrangement…", "Đang phối lại bài hát…"),
+          0,
+        )
+      : () => {};
   try {
     await renderSong(remix);
   } catch (error) {
@@ -59,7 +63,11 @@ async function renderSong(remix) {
     lyrics: songParts(s).notes.map((t) => t.text),
     bass: s.bass.map((t) => t.x),
   };
-  const reveal = new Promise((r) => setTimeout(r, remix ? 0 : 1200));
+  const replay =
+    remix?.replay || (!remix && (s.performed || guestId || playhead));
+  const reveal = firstNight
+    ? new Promise((r) => setTimeout(r, 1200))
+    : Promise.resolve();
   // Only performers creating a new score request a phrase. Replays, listeners,
   // remixes and the demo keep the original score, even on a different device.
   const freshScore = firstNight && !spectator && songPlan === undefined;
@@ -77,31 +85,7 @@ async function renderSong(remix) {
     if (obsolete()) return;
     if (result?.phrase) plan = { phrase: result.phrase };
   }
-  const ready = await banks;
-  if (obsolete()) return;
   songPlan = plan;
-  if (!ready) {
-    if (remix) throw new Error("Instrument bank unavailable");
-    prep?.destroy();
-    sec.innerHTML =
-      "<p>" +
-      tr("Could not load instrument sounds.", "Không tải được tiếng đàn.") +
-      "</p>" +
-      btn(tr("Retry", "Thử lại"), "finalSong()", "Music2", "btn primary");
-    return;
-  }
-  report(
-    plan?.phrase
-      ? tr(
-          "Arranging the OpenRouter melody on guitar…",
-          "Đang phối giai điệu OpenRouter cho guitar…",
-        )
-      : tr(
-          "Arranging the local guitar melody…",
-          "Đang phối giai điệu guitar trên thiết bị…",
-        ),
-  );
-  await new Promise((r) => setTimeout(r, 25));
   saveProgress();
   let hash = 0;
   for (let c of JSON.stringify(data))
@@ -145,36 +129,73 @@ async function renderSong(remix) {
     s.loopBpm,
   );
   const { duration } = form;
-  const off = new OfflineAudioContext(
-    2,
-    Math.ceil(duration * recordingRate),
-    recordingRate,
-  );
-  const mix = stringMix(off, off.destination);
-  const plucks = [];
-  guitarLogs.set(mix.guitar, plucks);
-  const { cues, bassCues, sheet } = arrange(
-    off,
-    mix,
-    s.picks,
-    s.bass,
-    plan?.phrase ?? plan?.melody,
-    lines,
-    form,
-    hash,
-    s.voices || [],
-    s,
-  );
-  guitarLogs.delete(mix.guitar);
+  const key = recordings.fingerprint(rendering, plan, form, lines);
+  let record = await recordings.get(key);
+  if (obsolete()) return;
+  if (!record) {
+    const ready = await banks;
+    if (obsolete()) return;
+
+    if (!ready) {
+      if (remix) throw new Error("Instrument bank unavailable");
+      prep?.destroy();
+      sec.innerHTML =
+        "<p>" +
+        tr("Could not load instrument sounds.", "Không tải được tiếng đàn.") +
+        "</p>" +
+        btn(tr("Retry", "Thử lại"), "finalSong()", "Music2", "btn primary");
+      return;
+    }
+    if (!replay)
+      report(
+        plan?.phrase
+          ? tr(
+              "Arranging the OpenRouter melody on guitar…",
+              "Đang phối giai điệu OpenRouter cho guitar…",
+            )
+          : tr(
+              "Arranging the local guitar melody…",
+              "Đang phối giai điệu guitar trên thiết bị…",
+            ),
+      );
+    await new Promise((r) => setTimeout(r, 25));
+    const off = new OfflineAudioContext(
+      2,
+      Math.ceil(duration * recordingRate),
+      recordingRate,
+    );
+    const mix = stringMix(off, off.destination);
+    const plucks = [];
+    guitarLogs.set(mix.guitar, plucks);
+    const { cues, bassCues, sheet } = arrange(
+      off,
+      mix,
+      s.picks,
+      s.bass,
+      plan?.phrase ?? plan?.melody,
+      lines,
+      form,
+      hash,
+      s.voices || [],
+      s,
+    );
+    guitarLogs.delete(mix.guitar);
+    if (!replay)
+      report(tr("Mixing the concert…", "Đang trộn nhạc cho buổi diễn…"));
+    const [buffer] = await Promise.all([off.startRendering(), reveal]);
+    if (!replay) report(tr("Balancing the sound…", "Đang cân bằng âm lượng…"));
+    await new Promise((r) => setTimeout(r, 25));
+    levelRecording(buffer);
+    if (obsolete() || (prep && prep !== prepStage)) return;
+
+    record = { buffer, plucks, cues, bassCues, sheet };
+    recordings.save(key, record);
+  } else await reveal;
+  const { buffer, plucks, cues, bassCues, sheet } = record;
   if (s.instrumental) {
     const key = scoreKey(sheet.key, sheet.minor);
     form.chordTrack = sheet.measures.map((m) => chordSymbol(m, key));
   }
-  report(tr("Mixing the concert…", "Đang trộn nhạc cho buổi diễn…"));
-  const [buffer] = await Promise.all([off.startRendering(), reveal]);
-  report(tr("Balancing the sound…", "Đang cân bằng âm lượng…"));
-  await new Promise((r) => setTimeout(r, 25));
-  levelRecording(buffer);
   if (obsolete() || (prep && prep !== prepStage)) return;
   let premiere = prep
     ? await openCurtain(prep, { title, mix: form.style.id, plan })

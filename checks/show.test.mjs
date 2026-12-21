@@ -494,3 +494,89 @@ test("Duo guitar replies survive retries and guest polls but never carry to anot
   assert.deepEqual(remix.riffs, [0, 0, 0]);
   await show(band, "riff", riff, 409);
 });
+
+test("Guest code maps only to the watch ticket, follows a new set and expires with the show", async () => {
+  const { fan, band, mixed } = await openedSet("K".repeat(24));
+  const { guestCode } = await show(band, "poll");
+  assert.match(guestCode, /^[A-HJ-NP-Z2-9]{6}$/);
+  assert.deepEqual(await show({}, "findAudience", { code: guestCode }), {
+    ticket: fan.ticket,
+  });
+  await show({}, "findAudience", { code: "X-234" }, 400);
+  await show({ secret: guestCode }, "lineup", {}, 400);
+  await show(band, "finish", { mixed });
+  const next = { secret: "P".repeat(24) };
+  const fresh = await show(band, "newSet", { mixed, nextKey: next.secret });
+  assert.equal(fresh.guestCode, guestCode);
+  assert.equal((await show(next, "poll")).guestCode, guestCode);
+  await show(next, "close");
+  await show({}, "findAudience", { code: guestCode }, 404);
+});
+
+test("Setlist permissions, revisions and atomic advancement through the last curtain", async () => {
+  const { fan, band, mixed } = await openedSet("N".repeat(24), true);
+  const edit = (op, revision, fields, status) =>
+    show(band, "lineup", { mixed, op, revision, ...fields }, status);
+  await show(fan, "lineup", { op: "add", game, revision: 0, mixed }, 403);
+  await edit("add", 0, { game, title: "One", mix: "reggae" });
+  await edit("add", 0, { game, title: "Stale" }, 409);
+  await edit("add", 1, { game, title: "Two", mix: "folk" });
+  await edit("move", 2, { index: 1, to: -1 }, 400);
+  await edit("move", 2, { index: 1, to: 0 });
+  await edit("add", 3, { game, title: "Cancel me" });
+  await edit("remove", 4, { index: 2 });
+  const publicList = await show(fan, "poll");
+  assert.deepEqual(publicList.queue, [
+    { title: "Two", mix: "folk" },
+    { title: "One", mix: "reggae" },
+  ]);
+  await edit("start", 5, {}, 409);
+  const [a, b] = await Promise.all(
+    [band, band].map(({ secret }) =>
+      worker.fetch(
+        new Request("https://doome.test/api/show", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ secret, a: "finish", mixed }),
+        }),
+        { DB },
+      ),
+    ),
+  );
+  assert.deepEqual([a.status, b.status].sort(), [200, 409]);
+  const next = await show(fan, "score");
+  assert.equal(next.score.game.title, "Two");
+  assert.equal(next.queue.length, 1);
+  assert.equal(next.starts, 0);
+  assert.equal(next.people.length, 1);
+  assert.equal(next.duet, true);
+  const advance = async (mixed) => {
+    DB.db
+      .prepare(
+        "UPDATE shows SET state=json_set(state,'$.starts',1) WHERE ticket=?",
+      )
+      .run(fan.ticket);
+    return show(band, "finish", { mixed });
+  };
+  const last = await advance(next.mixed);
+  assert.equal(last.title, "One");
+  assert.equal(last.queue.length, 0);
+  assert.equal((await advance(last.mixed)).intermission, true);
+  const extra = await show(band, "lineup", {
+    mixed: last.mixed,
+    op: "add",
+    revision: last.queueRev,
+    game,
+    title: "Encore",
+  });
+  const resumed = await show(band, "lineup", {
+    mixed: last.mixed,
+    op: "start",
+    revision: extra.queueRev,
+  });
+  assert.equal(resumed.title, "Encore");
+  assert.equal(resumed.intermission, false);
+  assert.notEqual(resumed.mixed, last.mixed);
+  await show(band, "endShow", { mixed: resumed.mixed });
+  await show({}, "findAudience", { code: resumed.guestCode }, 404);
+});

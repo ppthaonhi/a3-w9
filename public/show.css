@@ -16,23 +16,6 @@ body:not([data-stage]):not(.still) .windLeaves {
     animation: none !important;
   }
 }
-/* Tickets stay separate from the code used to play together. */
-body[data-stage] nav .round.hallLink {
-  position: relative;
-  background: #ffe4e7;
-  color: #9d294d;
-}
-.hallLink b:not(:empty) {
-  position: absolute;
-  top: -0.24em;
-  right: -0.38em;
-  border-radius: 2em;
-  background: var(--dark);
-  color: white;
-  min-width: 1.6em;
-  font-size: 0.58em;
-  padding: 0.1em 0.26em;
-}
 .hallOffline .hallLink {
   opacity: 0.65;
 }
@@ -692,44 +675,6 @@ dialog.passZoom {
   animation: spin 1s linear infinite;
 }
 
-/* Anchor the Live count outside its circle, without flex spacing the icon. */
-body[data-stage] nav .round.hallLink {
-  width: var(--stepSize);
-  height: var(--stepSize);
-  flex: 0 0 var(--stepSize);
-  aspect-ratio: 1;
-  display: grid;
-  grid-template: 100% / 100%;
-  place-items: center;
-  gap: 0;
-  box-sizing: border-box;
-  overflow: visible;
-  line-height: 1;
-  border-radius: 50%;
-  padding: 0;
-}
-body[data-stage] nav .hallLink > .ico {
-  width: 63%;
-  height: 63%;
-  margin: 0;
-  grid-area: 1/1;
-  display: block;
-}
-body[data-stage] nav .hallLink b:empty {
-  display: none;
-}
-body[data-stage] nav .hallLink b:not(:empty) {
-  display: grid;
-  place-items: center;
-  box-sizing: border-box;
-  top: -0.28em;
-  right: -0.42em;
-  min-height: 1.55em;
-  font-size: clamp(10px, 1.42vh, 14px);
-  background: #b92c56;
-  color: #fff;
-  border: 1px solid var(--cream);
-}
 .pen button {
   top: 0;
   left: 0;
@@ -911,7 +856,6 @@ body[data-stage] nav .hallLink b:not(:empty) {
 }
 
 /* Keep partner invitations and attendance separate. */
-body:has(dialog[open] :is(.soloSetup, .duoTickets)) .lobbyInvite,
 .concertSetup:empty,
 .roomExtra .copyFallback[hidden],
 dialog.scanMode .concertSetup {
@@ -1081,115 +1025,6 @@ dialog:not(.scanMode) .duoTickets {
   }
   .duoTickets .smallLoad {
     white-space: normal;
-  }
-}
-/* Keep the ticket inside the safe area on phones in landscape. */
-.lobbyInvite {
-  --ticket-width: clamp(155px, min(24vh, 21vw), 250px);
-  position: absolute;
-  right: max(2.6vw, env(safe-area-inset-right));
-  bottom: max(3.4vh, env(safe-area-inset-bottom));
-  width: var(--ticket-width);
-  container-type: inline-size;
-  display: grid;
-  gap: 0.5em;
-  padding: 0.68em;
-  border: clamp(2px, 0.32vh, 3px) solid var(--dark);
-  border-radius: 1.42em;
-  background: var(--cream);
-  box-shadow: 0 0.32em var(--dark);
-  font-size: clamp(12px, min(1.9vh, 1.6vw), 19px);
-  line-height: 1.2;
-}
-.lobbyInviteTitle,
-.ticketActions {
-  display: flex;
-  align-items: center;
-  gap: 0.38em;
-}
-.lobbyInviteTitle {
-  font-size: clamp(10px, 8.15cqi, 18px);
-  white-space: nowrap;
-  gap: 0.33em;
-}
-.lobbyInviteTitle > .ico {
-  color: #c43652;
-}
-.lobbyInviteTitle b {
-  margin-left: auto;
-  font-variant-numeric: tabular-nums;
-  border-radius: 1em;
-  padding: 0.26em 0.33em;
-  min-width: 1.74em;
-  font-size: 0.95em;
-  background: var(--sky);
-}
-.lobbyInvite .showPass {
-  cursor: zoom-in;
-  background: white;
-  width: 100%;
-  aspect-ratio: 1;
-  overflow: hidden;
-  border-radius: 0.91em;
-  border: 1px solid #c2d6e0;
-}
-.lobbyInvite .showPass:enabled:hover {
-  scale: 1;
-  filter: none;
-  box-shadow: 0 0 0 2px var(--sky);
-}
-.guestCode,
-.guestCode img {
-  display: block;
-  width: 100%;
-}
-.lobbyInvite .smallLoad {
-  font-size: 1em;
-  white-space: normal;
-}
-.ticketActions button,
-.lobbyInvite .retryTicket {
-  border-radius: 0.9em;
-  font-weight: 700;
-  background: var(--sky);
-  min-height: 2.35em;
-  gap: 0.4em;
-}
-.ticketActions .sendPass {
-  flex: 1;
-}
-.ticketActions .zoomPass {
-  width: 2.35em;
-}
-@media (max-height: 570px) {
-  .lobbyInvite {
-    --ticket-width: clamp(121px, 32vh, 154px);
-    right: max(1.9vw, env(safe-area-inset-right));
-    bottom: max(3vh, env(safe-area-inset-bottom));
-    padding: 0.52em;
-    font-size: clamp(10px, 2.6vh, 12px);
-    gap: 0.44em;
-  }
-  .lobbyInviteTitle > .ico {
-    display: none;
-  }
-  .ticketActions button {
-    min-height: 2.7em;
-  }
-  .ticketActions .zoomPass {
-    width: 2.7em;
-  }
-  .lobbyInviteTitle b {
-    padding: 0.15em 0.38em;
-  }
-}
-@media (max-aspect-ratio: 1/1) and (min-height: 571px) {
-  .lobbyInvite {
-    --ticket-width: clamp(132px, 21vw, 172px);
-    font-size: clamp(11px, 1.6vw, 13px);
-  }
-  .lobbyInviteTitle > .ico {
-    display: none;
   }
 }
 #truck > svg {
@@ -1380,4 +1215,154 @@ dialog:not(.scanMode) .duoTickets {
 }
 .riderNames:has(:nth-child(4)) {
   bottom: calc(100% + 1.8em);
+}
+
+/* The rightmost ticket occupies the same spot beside Help in every scene. */
+body[data-stage] nav:has(button.hallLink),
+body:not([data-stage]) nav:has(button.hallLink) {
+  --ticket-h: clamp(32px, 4.65vh, 48px);
+  align-items: center;
+  right: max(2.6vw, env(safe-area-inset-right));
+  height: var(--ticket-h);
+  top: max(clamp(6px, 1.35vh, 16px), env(safe-area-inset-top));
+}
+@media (max-height: 610px) {
+  body[data-stage] nav:has(button.hallLink),
+  body:not([data-stage]) nav:has(button.hallLink) {
+    --ticket-h: 30px;
+    top: max(5px, env(safe-area-inset-top));
+  }
+}
+nav .hallLink {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  gap: 0.44em;
+  height: var(--ticket-h);
+  padding: 2px 0.68em 2px 3px;
+  background: var(--cream);
+  border: 2px solid var(--dark);
+  color: var(--dark);
+  box-shadow: 0 2px 0 var(--dark);
+  border-radius: 0.86em;
+  line-height: 1;
+  flex: none;
+  font-size: clamp(12px, 1.85vh, 17px);
+  white-space: nowrap;
+}
+nav .guestCode {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  width: calc(var(--ticket-h) - 8px);
+  flex: none;
+  background: white;
+  border-radius: 0.5em;
+  overflow: hidden;
+}
+nav .guestCode img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+nav .passTag {
+  display: grid;
+  min-width: 5.2em;
+  gap: 0.18em;
+  text-align: left;
+}
+nav .passTag small {
+  display: flex;
+  align-items: center;
+  gap: 0.48em;
+  font-size: max(0.74em, 10px);
+  color: #a42a49;
+  font-weight: 700;
+}
+nav .hallLink b {
+  font-variant-numeric: tabular-nums;
+}
+nav .hallLink strong {
+  letter-spacing: 0.07em;
+  font-weight: 900;
+}
+nav .hallLink:hover {
+  background: #fddde2;
+}
+body[data-stage="4"] nav .hallLink {
+  border-color: #9faccb;
+  box-shadow: 0 3px #131530;
+}
+.passShort {
+  color: var(--dark);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.45em;
+  flex-wrap: wrap;
+  font-weight: 700;
+}
+.passShort strong {
+  font-size: 1.22em;
+  letter-spacing: 0.09em;
+  color: #a42a49;
+  user-select: all;
+}
+@media (max-width: 1160px), (max-aspect-ratio: 8/5) {
+  body[data-stage]:has(.hallLink) .progress li:not([aria-current]) strong {
+    display: none;
+  }
+  body[data-stage]:has(.hallLink) .progress li:not([aria-current]) span {
+    padding: 0 0.27em;
+  }
+}
+@media (max-width: 900px), (max-height: 535px) {
+  body nav:has(.hallLink) {
+    gap: clamp(2px, 0.48vw, 5px);
+  }
+  nav .hallLink {
+    font-size: 11px;
+    gap: 0.28em;
+    padding: 1px 0.4em 1px 2px;
+    border-width: 1.5px;
+    border-radius: 0.66em;
+  }
+  nav .passTag {
+    gap: 1px;
+  }
+  nav .passTag small {
+    font-size: 9px;
+  }
+  .passShort {
+    font-size: 12px;
+  }
+}
+@media (max-width: 760px) {
+  body[data-stage]:has(.hallLink) .progress {
+    left: 44%;
+    gap: 0;
+  }
+  body[data-stage]:has(.hallLink) .progress li:not(:first-child):before {
+    width: 4px;
+    margin: 0 1px;
+  }
+}
+@media (max-width: 655px) {
+  body[data-stage]:has(.hallLink) .progress li strong {
+    display: none;
+  }
+  body[data-stage]:has(.hallLink) .progress li span {
+    padding: 0 0.17em;
+  }
+  body[data-stage] nav:has(.hallLink) .round {
+    width: 26px;
+    height: 26px;
+  }
+  body nav .hallLink {
+    padding-right: 0.24em;
+  }
+  body[data-stage]:has(.hallLink) .progress {
+    left: 42%;
+  }
 }

@@ -301,6 +301,9 @@ function lyricTools(box, input) {
   }
   async function choose(mode) {
     hintId++;
+    box.querySelector(".suggestBtn").disabled = false;
+    area.removeAttribute("aria-busy");
+    box.querySelector(".lyricPrivacy").hidden = mode !== "hint";
     tab = mode;
     tabs
       .querySelectorAll("button")

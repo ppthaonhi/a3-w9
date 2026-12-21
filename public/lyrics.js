@@ -409,7 +409,6 @@ const lyricCoach = (() => {
               : ["“@” on a ticket stub\nHave you still got the other half?"],
           )
         : viable(all);
-    if (!options.length) return null;
     const seen = (pair) => recent.indexOf(clean(pair));
     const first = direct.filter((p) => seen(p) < 0);
     const freshIdeas = options.filter((p) => seen(p) < 0);
@@ -434,6 +433,7 @@ const lyricCoach = (() => {
       )
         idea = pair;
     }
+    if (!idea) return null;
     if (seen(idea) >= 0) recent.splice(seen(idea), 1);
     recent.push(clean(idea));
     if (recent.length > 64) recent.shift();

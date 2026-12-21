@@ -843,3 +843,31 @@
     justify-self: center;
   }
 }
+
+.lyricPrivacy {
+  font-size: .74em;
+  color:#40596b;
+  margin:-.25em 0;
+  line-height:1.25;
+}
+.ideas #suggest:has(.lyricSource) {
+  padding:.58em .84em;
+  gap:.34em;
+  min-height:0;
+  overflow-y:auto;
+  justify-content:safe center;
+}
+#suggest .lyricSource {
+  font-size:.72em;
+  color:#43536a;
+  line-height:1.15;
+  font-weight:600;
+}
+#suggest .lyricSource[data-ai="true"] { color:#197364 }
+#suggest .lyricSource ~ * { flex-shrink:0 }
+.suggestBtn:disabled { cursor:progress; opacity:.7 }
+@media(max-height:510px) {
+  .editor .lyricPrivacy { font-size:max(9px,.72em);margin:0 }
+  .editor .ideas #suggest:has(.lyricSource) { padding:.3em .68em;gap:.22em }
+  .editor .ideas #suggest .lyricSource + p { line-height:1.22 }
+}

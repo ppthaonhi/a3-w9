@@ -462,8 +462,9 @@ function writeNote(i, restored) {
        `<button aria-pressed="${k === "hint"}" data-tool="${k}">${v}</button>`,
    )
    .join("")}</div>
- <form class="keywordForm"><input type="text" maxlength="60" value="${esc(saved?.keyword || "")}" aria-label="${tr("Keyword", "Từ khoá")}" placeholder="${tr("Enter a keyword…", "Nhập từ khoá…")}"><button class="suggestBtn" title="${tr("Suggest", "Gợi ý")}">${icon("Shuffle")}${tr("Suggest", "Gợi ý")}</button></form>
+ <form class="keywordForm"><input type="text" maxlength="60" value="${esc(saved?.keyword || "")}" aria-label="${tr("Keyword", "Từ khoá")}" placeholder="${tr("Enter a keyword…", "Nhập từ khoá…")}"><button class="suggestBtn" title="${tr("Continue with OpenRouter", "Viết tiếp với OpenRouter")}">${icon("Shuffle")}${tr("Suggest", "Gợi ý AI")}</button></form>
  <div class="chips">${chips.map((k) => `<button>${k}</button>`).join("")}</div>
+ <div class="lyricPrivacy">${tr("Suggest sends your keyword and your lyrics to OpenRouter.", "Gợi ý AI gửi từ khoá và phần lời của bạn đến OpenRouter.")}</div>
  <div id="suggest" aria-live="polite"></div>
  <button class="btn primary pin">${icon("Check")}${tr(note ? "Save changes" : "Pin to wall", note ? "Lưu thay đổi" : "Dán lên tường")}</button>
  </div></div>`;
@@ -483,9 +484,25 @@ function writeNote(i, restored) {
     saveProgress();
   }
   update();
-  input.oninput = remember;
+  const invalidatePending = () => {
+    if (!box.querySelector(".suggestBtn").disabled) return;
+    // The response belongs to the previous draft, even if the editor stayed open.
+    hintId++;
+    box.querySelector(".suggestBtn").disabled = false;
+    const area = box.querySelector("#suggest");
+    area.removeAttribute("aria-busy");
+    area.textContent = tr(
+      "Tap Suggest for the updated verse.",
+      "Bấm Gợi ý AI để viết tiếp lời vừa sửa.",
+    );
+  };
+  input.oninput = () => {
+    remember();
+    invalidatePending();
+  };
   keyword.oninput = () => {
     remember();
+    invalidatePending();
     if (sessionLive?.action !== "idea") shareAction("idea", i);
   };
   const swatches = box.querySelectorAll(".swatches button");
@@ -563,6 +580,7 @@ function writeNote(i, restored) {
     }
   };
   // Start with an immediately usable idea without sending a draft to the server.
+  if (note) box.dataset.noteId = String(note.id);
   lyricTools(box, input);
   hint(true);
   if (!restored && matchMedia("(pointer:fine)").matches) input.focus();
@@ -580,14 +598,37 @@ async function hint(localOnly = false) {
     input = $("textarea"),
     keyword = $(".keywordForm input").value.trim();
   const serial = ++hintId;
-  const lyrics = [...s.notes.map((t) => t.text), input.value];
-  area.innerHTML = loadingInline(tr("Finding inspiration…", "Đang tìm ý…"));
+  const editor = input.closest(".editor");
+  const noteId = editor.dataset.noteId;
+  // A player's private draft and their own pinned verses only. When editing
+  // a pinned verse, the current draft replaces its old value.
+  const lyrics = [
+    ...s.notes
+      .filter((n) => (!id || n.p === me) && String(n.id) !== noteId)
+      .map((t) => t.text),
+    input.value,
+  ];
   const request = { language: lang, lyrics, keyword };
-  const result =
-    !localOnly && document.documentElement.hasAttribute("data-lyric-api")
-      ? await api("hint", request).catch(() => null)
-      : null;
+  let result;
+  const control = editor.querySelector(".suggestBtn");
+  if (!localOnly) {
+    const previous =
+      area.querySelector(`.lyricSource[data-ai="true"] + p`)?.textContent || "";
+    area.setAttribute("aria-busy", "true");
+    control.disabled = true;
+    area.innerHTML = loadingInline(
+      tr("Writing the next two lines…", "Đang viết tiếp hai câu…"),
+    );
+    shareAction("idea", noteId === undefined ? undefined : Number(noteId));
+    result = await api("hint", {
+      ...request,
+      previous,
+      session: id ? undefined : s.session,
+    }).catch(() => ({ error: "unavailable" }));
+  }
   if (!area.isConnected || serial !== hintId) return;
+  control.disabled = false;
+  area.removeAttribute("aria-busy");
   const idea = lyricCoach.suggest(request, result?.hint);
   if (!idea) {
     area.textContent = tr(
@@ -596,7 +637,22 @@ async function hint(localOnly = false) {
     );
     return;
   }
-  area.innerHTML = `<p>${esc(idea)}</p><button>${icon("Plus")}${tr("Add to verse", "Thêm vào lời")}</button>`;
+  const generated = idea === result?.hint;
+  const source = generated
+    ? "AI · OpenRouter"
+    : localOnly
+      ? tr("From the songbook", "Kho lời")
+      : result?.error === "busy"
+        ? tr("AI limit reached · Songbook", "AI hết lượt · Kho lời")
+        : result?.error === "not_connected"
+          ? tr("AI not connected · Songbook", "AI chưa kết nối · Kho lời")
+          : result?.error === "unusable" || result?.hint
+            ? tr(
+                "No new lines from AI · Songbook",
+                "AI chưa có câu phù hợp · Kho lời",
+              )
+            : tr("AI unavailable · Songbook", "AI đang bận · Kho lời");
+  area.innerHTML = `<small class="lyricSource" data-ai="${generated}">${esc(source)}</small><p>${esc(idea)}</p><button>${icon("Plus")}${tr("Add to verse", "Thêm vào lời")}</button>`;
   area.querySelector("button").onclick = () => {
     const next =
       input.value +

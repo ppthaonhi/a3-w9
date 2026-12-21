@@ -39,3 +39,9 @@ export const shows=sqliteTable("shows",{
  score:text("score"),
  seen:integer("seen").notNull()
 }, t=>[index("active_shows").on(t.seen)]);
+
+// One sealed service credential for the installation, separate from public stats.
+export const lyricService=sqliteTable("lyric_service",{
+ id:text("id").primaryKey(),
+ sealed:text("sealed").notNull()
+});

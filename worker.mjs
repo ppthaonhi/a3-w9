@@ -1,4 +1,6 @@
 import assets from "embedded:assets";
+import lyricAI from "./shared/lyric-ai.cjs";
+import { routerKey, finishLink, linkResult } from "./router-link.mjs";
 import { showAPI } from "./shared/show-server.cjs";
 import qr from "./shared/room-qr.cjs";
 import qrLink from "./shared/qr-link.cjs";
@@ -318,9 +320,54 @@ async function frame(store, room, p, data, ip) {
   ).slice(-40);
   return json({ after: latest, items });
 }
+async function lyricRequest(store, env, body, ip) {
+  const context = lyricAI.contextFor(body.x);
+  if (!context) return bad("invalid", 400);
+  if (!limit("lyric-ip:" + ip, 18)) return bad("busy", 429);
+  let owner;
+  if (body.id) {
+    if (
+      !unique(body.token) ||
+      typeof body.id !== "string" ||
+      !/^[A-Z]-[0-9]{3}$/.test(body.id)
+    )
+      return bad("session", 403);
+    const room = await store.first(
+      "SELECT ref FROM rooms WHERE code=? AND stage=2 AND (host=? OR guest=?) AND seen>?",
+      body.id,
+      body.token,
+      body.token,
+      Date.now() - day,
+    );
+    if (!room) return bad("session", 403);
+    owner = body.token;
+  } else {
+    const session = body.x.session;
+    if (
+      !unique(session) ||
+      !(await store.first(
+        "SELECT 1 FROM sessions WHERE id=? AND mode='Solo' AND stage>=2",
+        "s" + session,
+      ))
+    )
+      return bad("session", 403);
+    owner = session;
+  }
+  if (!limit("lyric-session:" + owner, 8)) return bad("busy", 429);
+  try {
+    const key = await routerKey(env, store);
+    const result = await lyricAI.requestLyrics(context, key, DOOME_EDIT_RULES);
+    return json(
+      result,
+      result.hint ? 200 : result.error === "busy" ? 429 : 503,
+    );
+  } catch {
+    return bad("unavailable", 503);
+  }
+}
 async function gameAPI(store, body, ip) {
   const { a, id, token, name, x } = body;
-  if (a === "song" || a === "hint") return json(null);
+  if (a === "song") return json(null);
   if (a === "create") {
     if (!limit("create" + ip, 24)) return bad("Slow down", 429);
     return createRoom(store, name, x?.title, x?.showKey);
@@ -448,6 +495,10 @@ async function gameAPI(store, body, ip) {
 async function server(request, env) {
   const url = new URL(request.url),
     path = url.pathname;
+  if (request.method === "GET" && path === "/connect/openrouter")
+    return finishLink(url, env, storage(env.DB));
+  if (request.method === "GET" && path === "/connect/result")
+    return linkResult(url);
   const expanded = qrLink.expand(path);
   if (expanded)
     return new Response(null, {
@@ -513,6 +564,8 @@ async function server(request, env) {
     });
     return json(data, status);
   }
+  if (path === "/api" && post && body.a === "hint")
+    return lyricRequest(store, env, body, ip);
   if (path === "/api" && post) return gameAPI(store, body, ip);
   if (path === "/api/health")
     return json({

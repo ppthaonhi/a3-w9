@@ -9,6 +9,10 @@ const types = {
   ".mp3": "audio/mpeg",
   ".txt": "text/plain; charset=utf-8",
 };
+import lyricAI from "./shared/lyric-ai.cjs";
+const editRules = lyricAI.lyricGuide(
+  await readFile(".agents/skills/no-ai-slop/SKILL.md", "utf8"),
+);
 const files = {};
 for (const file of await readdir("public")) {
   const ext = extname(file);
@@ -29,6 +33,7 @@ await build({
   target: "es2022",
   platform: "browser",
   minify: true,
+  define: { DOOME_EDIT_RULES: JSON.stringify(editRules) },
   legalComments: "inline",
   plugins: [
     {

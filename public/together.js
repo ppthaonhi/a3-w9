@@ -10,7 +10,7 @@ const verbs = {
   idea: ["Ideas", "Gợi ý"],
   pin: ["Pinning", "Dán giấy"],
   trash: ["Discard", "Bỏ giấy"],
-  record: ["Recording", "Thu bass"],
+  drafts: ["Drafts", "Bản nháp"],
   listen: ["Playback", "Nghe lại"],
   clear: ["Clearing", "Xóa nốt"],
   undo: ["Undo", "Hoàn tác"],
@@ -22,6 +22,50 @@ const verbs = {
   chords: ["Chords", "Hợp âm"],
   return: ["Returned", "Thả cừu"],
 };
+// Short-lived gestures have their own channel. Announce room edits only after
+// the server accepts them, even if several edits arrive in one refresh.
+const roomMessages = {
+  pick: ["Changed a chord", "Đã đổi hợp âm"],
+  place: ["Picked a sheep", "Đã chọn cừu"],
+  return: ["Returned a sheep", "Đã thả cừu về"],
+  reorder: ["Reordered the chords", "Đã đổi thứ tự hợp âm"],
+  save: ["Pinned a verse", "Đã dán lời"],
+  editVerse: ["Edited a verse", "Đã sửa lời"],
+  delete: ["Removed a verse", "Đã gỡ lời"],
+  restoreTake: ["Restored a draft", "Đã mở lại bản nháp"],
+  voices: ["Changed the choir", "Đã chỉnh đồng ca"],
+  clearBass: ["Cleared the bass notes", "Đã xoá các nốt bass"],
+  undo: ["Undid a bass note", "Đã xoá nốt bass cuối"],
+  recordStop: ["Stopped recording", "Đã dừng thu"],
+  cancelRecording: ["Cancelled the recording request", "Đã huỷ sẵn sàng thu"],
+  next: ["Ready for the next stage", "Đã sẵn sàng qua chặng"],
+  unready: ["Cancelled the stage change", "Đã huỷ qua chặng"],
+};
+function announcePartnerEdits(old) {
+  if (!id || s.blind || !screen || screen > 3) return;
+  const edits = (s.events || []).filter(
+    (e) => e.p !== me && e.stage === screen && e.v > old.v,
+  );
+  const texts = new Set();
+  for (const { action } of edits) {
+    if (roomMessages[action]) texts.add(tr(...roomMessages[action]));
+    if (action === "recordReady" && dialog.open && s.recordReady?.length)
+      texts.add(tr("Ready to record", "Đã sẵn sàng thu bass"));
+  }
+  if (!texts.size) return;
+  const message = s.names[1 - me] + " · " + [...texts].join(" · ");
+  if (dialog.open) return toast(message);
+  let news = main.querySelector(".duoNews");
+  if (!news) {
+    news = document.createElement("div");
+    news.className = "duoNews";
+    news.setAttribute("role", "status");
+    main.append(news);
+  }
+  clearTimeout(news.dismiss);
+  news.textContent = message;
+  news.dismiss = setTimeout(() => news.remove(), 2450);
+}
 function paintAction() {
   const badge = $(".partnerStatus");
   if (!badge) return;
@@ -342,7 +386,7 @@ function drawPartner(state) {
       "peerSample",
     );
   const control = {
-    record: ".rec",
+    drafts: ".draftButton",
     edit: ".stack",
     pin: ".stack",
     trash: ".bin",
@@ -364,6 +408,7 @@ document.addEventListener(
     const el = e.target.closest("button");
     if (!el) return;
     const actions = [
+      [".draftButton", "drafts"],
       [".previewChords", "preview"],
       [".discardDraft,.bin", "trash"],
       [
@@ -374,12 +419,8 @@ document.addEventListener(
       [".closeSheet", "cancel"],
       [".openChoir", "choir"],
       [".keepVoices", "saved"],
-      [".clearAll", "clear"],
       [".studioTools button:nth-child(2)", "listen"],
-      [".studioTools button:nth-child(3)", "undo"],
-      ["footer .primary", "ready"],
     ];
-    if (el.matches(".rec")) return shareAction(recording ? "stop" : "record");
     for (const [selector, action] of actions)
       if (el.matches(selector)) {
         shareAction(action);

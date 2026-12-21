@@ -168,7 +168,40 @@ test("QR codes and invitations point to the same room, no anonymous read access"
       );
       assert.deepEqual((await api("delete", a, id)).s, own);
     }
-    if (i === 3) await api("bass", b, 1);
+    if (i === 3) {
+      const request = { round: 0 };
+      await api("recordReady", b, request);
+      assert.deepEqual(
+        (await api("recordReady", b, request)).s.recordReady,
+        [1],
+      );
+      assert.deepEqual((await api("poll", a)).s.recordReady, [1]);
+      assert.equal(
+        (await api("bass", b, { round: 0, note: 2 })).s.bass.length,
+        0,
+      );
+      assert.equal((await api("bassRun", a, [1, 2])).s.bass.length, 0);
+      assert.deepEqual((await api("next", a, { stage: 3 })).s.ready, []);
+      await api("recordStop", b, request);
+      assert.deepEqual(
+        (await api("recordReady", a, request)).s.recordReady,
+        [],
+      );
+      await Promise.all([
+        api("recordReady", b, { round: 1 }),
+        api("recordReady", a, { round: 1 }),
+      ]);
+      assert.equal((await api("poll", a)).s.recordReady.length, 2);
+      await api("bass", b, { round: 1, note: 1 });
+      const stopped = (await api("recordStop", a, { round: 1 })).s;
+      assert.deepEqual(stopped.recordReady, []);
+      assert.deepEqual(stopped.bass, [{ p: 1, x: 1 }]);
+      assert.equal(stopped.events.at(-1).action, "recordStop");
+      assert.deepEqual(
+        (await api("bass", b, { round: 1, note: 0 })).s,
+        stopped,
+      );
+    }
     assert.equal((await api("next", a, { stage: i })).s.stage, i);
     assert.equal((await api("next", b, { stage: i - 1 })).s.stage, i);
     await Promise.all([

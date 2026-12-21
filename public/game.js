@@ -32,7 +32,7 @@ function canAdvance(s) {
             : s.notes.some((t) => t.p === p),
         )
       : s.notes.length > 0;
-  return s.stage === 3;
+  return s.stage === 3 && !s.recordReady?.length;
 }
 function playerView(s, p) {
   if (!s.blind || s.stage === 4) return s;
@@ -92,10 +92,11 @@ function restoreTake(s, p, take) {
   } else {
     if (take.voices !== null && !validVoices(take.voices)) return false;
     // Use the normal recorder's pitch, bend and duration checks.
-    const scratch = { stage: 3, names: s.names, bass: [], ready: [], v: 0 };
-    for (const note of take.items) change(scratch, p, "bass", note);
-    if (scratch.bass.length !== take.items.length) return false;
-    part.push(...scratch.bass);
+    for (const note of take.items) {
+      const entry = bassEntry(p, note);
+      if (!entry) return false;
+      part.push(entry);
+    }
   }
   let at = 0;
   const merged = [];
@@ -112,6 +113,26 @@ function restoreTake(s, p, take) {
   s.ready = [];
   return true;
 }
+function bassEntry(p, x) {
+  const index = typeof x === "number" ? x : x?.x;
+  if (!Number.isInteger(index) || index < 0 || index > 3) return;
+  const entry = { p, x: index };
+  if (typeof x === "object") {
+    if (
+      !Array.isArray(x.curve) ||
+      x.curve.length !== 24 ||
+      !x.curve.every((n) => Number.isInteger(n) && Math.abs(n) <= 100)
+    )
+      return;
+    entry.curve = x.curve.slice();
+    if (Number.isInteger(x.ms)) entry.ms = Math.max(105, Math.min(6000, x.ms));
+  }
+  return entry;
+}
+function resetRecorder(s) {
+  s.recordReady = [];
+  s.recordRound = (s.recordRound ?? 0) + 1;
+}
 function change(s, p, a, x) {
   let n = s.names.length;
   if (!Number.isInteger(p) || p < 0 || p >= n) return;
@@ -122,7 +143,19 @@ function change(s, p, a, x) {
     x?.stage !== s.stage
   )
     return;
-  if (a === "restoreTake") {
+  // Each player has one vote for the current take. Stage votes are separate.
+  if (a === "recordReady" || a === "recordStop") {
+    if (n !== 2 || s.stage !== 3 || x?.round !== (s.recordRound ?? 0)) return;
+    const votes = s.recordReady || [];
+    if (a === "recordReady") {
+      if (votes.includes(p) || s.ready.length) return;
+      s.recordReady = [...votes, p];
+    } else {
+      if (!votes.includes(p)) return;
+      if (votes.length === 1) a = "cancelRecording";
+      resetRecorder(s);
+    }
+  } else if (a === "restoreTake") {
     if (!restoreTake(s, p, x)) return;
   } else if (
     s.stage === 1 &&
@@ -189,20 +222,14 @@ function change(s, p, a, x) {
       for (const note of x) change(s, p, "bass", note);
     return;
   } else if (s.stage === 3 && a === "bass") {
-    const index = typeof x === "number" ? x : x?.x;
-    if (!Number.isInteger(index) || index < 0 || index > 3) return;
-    const entry = { p, x: index };
-    if (typeof x === "object") {
-      if (
-        !Array.isArray(x.curve) ||
-        x.curve.length !== 24 ||
-        !x.curve.every((n) => Number.isInteger(n) && Math.abs(n) <= 100)
-      )
+    if (n === 2) {
+      // A delayed gesture must not land in a later take.
+      if (s.recordReady?.length !== 2 || x?.round !== (s.recordRound ?? 0))
         return;
-      entry.curve = x.curve.slice();
-      if (Number.isInteger(x.ms))
-        entry.ms = Math.max(105, Math.min(6000, x.ms));
+      x = x.note;
     }
+    const entry = bassEntry(p, x);
+    if (!entry) return;
     if (s.blind && s.bass.filter((t) => t.p === p).length >= 16)
       s.bass.splice(
         s.bass.findIndex((t) => t.p === p),
@@ -232,7 +259,30 @@ function change(s, p, a, x) {
       s.ready = [];
     }
   } else return;
+  if (
+    s.stage === 3 &&
+    s.recordReady?.length &&
+    ["clearBass", "restoreTake", "voices"].includes(a)
+  )
+    resetRecorder(s);
   s.v++;
+  // Confirmed edits only. Gestures and private drafts never enter this feed.
+  if (
+    n === 2 &&
+    !s.blind &&
+    s.stage >= 1 &&
+    s.stage <= 3 &&
+    !["bass", "start"].includes(a)
+  ) {
+    const action = a === "save" && x?.id != null ? "editVerse" : a;
+    const events = s.events || [];
+    s.events = [...events.slice(-7), { v: s.v, p, action, stage: s.stage }];
+  }
+  if (s.stage === 4) {
+    delete s.events;
+    delete s.recordReady;
+    delete s.recordRound;
+  }
 }
 if (typeof module !== "undefined")
   module.exports = {

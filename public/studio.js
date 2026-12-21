@@ -79,13 +79,20 @@ function updatePartner() {
       : screen === 2
         ? (n || 0) + " " + tr(n === 1 ? "verse" : "verses", "đoạn")
         : tr("Bass", "Bass");
+  const armed = screen === 3 && s.recordReady?.includes(partner);
+  const taking = armed && s.recordReady.length === 2;
+  const shown = taking
+    ? tr("Recording", "Đang thu")
+    : armed
+      ? tr("Ready", "Sẵn sàng")
+      : label;
   const el = $(".partnerStatus");
   if (!el) return;
   el.innerHTML =
-    (done ? icon("Check") : icon("Users")) +
-    `<span>${esc(s.names[partner])}</span> · <small>${label}</small>`;
-  el.title = s.names[partner] + " · " + label;
-  el.dataset.ready = done;
+    (done || armed ? icon("Check") : icon("Users")) +
+    `<span>${esc(s.names[partner])}</span> · <small>${shown}</small>`;
+  el.title = s.names[partner] + " · " + shown;
+  el.dataset.ready = !!(done || armed);
   if (partnerAction) paintAction();
 }
 let stopProgression = () => {},

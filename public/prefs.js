@@ -301,7 +301,22 @@ async function resumeGame(key) {
           roomKey: v.s.roomKey || v.s.invite,
         }),
       });
-      const room = await res.json();
+      let room = await res.json();
+      // A restored tab must not silently reuse recording consent from a prior visit.
+      if (room.s?.stage === 3 && room.s.recordReady?.includes(v.me)) {
+        const stop = await fetch("/api", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: AbortSignal.timeout(10000),
+          body: JSON.stringify({
+            a: "recordStop",
+            x: { round: room.s.recordRound ?? 0 },
+            id: room.id,
+            token: v.token,
+          }),
+        });
+        room = await stop.json();
+      }
       if (room.error) {
         busy = false;
         modal(
@@ -321,6 +336,9 @@ async function resumeGame(key) {
           v.s.voices = [v.s.voices?.[v.me] || null];
           v.s.notes.forEach((t) => (t.p = 0));
           v.s.ready = [];
+          delete v.s.events;
+          delete v.s.recordReady;
+          delete v.s.recordRound;
           v.s.stage ||= 1;
           for (const t of [...v.s.picks, ...v.s.bass]) t.p = 0;
           v.me = 0;
@@ -375,7 +393,16 @@ function leave() {
   slot = null;
   farmWindow().location.href = location.pathname;
 }
-addEventListener("pagehide", saveProgress);
+addEventListener("pagehide", () => {
+  saveProgress();
+  if (
+    id &&
+    token &&
+    s.stage === 3 &&
+    (s.recordReady?.includes(me) || recorderPending())
+  )
+    api("recordStop", { round: s.recordRound ?? 0 }).catch(() => {});
+});
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) saveProgress();
 });

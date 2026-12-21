@@ -212,7 +212,9 @@ test("Restoring a take preserves the other musician's selections, writing and ba
   assert.deepEqual(s.notes[0], byFriend);
   assert(s.notes.slice(1).every((t) => t.p === 0));
   s.stage = 3;
-  change(s, 1, "bass", 1);
+  change(s, 0, "recordReady", { round: 0 });
+  change(s, 1, "recordReady", { round: 0 });
+  change(s, 1, "bass", { round: 0, note: 1 });
   change(s, 1, "voices", [1, 2, 3, 4]);
   const sound = { x: 2, curve: Array(24).fill(-24), ms: 400 };
   reject([sound, { x: 8 }]);
@@ -228,4 +230,59 @@ test("Restoring a take preserves the other musician's selections, writing and ba
     [4, 4, 0, 1],
     [1, 2, 3, 4],
   ]);
+});
+
+test("Duo recording requires both seats for each take and rejects stale votes and batched gestures", () => {
+  const s = { ...fresh(), stage: 3, names: ["A", "B"] };
+  const request = (p, round) => change(s, p, "recordReady", { round });
+  const stop = (p, round) => change(s, p, "recordStop", { round });
+  change(s, 1, "bass", 3);
+  request(1, 0);
+  request(1, 0);
+  stop(0, 0);
+  change(s, 1, "bassRun", [{ round: 0, note: 3 }]);
+  assert.deepEqual(s.bass, []);
+  assert.deepEqual(s.recordReady, [1]);
+  assert.deepEqual(s.ready, []);
+  stop(1, 0);
+  request(0, 0);
+  assert.deepEqual(s.recordReady, []);
+  request(0, 1);
+  request(1, 1);
+  change(s, 0, "next", { stage: 3 });
+  assert.deepEqual(s.ready, []);
+  change(s, 1, "bassRun", [
+    { round: 0, note: 3 },
+    { round: 1, note: 2 },
+  ]);
+  change(s, 0, "bass", { round: 1, note: 0 });
+  assert.deepEqual(s.bass, [
+    { p: 1, x: 2 },
+    { p: 0, x: 0 },
+  ]);
+  stop(0, 1);
+  request(1, 2);
+  change(s, 1, "bass", { round: 2, note: 3 });
+  assert.equal(s.bass.length, 2);
+  request(0, 2);
+  stop(1, 1);
+  assert.equal(s.recordReady.length, 2);
+  change(s, 1, "clearBass");
+  assert.deepEqual(s.recordReady, []);
+  assert.equal(s.recordRound, 3);
+  assert.equal(s.events.at(-1).action, "clearBass");
+  assert.equal(s.events.at(-1).p, 1);
+  assert.ok(s.events.length <= 8);
+});
+test("Solo can still play directly and Duo vote state does not travel to the concert", () => {
+  const s = { ...fresh(), stage: 3, names: ["Ann"] };
+  change(s, 0, "bass", 2);
+  assert.deepEqual(s.bass, [{ p: 0, x: 2 }]);
+  s.names.push("Vu");
+  change(s, 1, "recordReady", { round: 0 });
+  change(s, 1, "recordStop", { round: 0 });
+  for (const p of [0, 1]) change(s, p, "next", { stage: 3 });
+  assert.equal(s.stage, 4);
+  for (const field of ["recordReady", "recordRound", "events"])
+    assert.ok(!(field in s));
 });

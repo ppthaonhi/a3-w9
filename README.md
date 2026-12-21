@@ -14,6 +14,8 @@ A public ticket discloses the title, selected performers after Stage 1, audience
 
 On phones, the landscape viewport keeps the same game document across rotation. In Settings, the practice fretboard supports six guitar strings and four bass strings. Select standard tuning, Drop D or D standard to audition notes.
 
+Duo bass recording is a separate two-player vote in Stage 3. A shared round number prevents a late note or retry from crossing takes. Either participant may stop the take. The room reports recent changes without sending private drafts.
+
 Duo uses a browser data channel for live gestures and revision notifications. Cloudflare STUN helps peers connect. Peers can learn each other's network address. Select Server only in Settings before joining to keep traffic on the authenticated HTTP relay. Room edits always go through the Worker. Signalling offers and answers expire after five seconds and are separate from song data.
 
 See public/credits.txt for music samples, recordings, fonts and other assets.

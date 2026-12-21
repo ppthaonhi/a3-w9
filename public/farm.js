@@ -110,19 +110,88 @@ function installFence(box) {
 let recording = false,
   recordSession = 0,
   stopTake = () => {};
+let recordRoundSeen = null;
+function setRecording(on, round) {
+  if (recording === on && (!on || recordRoundSeen === round)) return;
+  recording = on;
+  recordRoundSeen = round;
+  recordSession++;
+  if (on) stopTake();
+}
+function syncRecorder(normalTip) {
+  const votes = s.recordReady || [];
+  const live = votes.length === 2;
+  setRecording(live, s.recordRound ?? 0);
+  const peer = s.names[1 - me];
+  const status = $(".stageHint");
+  const message = live
+    ? tr("Recording together", "Đang thu cùng nhau") + " · 2/2"
+    : votes.includes(me)
+      ? tr(`Waiting for ${peer} to record`, `Đang chờ ${peer} sẵn sàng thu`) +
+        " · 1/2"
+      : votes.length
+        ? tr(
+            `${peer} is ready to record. Tap Ready to join.`,
+            `${peer} đã sẵn sàng thu. Bấm Sẵn sàng để cùng thu.`,
+          ) + " · 1/2"
+        : normalTip;
+  status.setAttribute("role", "status");
+  status.dataset.take = live ? "live" : votes.length ? "waiting" : "";
+  if (status.textContent !== message) {
+    if (votes.length) main.querySelector(".duoNews")?.remove();
+    status.textContent = message;
+  }
+}
+function recorderPending() {
+  return pendingWrites.some(
+    (t) => t.a === "recordReady" || t.a === "recordStop",
+  );
+}
+function stopSharedTake() {
+  if (!id || s.stage !== 3) return;
+  if (pendingWrites.some((t) => t.a === "recordStop")) return;
+  if (s.recordReady?.includes(me) || recorderPending())
+    return act("recordStop", { round: s.recordRound ?? 0 });
+}
 function toggleRecord() {
   stopTake();
-  recording = !recording;
-  recordSession++;
+  if (id) {
+    if (recorderPending() || s.ready.length) return;
+    const action = s.recordReady?.includes(me) ? "recordStop" : "recordReady";
+    const request = act(action, { round: s.recordRound ?? 0 });
+    bassStage();
+    return request.finally(() => {
+      if (screen === 3 && s.stage === 3) bassStage();
+    });
+  }
+  setRecording(!recording);
   bassStage();
 }
 function stopStudio() {
   cancelBassGestures();
-  if (recording) {
-    recording = false;
-    recordSession++;
-  }
+  stopSharedTake();
+  setRecording(false);
   stopTake();
+}
+function recordControl() {
+  const voted = !!id && s.recordReady?.includes(me);
+  const label = recording
+    ? tr("Stop", "Dừng thu")
+    : !id
+      ? tr("Record", "Thu bass")
+      : voted
+        ? tr("Cancel", "Huỷ")
+        : tr(
+            'Ready<span class="fullRecLabel"> to record</span>',
+            'Sẵn sàng<span class="fullRecLabel"> thu</span>',
+          );
+  const hint =
+    recording || !id
+      ? label
+      : voted
+        ? tr("Cancel recording request", "Huỷ sẵn sàng thu")
+        : tr("Ready to record", "Sẵn sàng thu bass");
+  return `<button class="rec" aria-pressed="${recording}" aria-label="${hint}" title="${hint}" data-waiting="${!!voted && !recording}" onclick="toggleRecord()"><i></i><span>${label}</span></button>`;
 }
 function clearBass() {
   stopStudio();
@@ -155,7 +224,8 @@ function replayTake() {
     stopTake();
     return;
   }
-  if (recording) toggleRecord();
+  if (id) stopSharedTake();
+  else if (recording) toggleRecord();
   audio.resume();
   let closed = false,
     timer;
@@ -233,7 +303,7 @@ function bassStage() {
     $(".tape div").scrollLeft = $(".tape div").scrollWidth;
   paintBassPanel(
     $(".studioTools"),
-    `<button class="rec" aria-pressed="${recording}" onclick="toggleRecord()"><i></i>${recording ? tr("Stop", "Dừng thu") : tr("Record", "Thu bass")}</button>` +
+    recordControl() +
       round(
         isReplaying ? "Pause" : "Play",
         "replayTake()",
@@ -248,6 +318,8 @@ function bassStage() {
       ) +
       btn(tr("Clear all", "Xoá hết"), "clearBass()", "Trash2", "clearAll"),
   );
+  const record = $(".studioTools .rec");
+  record.disabled = !!id && (recorderPending() || !!s.ready.length);
   document
     .querySelectorAll(".studioTools button:not(.rec)")
     .forEach(

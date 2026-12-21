@@ -67,8 +67,8 @@ function help() {
   modal(
     tr("How to play", "Cách chơi"),
     tr(
-      "<p>Play solo or send a Duo room code to a friend. Use Invite audience to share a separate QR and set the wait before the concert.</p><p>Hold a sheep to hear its chord. Each accessory shape has a picking style. Tap a colour above the pen to highlight a chord family. Tap it again to see the whole flock. Choose 2–4 sheep in total. Each Duo player can pick up to two. Drag into the right pen, then drag your sheep there to change the chord order. Tap to return one.</p><p>Pin your lyrics to the wall. Try the bass sheep freely. Tap Record to save your gestures. Make a record, then try different mixes at the concert. Send hearts and roses from the stage to your audience. Open the share icon to see the album and invite listeners.</p><p>Both players confirm before each stage. A coral tag shows which sheep your partner is playing. Only the author can edit a signed verse.</p>",
-      "<p>Chơi Solo hoặc tạo phòng Duo rồi gửi mã cho bạn. Chọn Mời khán giả để chia sẻ QR riêng và hẹn giờ trước buổi diễn. Cả hai cần xác nhận để bắt đầu và qua từng chặng. Chỉ người ký tên trên giấy mới có thể sửa hoặc bỏ tờ giấy đó.</p><p>Giữ cừu để nghe hợp âm. Kiểu phụ kiện cho biết cách gảy. Chạm vào một màu phía trên chuồng để làm nổi bật nhóm hợp âm. Chạm lại để xem cả đàn. Kéo cừu sang chuồng phải. Chọn tổng cộng 2–4 con. Trong Duo, mỗi người chọn tối đa 2 con. Kéo cừu trong chuồng phải để đổi thứ tự. Chạm để trả cừu về.</p><p>Lấy giấy, viết lời và dán lên tường. Thử bass thoải mái, bấm Thu bass để ghi các nốt tiếp theo. Tạo đĩa rồi thử các kiểu phối khác nhau tại buổi diễn. Gửi tim và hoa từ sân khấu đến khán giả. Mở nút chia sẻ để xem album và mời bạn nghe.</p><p>Trong Duo, thẻ tên màu hồng cho biết bạn chơi cùng đang cầm con nào.</p>",
+      "<p>Play solo or send a Duo room code to a friend. Use Invite audience to share a separate QR and set the wait before the concert.</p><p>Hold a sheep to hear its chord. Each accessory shape has a picking style. Tap a colour above the pen to highlight a chord family. Tap it again to see the whole flock. Choose 2–4 sheep in total. Each Duo player can pick up to two. Drag into the right pen, then drag your sheep there to change the chord order. Tap to return one.</p><p>Pin your lyrics to the wall. Try the bass sheep freely. Tap Record in Solo. In Duo, both players tap Ready to record. Either player can stop the take for both. Make a record, then try different mixes at the concert. Send hearts and roses from the stage to your audience. Open the share icon to see the album and invite listeners.</p><p>Both players confirm before each stage. A coral tag shows which sheep your partner is playing. Only the author can edit a signed verse.</p>",
+      "<p>Chơi Solo hoặc tạo phòng Duo rồi gửi mã cho bạn. Chọn Mời khán giả để chia sẻ QR riêng và hẹn giờ trước buổi diễn. Cả hai cần xác nhận để bắt đầu và qua từng chặng. Chỉ người ký tên trên giấy mới có thể sửa hoặc bỏ tờ giấy đó.</p><p>Giữ cừu để nghe hợp âm. Kiểu phụ kiện cho biết cách gảy. Chạm vào một màu phía trên chuồng để làm nổi bật nhóm hợp âm. Chạm lại để xem cả đàn. Kéo cừu sang chuồng phải. Chọn tổng cộng 2–4 con. Trong Duo, mỗi người chọn tối đa 2 con. Kéo cừu trong chuồng phải để đổi thứ tự. Chạm để trả cừu về.</p><p>Lấy giấy, viết lời và dán lên tường. Chơi thử tuỳ thích. Trong Solo, bấm Thu bass. Trong Duo, cả hai phải bấm Sẵn sàng để thu. Một người bấm Dừng thu sẽ dừng cho cả hai. Tạo đĩa rồi thử các kiểu phối khác nhau tại buổi diễn. Gửi tim và hoa từ sân khấu đến khán giả. Mở nút chia sẻ để xem album và mời bạn nghe.</p><p>Trong Duo, thẻ tên màu hồng cho biết bạn chơi cùng đang cầm con nào.</p>",
     ),
   );
 }
@@ -120,6 +120,7 @@ function lobby(mode = false) {
 async function api(a, x, code = id) {
   let r = await fetch("/api", {
     method: "POST",
+    keepalive: a === "recordStop",
     signal: AbortSignal.timeout(
       a === "song" ? 39500 : a === "hint" ? 15000 : 10000,
     ),
@@ -259,6 +260,7 @@ const immediateActions = new Set([
   "bass",
   "undo",
   "clearBass",
+  "recordStop",
 ]);
 function predictRoom() {
   const local = JSON.parse(JSON.stringify(confirmedRoom));
@@ -272,7 +274,10 @@ function predictRoom() {
 function presentRoom(old) {
   if (!s.stage) invite();
   else if (!old.stage) start();
-  else if (screen) render();
+  else if (screen) {
+    render();
+    if (s.stage === old.stage) announcePartnerEdits(old);
+  }
 }
 async function readRoom() {
   if (pendingWrites.length) return;
@@ -349,6 +354,10 @@ async function writeRoom() {
 function act(a, x) {
   if (!id) return soloAction(a, x);
   if (a === "poll") return readRoom();
+  if (a === "bass") {
+    if (!recording || s.recordReady?.length !== 2) return;
+    x = { note: x, round: s.recordRound ?? 0 };
+  }
   if (["start", "next", "unready"].includes(a)) x = { stage: screen };
   return new Promise((resolve) => {
     const begin = !pendingWrites.length;
@@ -471,6 +480,7 @@ function render() {
         `<button class="prevStage" onclick="act('previous')" title="${tr("Previous stage", "Chặng trước")}" aria-label="${tr("Previous stage", "Chặng trước")}">${icon("ArrowLeft")}</button>`,
       );
   }
+  if (screen === 3 && id) syncRecorder(tips[3]);
   if ($(".partnerStatus")) {
     updatePartner();
     wireStatus();
@@ -515,6 +525,7 @@ function render() {
             tr("Waiting · Cancel", "Đang chờ · Huỷ"),
             "act('unready')",
             "Undo2",
+            "btn cancelAdvance",
           )
         : studioButtons() +
           count +

@@ -4,7 +4,7 @@ const allowedActions = new Set([
   "idea",
   "pin",
   "trash",
-  "record",
+  "drafts",
   "listen",
   "clear",
   "undo",

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node dev.mjs",
     "build": "node build.mjs",
+    "pages": "node pages.mjs",
     "test": "node --test checks/*.test.mjs",
     "db:generate": "drizzle-kit generate"
   },

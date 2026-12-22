@@ -1,39 +1,194 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="referrer" content="no-referrer">
-    <title>Play DOOME • Music Farm</title>
-    <meta name="description" content="Make a song with a flock of musical sheep. Play solo or invite a friend to perform live.">
-    <link rel="canonical" href="https://doome-music-farm.ampleopossum1.chatgpt.site/">
-    <style>
-      body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-content: center;
-        background: #a3dbea; color: #202e42; font: 600 1rem system-ui, sans-serif; text-align: center }
-      h1 { margin: 0; font-size: clamp(2.5rem, 9vw, 6rem); font-weight: 900;
-        color: #ed697d; text-shadow: 0 .055em #202e42; letter-spacing: -.045em }
-      a { display: inline-block; color: inherit; background: #fffced; border: 2px solid; border-radius: 1rem;
-        padding: .8rem 1.6rem; box-shadow: 0 4px #202e42; text-decoration: none }
-    </style>
-  </head>
-  <body>
-    <main>
-      <h1>DOOME</h1>
-      <p>Opening Music Farm…</p>
-      <a id="play" href="https://doome-music-farm.ampleopossum1.chatgpt.site/">Play DOOME →</a>
-      <noscript><p>Enable JavaScript to play.</p></noscript>
-    </main>
-    <script>
-      // The game and its room APIs share one origin. Only forward game links.
-      const play = document.getElementById("play");
-      const game = new URL(play.href);
-      const incoming = new URLSearchParams(location.search);
-      for (const key of ["room", "invite", "watch", "listen", "backend", "concert", "compose", "sounds"]) {
-        if (incoming.has(key)) game.searchParams.set(key, incoming.get(key));
+  <meta name="referrer" content="no-referrer" />
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>DOOME • Music Farm</title>
+  <style>
+    #farmLandscape {
+      position: fixed;
+      border: 0;
+      inset: 0 auto auto 0;
+      transform-origin: 0 0;
+      background: #a3dbea;
+      display: block;
+    }
+    #boot {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-content: center;
+      text-align: center;
+      justify-items: center;
+      gap: 12px;
+      z-index: 100;
+      background: #a3dbea;
+      color: #202e42;
+      font:
+        700 17px "Be Vietnam Pro",
+        sans-serif;
+    }
+    #boot svg {
+      width: 104px;
+      overflow: visible;
+      animation: hopBoot 0.86s ease-in-out infinite alternate;
+    }
+    @keyframes hopBoot {
+      to {
+        transform: translateY(-15px) rotate(-7deg);
       }
-      if (location.hash.startsWith("#new-duo?")) game.hash = location.hash;
-      play.href = game.href;
-      location.replace(game.href);
-    </script>
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #boot svg {
+        animation: none;
+      }
+    }
+  </style>
+  <link
+    rel="preload"
+    href="public/funky-crack-solid.woff2"
+    as="font"
+    type="font/woff2"
+    crossorigin
+  />
+  <link rel="stylesheet" href="public/style.css?v=21e2f71fb0" />
+  <link rel="stylesheet" href="public/concert.css?v=eceaa8be2e" />
+  <link rel="stylesheet" href="public/farm.css?v=2a1990dae0" />
+  <link rel="stylesheet" href="public/progress.css?v=f90079bd76" />
+  <link rel="stylesheet" href="public/studio.css?v=97a869d88f" />
+  <link rel="stylesheet" href="public/band.css?v=3bba7cfafb" />
+  <link rel="stylesheet" href="public/exports.css?v=d2066de6a8" />
+  <link rel="stylesheet" href="public/scenes.css?v=3497582bd9" />
+  <link rel="stylesheet" href="public/play-tools.css?v=5d82bf3f9f" />
+  <link rel="stylesheet" href="public/layout.css?v=9ac70dcc42" />
+  <link rel="stylesheet" href="public/show.css?v=01c17eb608" />
+  <link rel="stylesheet" href="public/guitar.css?v=8b1eb7c32d" />
+  <link rel="stylesheet" href="public/lounge.css?v=b5a3de0c36" />
+  <link rel="stylesheet" href="public/encore.css?v=cedaa38ee0" />
+  <link rel="stylesheet" href="public/keyboard.css?v=13df24f743" />
+  <link rel="stylesheet" href="public/insights.css?v=da20d2db3e" />
+  <link rel="stylesheet" href="public/journey.css?v=343dc742e5" />
+  <link
+    rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle fill='%23ed697d' cx='16' cy='16' r='16'/%3E%3Cpath fill='%23fffced' d='M8 5H16A11 11 0 0 1 16 27H8ZM14 11V21H16A5 5 0 0 0 16 11Z'/%3E%3C/svg%3E"
+  />
+  <body>
+    <div id="boot" role="status">
+      <svg aria-hidden="true" viewBox="0 0 120 84">
+        <path
+          d="M36 51v23m37-23v23"
+          stroke="#202e42"
+          stroke-width="9"
+          stroke-linecap="round"
+        />
+        <path
+          d="M19 29Q21 7 43 13Q56-1 70 12Q95 8 96 28Q111 46 91 58Q80 73 63 65Q45 75 35 63Q10 65 13 47Q0 37 19 29"
+          fill="#fffced"
+        />
+        <path
+          d="M65 23Q66 8 85 9Q104 8 106 24L103 44Q87 61 70 45Z"
+          fill="#273a54"
+        />
+        <path
+          d="M60 25Q62 5 85 7T110 25"
+          stroke="#ed697d"
+          stroke-width="6"
+          fill="none"
+        />
+        <g fill="#ed697d">
+          <circle cx="60" cy="30" r="9" />
+          <circle cx="110" cy="30" r="9" />
+        </g>
+        <g fill="#fffced">
+          <circle cx="77" cy="28" r="3" />
+          <circle cx="94" cy="28" r="3" />
+        </g>
+        <path
+          d="M80 39q6 7 12 0"
+          fill="none"
+          stroke="#fffced"
+          stroke-width="3"
+        />
+      </svg>
+      <span>Loading DOOME…</span>
+    </div>
+    <div id="land"></div>
+    <main></main>
+    <nav></nav>
+    <dialog></dialog>
+    <div class="lobbyTools">
+      <button
+        id="backendButton"
+        aria-haspopup="dialog"
+        aria-controls="studioBackend"
+      >
+        Backend
+      </button>
+      <button
+        id="lobbyGuests"
+        type="button"
+        aria-haspopup="dialog"
+        hidden
+      ></button>
+    </div>
+    <dialog id="studioBackend" aria-labelledby="backTitle">
+      <div class="backHead">
+        <span id="backMark"></span>
+        <h2 id="backTitle">DOOME <span>Backend</span></h2>
+        <span id="backStatus" role="status"></span>
+        <button id="backRefresh"></button>
+        <button id="backClose" autofocus></button>
+      </div>
+      <div id="backMenu" role="group"></div>
+      <div id="backArea"></div>
+    </dialog>
+    <output></output>
+    <template id="gameScripts">
+      <script src="public/hosting.js?v=36dfebb024"></script>
+      <script src="public/icons.js?v=058bcf1b1b"></script>
+      <script src="public/art.js?v=3a41a1ca0f"></script>
+      <script src="public/game.js?v=5e6fcf759b"></script>
+      <script src="public/local.js?v=8085bb120f"></script>
+      <script src="public/prefs.js?v=2fee360185"></script>
+      <script src="public/drafts.js?v=62f7c0832a"></script>
+      <script src="public/loading.js?v=29f23b7035"></script>
+      <script src="public/instruments.js?v=43d232147b"></script>
+      <script src="public/strings.js?v=39d248c25b"></script>
+      <script src="public/score.js?v=c2d81a943a"></script>
+      <script src="public/reactions.js?v=9f7dad2d95"></script>
+      <script src="public/onstage.js?v=dd8d22386f"></script>
+      <script src="public/spotlight.js?v=556c76e713"></script>
+      <script src="public/concert.js?v=81c42c58fd"></script>
+      <script src="public/record-cache.js?v=53b6485711"></script>
+      <script src="public/music.js?v=67d0706881"></script>
+      <script src="public/notation.js?v=1aebe1b627"></script>
+      <script src="public/exports.js?v=57b60048a0"></script>
+      <script src="public/lyrics.js?v=dd92e0406b"></script>
+      <script src="public/farm.js?v=1a395a7de0"></script>
+      <script src="public/studio.js?v=ee069f33f7"></script>
+      <script src="public/guitar.js?v=f1c4ded742"></script>
+      <script src="public/flock.js?v=a355b1c6be"></script>
+      <script src="public/scenes.js?v=d79cb0b3c5"></script>
+      <script src="public/play-tools.js?v=c2a1138b11"></script>
+      <script src="public/live-format.js?v=0d29a2a251"></script>
+      <script src="public/wire.js?v=4dbdac9a06"></script>
+      <script src="public/together.js?v=55067f6f27"></script>
+      <script src="public/qr-link.js?v=6df7c99209"></script>
+      <script src="public/duo.js?v=cadca279ac"></script>
+      <script src="public/handoff.js?v=868db61ebb"></script>
+      <script src="public/show.js?v=1d3e643ee3"></script>
+      <script src="public/lounge.js?v=49e08668f8"></script>
+      <script src="public/encore.js?v=27addbf833"></script>
+      <script src="public/app.js?v=e386de13a2"></script>
+      <script src="public/metrics.js?v=5b6371db25"></script>
+      <script src="public/usage.js?v=80610876ca"></script>
+      <script src="public/insights.js?v=f29a649b69"></script>
+      <script src="public/feedback.js?v=b8e7f660b6"></script>
+      <script src="public/journey.js?v=a5c8f504f0"></script>
+      <script src="public/backstage.js?v=7b41312043"></script>
+      <script src="public/keyboard.js?v=fe3aca5418"></script>
+    </template>
+    <script src="public/landscape.js?v=d38f6f16ac"></script>
   </body>
 </html>

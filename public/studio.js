@@ -8,7 +8,7 @@ function uid() {
   ).join("");
 }
 async function studioRequest(path, data) {
-  const res = await fetch("/api/" + path, {
+  const res = await fetch(farmHost.service + "/api/" + path, {
     signal: AbortSignal.timeout(
       path === "show" && data?.a === "poll" ? 3200 : 12000,
     ),
@@ -335,7 +335,11 @@ function linkLive() {
   closeStream();
   if (!album?.ref || !window.EventSource) return;
   const feed = (liveStream = new EventSource(
-    "/api/songs/" + album.ref + "/events?listener=" + listener,
+    farmHost.service +
+      "/api/songs/" +
+      album.ref +
+      "/events?listener=" +
+      listener,
   ));
   feed.onmessage = (e) => {
     if (feed !== liveStream) return;
@@ -506,7 +510,7 @@ function albumDetails(sharing = false) {
   };
 }
 function showLink(area, ref) {
-  const url = new URL(location.pathname, location.origin);
+  const url = new URL(farmHost.home);
   url.searchParams.set("listen", ref);
   const link = url.href;
   area.innerHTML = `<div class="listenLink"><div class="roomQR"></div><div><input aria-label="${tr("Listening link", "Liên kết nghe")}" readonly value="${esc(link)}"><button class="btn primary copySong">${icon("Copy")}${tr("Copy link", "Chép liên kết")}</button></div></div>

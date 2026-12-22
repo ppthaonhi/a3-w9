@@ -124,7 +124,7 @@ function loadSheetScript(src) {
       src,
       new Promise((resolve, reject) => {
         const script = document.createElement("script");
-        script.src = src;
+        script.src = farmHost.asset(src);
         script.onload = resolve;
         script.onerror = () => {
           sheetScripts.delete(src);

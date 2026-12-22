@@ -457,7 +457,7 @@ const studioInsights = (() => {
   ])}
   <button class="iaExport" data-export>${icon("Download")}CSV</button></div></div>
   <div class="iaCaption">${data.series[0].date} – ${data.series.at(-1).date} · UTC+7 <span>${data.since ? l("First recorded visit", "Lượt đầu ghi nhận") + " · " + data.since : l("Waiting for the first visit", "Đang chờ lượt truy cập đầu tiên")}</span></div>
-  ${page()}<a href="/privacy.txt" target="_blank" rel="noopener">${l("How we count visits", "Cách tính lượt truy cập")}</a></div>`;
+  ${page()}<a href="${farmHost.asset("privacy.txt")}" target="_blank" rel="noopener">${l("How we count visits", "Cách tính lượt truy cập")}</a></div>`;
   }
   function download() {
     const rows = [

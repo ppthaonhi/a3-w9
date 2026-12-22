@@ -987,7 +987,7 @@ function syncArrangement() {
 // Preload once, without blocking music on a slow network.
 let audienceClip;
 function audienceAudio() {
-  return (audienceClip ??= fetch("applause.mp3", {
+  return (audienceClip ??= fetch(farmHost.asset("applause.mp3"), {
     signal: AbortSignal.timeout(12000),
   })
     .then((r) => {

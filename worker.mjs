@@ -650,7 +650,8 @@ async function gameAPI(store, body, ip) {
   return bad("Retry", 409);
 }
 
-async function server(request, env) {
+const pagesOrigin = "https://ppthaonhi.github.io";
+async function server(request, env, fromPages) {
   const url = new URL(request.url),
     path = url.pathname;
   if (request.method === "GET" && path === "/connect/openrouter")
@@ -675,6 +676,7 @@ async function server(request, env) {
         "Content-Type": "image/svg+xml",
         "Cache-Control": "private, no-store",
         "Content-Security-Policy": "default-src 'none'",
+        "Cross-Origin-Resource-Policy": "cross-origin",
       },
     });
   }
@@ -701,7 +703,7 @@ async function server(request, env) {
   let body = {};
   if (post) {
     if (
-      request.headers.get("sec-fetch-site") === "cross-site" ||
+      (!fromPages && request.headers.get("sec-fetch-site") === "cross-site") ||
       !request.headers.get("content-type")?.startsWith("application/json")
     )
       return bad("Request format", 403);
@@ -789,17 +791,60 @@ async function server(request, env) {
 }
 export default {
   async fetch(request, env) {
-    try {
-      return await server(request, env);
-    } catch (err) {
-      if (err instanceof SyntaxError) return bad("Invalid request");
-      console.error(
-        "DOOME",
-        new URL(request.url).pathname.split("/").slice(0, 3).join("/"),
-        err.name,
-        err.message?.slice(0, 160),
-      );
-      return bad("Unavailable", 503);
+    const url = new URL(request.url);
+    const apiRoute =
+      url.pathname === "/api" || url.pathname.startsWith("/api/");
+    const origin = request.headers.get("Origin");
+    const fromPages = apiRoute && origin === pagesOrigin;
+    // No cookies or authorization headers are shared. Room capabilities
+    // remain in JSON bodies and are checked by the same handlers as usual.
+    if (apiRoute && request.method === "OPTIONS") {
+      const method = request.headers.get("Access-Control-Request-Method");
+      const headers =
+        request.headers.get("Access-Control-Request-Headers") || "";
+      if (
+        !fromPages ||
+        !["GET", "POST"].includes(method) ||
+        (headers && headers.trim().toLowerCase() !== "content-type")
+      )
+        return bad("Origin or method not allowed", 403);
+      return new Response(null, {
+        status: 204,
+        headers: {
+          "Access-Control-Allow-Origin": pagesOrigin,
+          "Access-Control-Allow-Methods": "GET, POST",
+          "Access-Control-Allow-Headers": "Content-Type",
+          "Access-Control-Max-Age": "3600",
+          Vary: "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+        },
+      });
     }
+    if (
+      apiRoute &&
+      origin &&
+      !fromPages &&
+      origin !== url.origin &&
+      request.method === "POST"
+    )
+      return bad("Origin not allowed", 403);
+    let result;
+    try {
+      result = await server(request, env, fromPages);
+    } catch (err) {
+      if (err instanceof SyntaxError) result = bad("Invalid request");
+      else {
+        console.error(
+          "DOOME",
+          new URL(request.url).pathname.split("/").slice(0, 3).join("/"),
+          err.name,
+          err.message?.slice(0, 160),
+        );
+        result = bad("Unavailable", 503);
+      }
+    }
+    if (apiRoute) result.headers.append("Vary", "Origin");
+    if (fromPages)
+      result.headers.set("Access-Control-Allow-Origin", pagesOrigin);
+    return result;
   },
 };

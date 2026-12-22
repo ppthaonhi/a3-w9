@@ -53,5 +53,5 @@ function withQR(target, link) {
   qr.onload = () => target.replaceChildren(qr);
   qr.onerror = () =>
     (target.textContent = tr("Use the link below", "Dùng liên kết bên dưới"));
-  qr.src = "/qr?u=" + encodeURIComponent(link);
+  qr.src = farmHost.service + "/qr?u=" + encodeURIComponent(link);
 }

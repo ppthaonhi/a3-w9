@@ -240,6 +240,8 @@ test("QR codes and invitations point to the same room, no anonymous read access"
 });
 test("Deep link parser tolerates lowercase and pasted URLs", async () => {
   const code =
+    (await (await fetchSite("/hosting.js")).text()) +
+    "\n" +
     (await (await fetchSite("/qr-link.js")).text()) +
     "\n" +
     (await (await fetchSite("/duo.js")).text());
@@ -259,7 +261,10 @@ test("Deep link parser tolerates lowercase and pasted URLs", async () => {
   assert.equal(parse("https://example.com/?room=E-183&invite=typo"), null);
 });
 test("Hosting handoff keeps just the suggested names, never a private room token", async () => {
-  const code = await (await fetchSite("/duo.js")).text();
+  const code =
+    (await (await fetchSite("/hosting.js")).text()) +
+    "\n" +
+    (await (await fetchSite("/duo.js")).text());
   let target;
   const location = {
     hostname: "test.preview.chatgpt.site",

@@ -450,7 +450,7 @@ const studioJourney = (() => {
         tr("How to read the report", "Cách đọc báo cáo"),
         `<dl class="jEvidence">${items.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl>`,
       ) +
-      `<a href="privacy.txt" target="_blank" rel="noopener">${tr("Privacy & retention", "Quyền riêng tư và lưu trữ")}</a>`
+      `<a href="${farmHost.asset("privacy.txt")}" target="_blank" rel="noopener">${tr("Privacy & retention", "Quyền riêng tư và lưu trữ")}</a>`
     );
   }
   function render(data) {

@@ -167,7 +167,7 @@ globalThis.farmUsage = (() => {
   }
   function send(data, closing) {
     const payload = JSON.stringify(data);
-    if (closing && navigator.sendBeacon) {
+    if (closing && !farmHost.service && navigator.sendBeacon) {
       try {
         if (
           navigator.sendBeacon(
@@ -178,7 +178,7 @@ globalThis.farmUsage = (() => {
           return;
       } catch {}
     }
-    fetch("/api/usage", {
+    fetch(farmHost.service + "/api/usage", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: payload,

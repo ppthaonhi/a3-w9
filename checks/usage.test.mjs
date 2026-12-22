@@ -52,7 +52,7 @@ function browser({
       return { status: 200 };
     },
   });
-  for (const f of ["metrics", "usage"])
+  for (const f of ["hosting", "metrics", "usage"])
     vm.runInContext(readFileSync("public/" + f + ".js", "utf8"), ctx);
   const press = (x, y, ignore = false) =>
     listeners.pointerdown({

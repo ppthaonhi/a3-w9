@@ -74,8 +74,8 @@ function settings() {
     <label class="settingRow">${tr("Emote sound", "Âm thanh khi thả biểu cảm")}<input type="checkbox" id="emoteSound" ${prefs.emoteSound ? "checked" : ""} onchange="setMusicOption('emoteSound',this.checked)"></label>
  </div><div class="sourceLinks">
  <label class="privacyOpt"><input type="checkbox" ${globalThis.farmUsage?.enabled() ? "checked" : ""} ${globalThis.farmUsage?.disabled ? "disabled" : ""} onchange="farmUsage.change(this.checked)">${tr("Share usage statistics", "Chia sẻ thống kê sử dụng")}</label>
- <a href="/privacy.txt" target="_blank" rel="noopener">${tr("Privacy", "Quyền riêng tư")}</a>
- <a href="/credits.txt" target="_blank">${tr("Credits", "Nguồn tham khảo")}</a></div>`,
+ <a href="${farmHost.asset("privacy.txt")}" target="_blank" rel="noopener">${tr("Privacy", "Quyền riêng tư")}</a>
+ <a href="${farmHost.asset("credits.txt")}" target="_blank">${tr("Credits", "Nguồn tham khảo")}</a></div>`,
   );
   dialog.scrollTop = 0;
 }
@@ -266,7 +266,7 @@ async function deleteSavedRoom(v, remove, skip) {
   remove.setAttribute("aria-busy", "true");
   try {
     if (v.id && v.me === 0) {
-      const response = await fetch("/api", {
+      const response = await fetch(farmHost.service + "/api", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         signal: AbortSignal.timeout(8000),
@@ -326,7 +326,7 @@ async function resumeGame(key, inviteInfo) {
   if (v.id && (v.s.stage !== 4 || inviteInfo || !v.s.performed)) {
     const loading = busySheep(tr("Rejoining Duo…", "Đang trở lại phòng Duo…"));
     try {
-      const res = await fetch("/api", {
+      const res = await fetch(farmHost.service + "/api", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         signal: AbortSignal.timeout(10000),
@@ -344,7 +344,7 @@ async function resumeGame(key, inviteInfo) {
         throw Error("invalid seat");
       // A restored tab must not silently reuse recording consent from a prior visit.
       if (room.s?.stage === 3 && room.s.recordReady?.includes(v.me)) {
-        const stop = await fetch("/api", {
+        const stop = await fetch(farmHost.service + "/api", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           signal: AbortSignal.timeout(10000),

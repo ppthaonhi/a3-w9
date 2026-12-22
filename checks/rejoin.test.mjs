@@ -16,10 +16,10 @@ const server = (body) =>
     { DB },
   );
 const request = async (body) => (await server(body)).json();
-const source = readFileSync(
-  new URL("../public/duo.js", import.meta.url),
-  "utf8",
-);
+const source =
+  readFileSync(new URL("../public/hosting.js", import.meta.url), "utf8") +
+  "\n" +
+  readFileSync(new URL("../public/duo.js", import.meta.url), "utf8");
 const location = new URL("https://example.com/");
 
 function client(storage, rows = []) {

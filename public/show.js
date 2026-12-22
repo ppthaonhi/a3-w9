@@ -24,7 +24,7 @@ const venue = {
 const liveTitle = () => tr("Live concert", "Buổi diễn trực tiếp");
 const passTitle = () => tr("Invite audience", "Mời khán giả");
 const audienceTitle = () => tr("Audience", "Khán giả");
-const audienceURL = (ticket) => location.origin + "/?watch=" + ticket;
+const audienceURL = (ticket) => farmHost.home + "?watch=" + ticket;
 function audienceNav() {
   if (
     guestId ||
@@ -53,7 +53,7 @@ function updateGuestCode(info) {
   image.onload = () => {
     if (badge.dataset.ticket === info.ticket) qr.replaceChildren(image);
   };
-  image.src = "/qr?u=" + encodeURIComponent(audienceURL(info.ticket));
+  image.src = farmHost.service + "/qr?u=" + encodeURIComponent(audienceURL(info.ticket));
 }
 function showProgress() {
   return {
@@ -615,7 +615,7 @@ async function welcomeFan() {
 }
 window.addEventListener("pagehide", () => {
   if (!spectator || !venue.state) return;
-  fetch("/api/show", {
+  fetch(farmHost.service + "/api/show", {
     method: "POST",
     keepalive: true,
     headers: { "Content-Type": "application/json" },

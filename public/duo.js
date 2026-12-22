@@ -1,6 +1,6 @@
 // New Duo games from a private development preview must originate on the public
 // game. LAN copies stay on their own server. Never carry saves or player tokens.
-const publicFarmOrigin = "https://doome-music-farm.ampleopossum1.chatgpt.site";
+const publicFarmOrigin = farmHost.worker;
 const isOwnerPreview = location.hostname.endsWith(".preview.chatgpt.site");
 function farmWindow() {
   if (
@@ -35,7 +35,7 @@ function openDuoHandoff() {
 }
 // Only the room's address goes in a link. A player's access token stays on their device.
 function duoAddress(id, ref) {
-  const url = new URL("/", location.origin);
+  const url = new URL(farmHost.home);
   url.searchParams.set("room", id);
   if (ref) url.searchParams.set("invite", ref);
   return url.href;
@@ -238,7 +238,15 @@ async function joinFromLobby() {
   try {
     const link = new URL(input.value);
     const watch = link.searchParams.get("watch");
-    if (watch && /^[\w-]{24}$/.test(watch) && link.origin === location.origin) {
+    if (
+      watch &&
+      /^[\w-]{24}$/.test(watch) &&
+      [
+        location.origin,
+        publicFarmOrigin,
+        "https://ppthaonhi.github.io",
+      ].includes(link.origin)
+    ) {
       return openAudienceOrDuo(watch);
     }
   } catch {}

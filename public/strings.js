@@ -7,7 +7,7 @@ const instruments = new Map();
 const pendingBanks = new Map();
 const recordingRate = 44100;
 async function decodeBank(name) {
-  const response = await fetch(name + ".mp3", {
+  const response = await fetch(farmHost.asset(name + ".mp3"), {
     signal: AbortSignal.timeout(18000),
   });
   if (!response.ok) throw new Error("Missing recording: " + name);

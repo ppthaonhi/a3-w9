@@ -175,7 +175,7 @@ function liveEffect(key) {
     const file = key === "clap" ? "crowd.mp3" : "fireworks.mp3";
     liveSamples.set(
       key,
-      fetch(file, { signal: AbortSignal.timeout(8000) })
+      fetch(farmHost.asset(file), { signal: AbortSignal.timeout(8000) })
         .then((r) => {
           if (!r.ok) throw Error(file);
           return r.arrayBuffer();

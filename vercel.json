@@ -1,0 +1,10 @@
+{
+  "framework": null,
+  "buildCommand": null,
+  "outputDirectory": "public",
+  "regions": ["sin1"],
+  "redirects": [{ "source": "/backend", "destination": "/?backend=research", "permanent": false }],
+  "rewrites": [
+    { "source": "/qr", "destination": "https://doome-music-farm.ampleopossum1.chatgpt.site/qr" }
+  ]
+}

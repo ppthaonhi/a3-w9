@@ -501,3 +501,27 @@ test("First-time browsers move to returning without double counting refreshes or
     assert.equal(d.totals.fresh + d.totals.returning, d.totals.visitors);
   }
 });
+
+test("Only a shared opt-in code combines browsers in estimated people", async (t) => {
+  const { send, report } = fixture();
+  let now = Date.now();
+  t.mock.method(Date, "now", () => now++);
+  const group = "a".repeat(64);
+  const second = { visitor: id(312), visit: id(512), browser: "Safari" };
+  await send(
+    batch(1, { browser: "Other", evidence: { version: "R54", os: "macOS" } }),
+  );
+  await send(batch(2, second));
+  assert.equal((await report()).estimatedPeople, 2);
+  await send(batch(3, { evidence: { version: "R54", group } }));
+  await send(batch(4, { ...second, evidence: { version: "R54", group } }));
+  const d = await report();
+  assert.equal(d.estimatedPeople, 1);
+  assert.equal(d.totals.visitors, 2);
+  assert.equal(d.browserDetail[0].os, "macOS");
+  assert.ok(!JSON.stringify(d).includes(group));
+  await send(
+    batch(5, { ...second, evidence: { version: "R54", group: "none" } }),
+  );
+  assert.equal((await report()).estimatedPeople, 2);
+});

@@ -51,7 +51,9 @@ const studioInsights = (() => {
     tab:
       new URLSearchParams(location.search).get("view") === "heatmap"
         ? "map"
-        : "trend",
+        : query.get("view") === "browsers"
+          ? "devices"
+          : "trend",
     role: ["Guest", "Solo", "Duo1", "Duo2", "DuoUnknown"].includes(
       query.get("role"),
     )
@@ -196,6 +198,23 @@ const studioInsights = (() => {
     }));
     return (
       metrics() +
+      (data.estimatedPeople == null
+        ? ""
+        : panel(
+            l("Estimated people", "Số người ước tính") +
+              " · " +
+              fmt(data.estimatedPeople),
+            note(
+              l(
+                "Based on " +
+                  fmt(t.visitors) +
+                  " browser IDs. Only browsers voluntarily paired in Settings count as one person. New and returning still count browser IDs.",
+                "Dựa trên " +
+                  fmt(t.visitors) +
+                  " mã trình duyệt. Chỉ các trình duyệt tự liên kết trong Cài đặt được tính chung một người. Mới và quay lại vẫn tính theo trình duyệt.",
+              ),
+            ),
+          )) +
       `<div class="iaSplit">${history()}${visitors()}${schedule()}${panel(l("Session length", "Thời lượng phiên"), ranked(buckets) + note(l("Active time per visitor", "Thời gian trung bình mỗi khách") + " · " + avg(t.duration, t.visitors)))}</div>` +
       note(
         l(
@@ -240,6 +259,42 @@ const studioInsights = (() => {
     return (
       stats(l("Device", "Thiết bị"), data.devices, devices) +
       stats(l("Browser", "Trình duyệt"), data.browsers, {}) +
+      (data.browserDetail?.length
+        ? panel(
+            l(
+              "Unidentified apps and browsers",
+              "Ứng dụng và trình duyệt chưa xác định",
+            ),
+            table(
+              [
+                l("Group", "Nhóm"),
+                l("Device", "Thiết bị"),
+                l("OS", "Hệ điều hành"),
+                m.visitors,
+                m.visits,
+                m.views,
+                m.clicks,
+                m.duration,
+              ],
+              data.browserDetail.map((x) => [
+                x.name,
+                label(devices, x.device),
+                x.os === "Unknown" ? l("Unknown", "Chưa rõ") : x.os,
+                fmt(x.visitors),
+                fmt(x.visits),
+                fmt(x.views),
+                fmt(x.clicks),
+                clock(x.duration),
+              ]),
+            ) +
+              note(
+                l(
+                  "A zero here means no activity recorded. It does not prove a bot visit. App names are estimates from browser signals.",
+                  "Số 0 nghĩa là chưa ghi nhận hoạt động. Chưa thể kết luận đó là bot. Tên ứng dụng được suy ra từ tín hiệu trình duyệt.",
+                ),
+              ),
+          )
+        : "") +
       stats(l("Screen", "Màn hình"), data.areas, areas, true) +
       note(
         l(
@@ -549,6 +604,7 @@ const studioInsights = (() => {
     const rows = [
       ["DOOME", data.series[0].date, data.series.at(-1).date, "UTC+7"],
       ["role", data.role || "all"],
+      ["estimated_people", data.estimatedPeople ?? ""],
       ["input", "m = mouse", "t = touch", "p = other"],
       ["metric", "value"],
     ];
@@ -558,6 +614,7 @@ const studioInsights = (() => {
       series: "date visitors fresh returning visits views clicks duration",
       devices: "name visitors visits views clicks duration",
       browsers: "name visitors visits views clicks duration",
+      browserDetail: "name device os visitors visits views clicks duration",
       areas: "name visitors visits opens clicks duration",
       week: "weekday h visitors visits views clicks duration",
       hours: "h visitors visits views clicks duration",
@@ -584,7 +641,7 @@ const studioInsights = (() => {
             })[k] || k,
         ),
       );
-      for (const r of data[key]) rows.push(keys.map((k) => r[k]));
+      for (const r of data[key] || []) rows.push(keys.map((k) => r[k]));
     }
     const csv = rows
       .map((row) =>

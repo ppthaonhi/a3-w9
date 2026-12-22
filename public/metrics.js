@@ -28,6 +28,21 @@ globalThis.doomeMetrics = {
     "Samsung Internet",
     "Opera",
     "In-app",
+    "Instagram",
+    "Facebook",
+    "Messenger",
+    "Zalo",
+    "TikTok",
+    "WeChat",
+    "LINE",
+    "Google app",
+    "DuckDuckGo",
+    "Android WebView",
+    "WebKit",
+    "Gecko",
+    "Crawler / preview",
+    "Headless",
+    "No browser signal",
     "Other",
   ],
   names: {
@@ -226,7 +241,7 @@ doomeMetrics.questions = {
 };
 
 // Only these categories may be written to release reports.
-doomeMetrics.release = "R53";
+doomeMetrics.release = "R54";
 doomeMetrics.dimensions = {
   role: ["Guest", "Solo", "Duo1", "Duo2"],
   language: ["vi", "en"],

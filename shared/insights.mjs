@@ -248,6 +248,14 @@ export async function insights(store, params, now = Date.now()) {
     ),
     q("SELECT min(at) since FROM visit_activity"),
     groups("targets"),
+    // Latest opt-in per browser in the period. Never emit the private grouping key.
+    query(`SELECT count(distinct coalesce(nullif(g,'none'),'browser:'||visitor)) people
+      FROM (SELECT visitor,json_extract(evidence,'$.group') g,
+      row_number() over (partition by visitor order by at desc,id desc) seq
+      FROM visit_activity WHERE at>=?) WHERE seq=1`),
+    query(`SELECT a.browser name,a.device device,coalesce(json_extract(a.evidence,'$.os'),'Unknown') os,
+      ${stats} FROM visit_activity a WHERE a.at>=? AND a.browser IN ('Other','In-app','No browser signal')
+      GROUP BY a.browser,a.device,os ORDER BY visitors DESC`),
   ]);
   const [
     [totals],
@@ -265,6 +273,8 @@ export async function insights(store, params, now = Date.now()) {
     [active],
     [first],
     allTargets,
+    [people],
+    browserDetail,
   ] = results.map((r) => r.results);
   for (const r of daily) r.returning = r.visitors - r.fresh;
   const begin = Math.floor((start + zone) / day);
@@ -286,6 +296,8 @@ export async function insights(store, params, now = Date.now()) {
     since: first.since
       ? new Date(first.since + zone).toISOString().slice(0, 10)
       : null,
+    estimatedPeople: people.people,
+    browserDetail,
     totals: {
       ...totals,
       returning: totals.visitors - totals.fresh,

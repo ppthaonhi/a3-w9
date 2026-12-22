@@ -41,3 +41,7 @@ Từ R50, thống kê ghi ngôn ngữ game và nhóm ngôn ngữ chính của tr
 
 From R51 each activity batch includes the current role (Guest, Solo, Duo seat 1 or 2, or unknown). Reports show aggregate interactions by screen and role without player names, room codes or session IDs.
 Từ R51, thống kê ghi vai trò hiện tại (khách, Solo, vị trí Duo 1 hoặc 2, hoặc chưa rõ). Báo cáo tổng hợp theo màn hình và vai trò, không hiển thị tên, mã phòng hay mã phiên.
+
+Từ R54, bạn có thể tự liên kết trình duyệt bằng mã ngẫu nhiên để ước tính số người. Game gửi giá trị băm của mã khi chia sẻ thống kê. Các trình duyệt có cùng mã ở lần ghi gần nhất trong kỳ được tính chung trong chỉ số này. Huỷ liên kết trong Cài đặt để dừng sử dụng mã trên trình duyệt này. Chỉ khi bạn chọn Xem IP, DOOME mới yêu cầu Vercel trả IP công cộng của chính bạn để hiển thị tạm thời. IP không được dùng để liên kết và không lưu trong dữ liệu thống kê.
+
+From R54 you can voluntarily pair browsers using a random code. Usage reports include its digest. Estimated people groups browsers by their latest code in the selected period. Unlink in Settings to stop using the code on this browser. Only when you choose Show my IP does DOOME request your public address from Vercel for temporary display. IP addresses are not used for pairing or saved in analytics.

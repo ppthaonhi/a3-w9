@@ -18,21 +18,34 @@ globalThis.farmUsage = (() => {
       : ua
         ? "desktop"
         : "other";
-  const browser = /FBAN|FBAV|Instagram|Zalo|TikTok|; wv\)/i.test(ua)
-    ? "In-app"
-    : /SamsungBrowser/.test(ua)
-      ? "Samsung Internet"
-      : /Edg(e|A|iOS)?\//.test(ua)
-        ? "Edge"
-        : /OPR\/|OPiOS|Opera/.test(ua)
-          ? "Opera"
-          : /Firefox|FxiOS/.test(ua)
-            ? "Firefox"
-            : /Chrome|CriOS|Chromium/.test(ua)
-              ? "Chrome"
-              : /Safari/.test(ua)
-                ? "Safari"
-                : "Other";
+  // Specific app markers precede generic engines such as WebKit and Chromium.
+  const browser =
+    [
+      [
+        /Googlebot|bingbot|facebookexternalhit|Twitterbot|Discordbot|Slackbot|LinkedInBot|WhatsApp.*bot|crawler|spider|bot\b/i,
+        "Crawler / preview",
+      ],
+      [/HeadlessChrome|PhantomJS|Playwright/i, "Headless"],
+      [/Instagram/i, "Instagram"],
+      [/FBAN\/Messenger|MessengerForiOS|FB_IAB\/MESSENGER/i, "Messenger"],
+      [/FBAN|FBAV|FB_IAB/i, "Facebook"],
+      [/Zalo/i, "Zalo"],
+      [/TikTok|musical_ly|BytedanceWebview/i, "TikTok"],
+      [/MicroMessenger/i, "WeChat"],
+      [/Line\//i, "LINE"],
+      [/GSA\//i, "Google app"],
+      [/DuckDuckGo/i, "DuckDuckGo"],
+      [/SamsungBrowser/i, "Samsung Internet"],
+      [/Edg(e|A|iOS)?\//i, "Edge"],
+      [/OPR\/|OPiOS|Opera/i, "Opera"],
+      [/Firefox|FxiOS/i, "Firefox"],
+      [/; wv\)/i, "Android WebView"],
+      [/Chrome|CriOS|Chromium/i, "Chrome"],
+      [/Safari/i, "Safari"],
+      [/AppleWebKit/i, "WebKit"],
+      [/Gecko\//i, "Gecko"],
+    ].find(([pattern]) => pattern.test(ua))?.[1] ||
+    (ua ? "Other" : "No browser signal");
   const controls = [
     ["startSolo", ".startSolo"],
     ["changeMode", ".backMode"],
@@ -140,6 +153,7 @@ globalThis.farmUsage = (() => {
       ? controls.find(([, selector]) => node.matches(selector))[0]
       : "surface";
   }
+  const linkKey = "doome.analyticsGroup";
   const pref = "doome.measure",
     identity = "doome.visitor",
     session = "doome.visit";
@@ -253,6 +267,7 @@ globalThis.farmUsage = (() => {
       reported: !!selected("brand"),
       hour: clockHour(),
       role: role(),
+      group: read(linkKey) || "none",
       language: gameLanguage(),
       browserLanguage: nav.language
         ? /^(vi|en)(-|$)/i.exec(nav.language)?.[1]?.toLowerCase() || "Other"
@@ -433,7 +448,8 @@ globalThis.farmUsage = (() => {
     if (!allowed) return;
     if (
       data &&
-      (data.finished ||
+      (data.evidence.linkChange ||
+        data.finished ||
         data.entered ||
         data.views ||
         data.opens ||
@@ -695,12 +711,17 @@ globalThis.farmUsage = (() => {
       visitor = visit = null;
       shown = page = false;
       open = "";
+      write(linkKey, null);
       write(identity, null);
       write(session, null);
     }
     tick();
   }
   window.addEventListener("storage", (e) => {
+    if (e.key === linkKey && allowed) {
+      flush();
+      tick();
+    }
     if (e.key === pref) enable(e.newValue !== "off");
   });
   tick();
@@ -757,6 +778,19 @@ globalThis.farmUsage = (() => {
           kind: hardware(),
           reported: !!selected("brand"),
         });
+    },
+    group: () => (allowed ? read(linkKey) : null),
+    setGroup(value) {
+      if (!mayCount() || (value !== null && !/^[a-f0-9]{64}$/.test(value)))
+        return false;
+      tick(true);
+      write(linkKey, value);
+      if (read(linkKey) !== value) return false;
+      batch.evidence.group = value || "none";
+      batch.evidence.linkChange = true;
+      flush();
+      tick();
+      return true;
     },
     enabled: () => allowed,
     disabled,

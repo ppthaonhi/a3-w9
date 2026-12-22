@@ -521,3 +521,54 @@
   flex-wrap: wrap;
   margin-block: 0.4em;
 }
+.linkOptions {
+  font: inherit;
+  background: none;
+  color: #24597a;
+  border: 0;
+  text-decoration: underline;
+  cursor: pointer;
+  font-weight: 600;
+}
+.privacyOpt.pairing {
+  display: grid;
+  gap: 0.75em;
+  margin: 0;
+  cursor: auto;
+  max-width: 34em;
+  text-align: center;
+}
+.pairing p {
+  margin: 0;
+}
+.pairEntry,
+.ipLine {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55em;
+}
+.pairEntry input {
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  background: white;
+  border: 2px solid #385774;
+  padding: 0.7em;
+  border-radius: 1em;
+  font: inherit;
+  user-select: text;
+}
+.ipLine {
+  padding-top: 0.8em;
+  border-top: 2px dashed #92c4cf;
+  flex-wrap: wrap;
+}
+.ipLine output {
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.pairing small {
+  font-size: 0.86em;
+  color: #335976;
+}

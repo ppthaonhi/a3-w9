@@ -84,6 +84,7 @@ function settings() {
      return `<select aria-label="${title}" onchange="farmUsage.hardware('${k}',this.value)"><option value="">${title}</option>${(k === "brand" ? doomeMetrics.dimensions.brand : ["Laptop", "PC"]).map((v) => `<option ${farmUsage.selected(k) === v ? "selected" : ""} value="${v}">${v === "PC" ? tr("Desktop PC", "Máy bàn") : v === "Other" ? tr("Other", "Khác") : v}</option>`).join("")}</select>`;
    })
    .join("")}</span>
+ <button type="button" class="privacyOpt linkOptions" onclick="browserOptions()">${tr("Link browsers · My IP", "Liên kết trình duyệt · IP của tôi")}</button>
  <a href="${farmHost.asset("privacy.txt")}" target="_blank" rel="noopener">${tr("Privacy", "Quyền riêng tư")}</a>
  <a href="${farmHost.asset("credits.txt")}" target="_blank">${tr("Credits", "Nguồn tham khảo")}</a></div>`,
   );
@@ -501,3 +502,141 @@ addEventListener("pagehide", () => {
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) saveProgress();
 });
+
+function browserOptions() {
+  const linked = farmUsage.group();
+  modal(
+    tr("My browsers", "Trình duyệt của tôi"),
+    `<div class="privacyOpt pairing">
+ <p>${tr("Use a private code in both browsers to count as one estimated person. Only your analytics are grouped. Songs and accounts stay separate.", "Dùng cùng một mã riêng trên hai trình duyệt để tính là một người trong thống kê ước tính. Bài hát và tài khoản vẫn tách riêng.")}</p>
+ ${
+   farmUsage.enabled()
+     ? `<p>${linked ? tr("This browser has a code. Creating or entering another replaces it.", "Trình duyệt này đã có mã. Tạo hoặc nhập mã khác sẽ thay thế mã cũ.") : tr("Create a code here and paste it in the other browser. Keep it private.", "Tạo mã ở đây rồi dán vào trình duyệt kia. Chỉ dùng cho riêng cậu.")}</p>
+ <div class="actions"><button class="btn secondary" id="newGroup">${tr("Create code", "Tạo mã")}</button>${linked ? `<button class="btn" id="unlinkGroup">${tr("Unlink", "Huỷ liên kết")}</button>` : ""}</div>
+ <form class="pairEntry"><input autocomplete="off" autocorrect="off" spellcheck="false" maxlength="36" aria-label="${tr("Browser code", "Mã liên kết")}" placeholder="${tr("Paste code", "Dán mã")}"><button class="btn primary">${tr("Link", "Liên kết")}</button></form>
+ <small role="status"></small>`
+     : tr(
+         "Linking requires usage statistics to be enabled.",
+         "Chỉ có thể liên kết khi bật chia sẻ thống kê.",
+       )
+ }
+ <div class="ipLine"><button class="btn" id="myIp">${tr("Show my IP", "Xem IP của tôi")}</button><output></output></div>
+ <small>${tr("Your public network address is only shown here. DOOME does not store it in analytics.", "Địa chỉ IP công cộng chỉ hiện ở đây. DOOME không lưu IP vào thống kê.")}</small>
+ <button class="linkOptions" onclick="settings()">← ${tr("Settings", "Cài đặt")}</button></div>`,
+  );
+  const pane = dialog.querySelector(".pairing");
+  const status = pane.querySelector("[role=status]");
+  const show = pane.querySelector("#myIp");
+  const out = pane.querySelector("output");
+  dialog.addEventListener("close", () => pane.remove(), { once: true });
+  show.onclick = async () => {
+    if (out.textContent) {
+      out.textContent = "";
+      show.textContent = tr("Show my IP", "Xem IP của tôi");
+      return;
+    }
+    show.disabled = true;
+    try {
+      const response = await fetch("https://doome-studio.vercel.app/api/myip", {
+        cache: "no-store",
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+        signal: AbortSignal.timeout(7000),
+      });
+      if (!response.ok) throw Error();
+      const { ip } = await response.json();
+      if (!ip) throw Error();
+      out.textContent = ip;
+      show.textContent = tr("Hide IP", "Ẩn IP");
+    } catch {
+      out.textContent = tr("Address unavailable", "Chưa lấy được IP");
+      show.textContent = tr("Close", "Đóng");
+    } finally {
+      show.disabled = false;
+    }
+  };
+  if (!status) return;
+  const form = pane.querySelector("form"),
+    field = form.querySelector("input"),
+    submit = form.querySelector("button");
+  const fail = tr(
+    "Could not save. Check your privacy settings.",
+    "Không lưu được. Kiểm tra cài đặt riêng tư.",
+  );
+  const digest = async (value) =>
+    Array.from(
+      new Uint8Array(
+        await crypto.subtle.digest(
+          "SHA-256",
+          new TextEncoder().encode("doome-link-" + value),
+        ),
+      ),
+      (b) => b.toString(16).padStart(2, "0"),
+    ).join("");
+  let generated = "";
+  pane.querySelector("#newGroup").onclick = async () => {
+    try {
+      const code = uid(),
+        key = await digest(code);
+      if (!farmUsage.setGroup(key)) throw Error();
+      generated = code + key.slice(0, 4);
+      field.value = generated;
+      field.select();
+      submit.textContent = tr("Copy", "Sao chép");
+      status.textContent = tr(
+        "Code set. Copy it before closing.",
+        "Đã tạo mã. Sao chép trước khi đóng.",
+      );
+    } catch {
+      status.textContent = fail;
+    }
+  };
+  field.oninput = () => (submit.textContent = tr("Link", "Liên kết"));
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    const value = field.value.trim().toLowerCase();
+    if (generated && generated === value) {
+      field.select();
+      try {
+        await navigator.clipboard.writeText(value);
+        status.textContent = tr(
+          "Copied. Paste in your other browser.",
+          "Đã sao chép. Dán vào trình duyệt kia.",
+        );
+      } catch {
+        status.textContent = tr(
+          "Copy the selected code manually.",
+          "Hãy sao chép mã đã chọn.",
+        );
+      }
+      return;
+    }
+    try {
+      const key = await digest(value.slice(0, 24));
+      if (
+        !/^[a-f0-9]{28}$/.test(value) ||
+        key.slice(0, 4) !== value.slice(24)
+      ) {
+        status.textContent = tr(
+          "Check the code and try again.",
+          "Kiểm tra lại mã nhé.",
+        );
+        return;
+      }
+      if (!farmUsage.setGroup(key)) throw Error();
+      field.value = "";
+      status.textContent = tr(
+        "Code saved for this browser.",
+        "Đã lưu mã cho trình duyệt này.",
+      );
+    } catch {
+      status.textContent = fail;
+    }
+  };
+  const unlink = pane.querySelector("#unlinkGroup");
+  if (unlink)
+    unlink.onclick = () => {
+      if (farmUsage.setGroup(null)) browserOptions();
+      else status.textContent = fail;
+    };
+}

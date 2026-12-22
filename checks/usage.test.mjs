@@ -9,6 +9,7 @@ function browser({
   blocked = false,
   query = "",
   navigation = "reload",
+  agent,
   referrer = "",
   mobile = false,
 } = {}) {
@@ -31,6 +32,7 @@ function browser({
     navigator: {
       globalPrivacyControl: blocked,
       userAgent:
+        agent ||
         "Mozilla/5.0 (Linux; Android 15) Chrome/140.0 Mobile Safari/537.36",
     },
     setInterval: (fn, ms) => (timers[ms] = fn),
@@ -288,4 +290,25 @@ test("A second direct opening marks a return on desktop and in the mobile frame,
     assert.equal(next.visitor, initial.visitor);
     assert.equal(next.visit, initial.visit);
   }
+});
+
+test("Browser pairing is optional and opting out removes the pairing", () => {
+  const b = browser(),
+    u = b.ctx.farmUsage;
+  assert.equal(u.setGroup("a".repeat(64)), true);
+  assert.equal(b.calls.at(-1).evidence.group, "a".repeat(64));
+  u.change(false);
+  assert.equal(b.store.has("doome.analyticsGroup"), false);
+  assert.equal(u.setGroup("b".repeat(64)), false);
+});
+test("Specific app markers take precedence over engine names", () => {
+  for (const [agent, name] of [
+    ["Instagram 122 Chrome/131 Safari/537", "Instagram"],
+    ["Chrome/100 Zalo", "Zalo"],
+    ["FBAN/Messenger", "Messenger"],
+    ["AppleWebKit/123", "WebKit"],
+    ["Discordbot/2", "Crawler / preview"],
+    ["unclassified", "Other"],
+  ])
+    assert.equal(browser({ agent }).calls[0].browser, name);
 });

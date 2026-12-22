@@ -7,6 +7,11 @@ export function evidence(e, targets = {}, features = {}) {
   const r = { version: e.version, counts: {}, times: {} };
   for (const [k, v] of Object.entries(dimensions))
     r[k] = v.includes(e[k]) ? e[k] : "Unknown";
+  if (
+    typeof e.group === "string" &&
+    (e.group === "none" || /^[a-f0-9]{64}$/.test(e.group))
+  )
+    r.group = e.group;
   if (e.reopened === true) r.reopened = true;
   if (["PC", "Laptop"].includes(e.kind)) r.kind = e.kind;
   if (e.reported === true && r.brand !== "Unknown") r.reported = true;

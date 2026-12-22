@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <title>Play DOOME • Music Farm</title>
+    <meta name="description" content="Make a song with a flock of musical sheep. Play solo or invite a friend to perform live.">
+    <link rel="canonical" href="https://doome-music-farm.ampleopossum1.chatgpt.site/">
+    <style>
+      body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-content: center;
+        background: #a3dbea; color: #202e42; font: 600 1rem system-ui, sans-serif; text-align: center }
+      h1 { margin: 0; font-size: clamp(2.5rem, 9vw, 6rem); font-weight: 900;
+        color: #ed697d; text-shadow: 0 .055em #202e42; letter-spacing: -.045em }
+      a { display: inline-block; color: inherit; background: #fffced; border: 2px solid; border-radius: 1rem;
+        padding: .8rem 1.6rem; box-shadow: 0 4px #202e42; text-decoration: none }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>DOOME</h1>
+      <p>Opening Music Farm…</p>
+      <a id="play" href="https://doome-music-farm.ampleopossum1.chatgpt.site/">Play DOOME →</a>
+      <noscript><p>Enable JavaScript to play.</p></noscript>
+    </main>
+    <script>
+      // The game and its room APIs share one origin. Only forward game links.
+      const play = document.getElementById("play");
+      const game = new URL(play.href);
+      const incoming = new URLSearchParams(location.search);
+      for (const key of ["room", "invite", "watch", "listen", "backend", "concert", "compose", "sounds"]) {
+        if (incoming.has(key)) game.searchParams.set(key, incoming.get(key));
+      }
+      if (location.hash.startsWith("#new-duo?")) game.hash = location.hash;
+      play.href = game.href;
+      location.replace(game.href);
+    </script>
+  </body>
+</html>

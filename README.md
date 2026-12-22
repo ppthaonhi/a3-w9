@@ -1,5 +1,9 @@
 # DOOME • Music Farm
 
+[Play DOOME](https://doome-music-farm.ampleopossum1.chatgpt.site/) · [View stage progress](https://doome-music-farm.ampleopossum1.chatgpt.site/?backend=progress)
+
+The [GitHub Pages link](https://ppthaonhi.github.io/a3-w9/) opens the live game. The root `index.html` forwards game links to the host that runs the room, concert and analytics APIs. The game itself starts in `public/index.html`.
+
 This edition of the game runs as a Cloudflare Worker on Sites. It uses the DB binding for Duo rooms, short-lived instrument signals, player statistics and explicitly shared songs. The public dashboard only serves aggregate counts. The local Node administration console and its database stay outside this deployment. Song arrangements run in the browser.
 
 Run `npm ci`, then `npm run build` and `npm test`. The build places its Worker in dist/server, hosting configuration in dist/.openai and schema migrations in dist/drizzle. Keep the migration history when updating the Site.

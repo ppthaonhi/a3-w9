@@ -1217,9 +1217,8 @@ dialog:not(.scanMode) .duoTickets {
   bottom: calc(100% + 1.8em);
 }
 
-/* The rightmost ticket occupies the same spot beside Help in every scene. */
-body[data-stage] nav:has(button.hallLink),
-body:not([data-stage]) nav:has(button.hallLink) {
+/* Keep Help and the ticket together on the right. */
+body[data-stage] nav:has(button.hallLink) {
   --ticket-h: clamp(32px, 4.65vh, 48px);
   align-items: center;
   right: max(2.6vw, env(safe-area-inset-right));
@@ -1227,11 +1226,24 @@ body:not([data-stage]) nav:has(button.hallLink) {
   top: max(clamp(6px, 1.35vh, 16px), env(safe-area-inset-top));
 }
 @media (max-height: 610px) {
-  body[data-stage] nav:has(button.hallLink),
-  body:not([data-stage]) nav:has(button.hallLink) {
+  body[data-stage] nav:has(button.hallLink) {
     --ticket-h: 30px;
     top: max(5px, env(safe-area-inset-top));
   }
+}
+/* Match the centre line of both lobby groups, including short mobile screens. */
+body:not([data-stage]) nav {
+  right: max(2.6vw, env(safe-area-inset-right));
+}
+body:not([data-stage]) nav,
+body:not([data-stage]) .lobbyTools {
+  --ticket-h: var(--lobby-tool);
+  height: var(--lobby-tool);
+  top: max(3.5vh, env(safe-area-inset-top));
+  align-items: center;
+}
+body:not([data-stage]) .lobbyTools {
+  left: max(2.6vw, env(safe-area-inset-left));
 }
 nav .hallLink {
   display: flex;

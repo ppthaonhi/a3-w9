@@ -360,6 +360,7 @@ dialog.fanWardrobe::backdrop {
   outline-offset: 2px;
 }
 .fittingHint {
+  white-space: nowrap;
   text-align: center;
   font-size: 0.84em;
   line-height: 1.38;

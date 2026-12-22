@@ -1,5 +1,4 @@
-// The lobby keeps its own public, read-only view. Admin credentials and private
-// results are handled only by the existing authenticated admin application.
+// Public, read-only view of aggregate activity.
 (() => {
   const open = $("#backendButton"),
     view = $("#studioBackend"),
@@ -42,7 +41,7 @@
       .join("");
   }
   function overview() {
-    const { songs, reached, byStage, reactions, listeners } = data;
+    const { songs, reached, duo, moves, audience } = data;
     const totals = reached.Solo.map((n, i) => n + reached.Duo[i]);
     const pct = (100 * reached.Solo[0]) / (totals[0] || 1);
     const split = `<div class="backRing" style="--arc:${pct}%;${!totals[0] ? "background:#35405b" : ""}"><div><b>${format(totals[0])}</b><span>${tr("Games", "Ván chơi")}</span></div></div>
@@ -51,29 +50,35 @@
     const selected = [totals, reached.Solo, reached.Duo][mode];
     return (
       `<div class="backKpis">` +
-      metric(tr("Duo rooms", "Phòng Duo"), total(byStage), "Users", 0) +
+      metric(
+        tr("Active Duo rooms", "Phòng Duo đang online"),
+        duo.paired + duo.single + duo.waiting,
+        "Users",
+        0,
+      ) +
+      metric(
+        tr("Approved transfers", "Đã duyệt đổi máy"),
+        moves.approved,
+        "Check",
+        1,
+      ) +
+      metric(
+        tr("Live guests", "Khách trực tuyến"),
+        audience.connected,
+        "Headphones",
+        2,
+      ) +
       metric(
         tr("Shared songs", "Bài đã chia sẻ"),
         songs.total,
         "DiscAlbum",
-        1,
-      ) +
-      metric(
-        tr("Cheers", "Lượt cổ vũ"),
-        total(Object.values(reactions)),
-        "Heart",
-        2,
-      ) +
-      metric(
-        tr("Live listeners", "Đang nghe trực tiếp"),
-        listeners,
-        "Radio",
         4,
       ) +
       `</div><div class="backSplit">` +
       panel(
         tr("Games by stage reached", "Số ván đã đến từng chặng"),
-        bars(selected.slice(1), stages().slice(1), selected[0]),
+        bars(selected.slice(1), stages().slice(1), selected[1]) +
+          `<p class="backSummary">${selected[1] ? `<b>${(selected[4] / selected[1]).toLocaleString(lang, { style: "percent", maximumFractionDigits: 1 })}</b> ${tr("of games that started Stage 1 reached the concert.", "số ván bắt đầu từ chặng 1 đã đến sân khấu.")}` : tr("No games have started yet.", "Chưa có ván nào bắt đầu.")}</p>`,
         filter,
       ) +
       panel(tr("Game modes", "Chế độ chơi"), split) +
@@ -81,29 +86,48 @@
     );
   }
   function rooms() {
-    const { byStage, reached } = data;
+    const { byStage, duo, moves } = data;
     return (
-      `<div class="backSplit">` +
+      `<div class="backKpis">` +
+      metric(tr("Both online", "Đủ hai người"), duo.paired, "Users", 4) +
+      metric(tr("One still online", "Còn một người"), duo.single, "Radio", 1) +
+      metric(
+        tr("Waiting for P2", "Chờ người thứ hai"),
+        duo.waiting,
+        "Headphones",
+        3,
+      ) +
+      metric(tr("Offline rooms", "Phòng vắng"), duo.idle, "DiscAlbum", 0) +
+      `</div><div class="backSplit">` +
       panel(
-        tr("Open Duo rooms by stage", "Phòng Duo theo chặng hiện tại"),
-        bars(byStage, stages(), total(byStage)),
+        tr("Duo rooms by current stage", "Phòng Duo theo chặng hiện tại"),
+        bars(byStage, stages(), total(byStage)) +
+          `<p class="backSummary">${tr("Rooms stay open for 24 hours after their last activity. A player counts as online for 12 seconds after their last signal.", "Phòng được giữ 24 giờ kể từ lần hoạt động cuối. Người chơi được tính là online trong 12 giây kể từ tín hiệu gần nhất.")}</p>`,
       ) +
       panel(
-        tr("Duo activity", "Hoạt động Duo"),
-        `<div class="backFlock">${dressed(2)}${dressed(4)}</div><strong>${format(reached.Duo[0])} ${tr("rooms created", "phòng đã tạo")}</strong><p>${tr("Rooms expire after 24 hours of inactivity. Room codes and player names are private.", "Phòng hết hạn sau 24 giờ không hoạt động. Mã phòng và tên người chơi được giữ riêng.")}</p>`,
+        tr("Device transfers", "Đổi thiết bị"),
+        bars(
+          [moves.requested, moves.approved, moves.declined, moves.pending],
+          tr(
+            ["Requests", "Approved", "Declined", "Pending"],
+            ["Đã gửi", "Đã duyệt", "Từ chối", "Đang chờ"],
+          ),
+          moves.requested,
+        ) +
+          `<p class="backSummary">${tr("Requests include cancellations and timeouts. Pending requests expire after 90 seconds.", "Tổng yêu cầu bao gồm cả lượt đã huỷ và hết hạn. Mỗi yêu cầu chờ tối đa 90 giây.")}</p>`,
       ) +
       `</div>`
     );
   }
   function concerts() {
-    const { songs, listeners, reactions } = data;
+    const { songs, listeners, reactions, audience } = data;
     const stickers = cheerStickers();
     return (
       `<div class="backKpis">` +
       metric(tr("Songs", "Bài hát"), songs.total, "Music2", 0) +
       metric(tr("Plays", "Lượt phát"), songs.plays, "Play", 1) +
       metric(
-        tr("Live listeners", "Đang nghe trực tiếp"),
+        tr("Listening via link", "Đang nghe qua link"),
         listeners,
         "Headphones",
         4,
@@ -114,14 +138,31 @@
         "Heart",
         2,
       ) +
-      `</div>` +
+      `</div><div class="backSplit backShows">` +
+      panel(
+        tr("Live guests", "Khách trực tuyến"),
+        bars(
+          [
+            audience.connected - audience.ready,
+            audience.ready - audience.concert,
+            audience.concert,
+          ],
+          tr(
+            ["Dressing", "Ready", "At concert"],
+            ["Thay đồ", "Sẵn sàng", "Ở sân khấu"],
+          ),
+          audience.connected,
+        ) +
+          `<p class="backSummary">${tr("Guest connections in the last 25 seconds. Shared song links are counted separately.", "Tính khách có kết nối trong 25 giây vừa qua. Người nghe qua link bài hát được tính riêng.")}</p>`,
+      ) +
       panel(
         tr(
           "Cheers in Duo and shared concerts",
           "Cổ vũ trong Duo và qua liên kết nghe",
         ),
         `<div class="backCheers">${cheerTypes.map((key) => `<div>${svg(64, 64, stickers[key][1])}<b>${format(reactions[key])}</b><span>${stickers[key][0]}</span></div>`).join("")}</div>`,
-      )
+      ) +
+      `</div>`
     );
   }
   function library() {
@@ -211,16 +252,10 @@
     status.textContent = "";
     status.className = "";
     area.scrollTop = 0;
-    area.classList.toggle("withAdmin", page === 5);
     reload.hidden = page > 3;
     for (const child of menu.children)
       child.setAttribute("aria-pressed", +child.dataset.tab === page);
-    if (i === 5) {
-      area.innerHTML =
-        waiting() + `<iframe src="/admin?embed" title="DOOME Admin"></iframe>`;
-      area.querySelector("iframe").onload = () =>
-        area.querySelector(".backLoad")?.remove();
-    } else if (i === 4) render();
+    if (i === 4) render();
     else load();
   }
   menu.onclick = (e) => {
@@ -278,7 +313,6 @@
       ["DiscAlbum", "Concerts", "Buổi diễn"],
       ["BookOpen", "Lyric library", "Kho gợi ý"],
       ["Cable", "API", "API"],
-
     ]
       .map(
         ([glyph, en, vi], i) =>
@@ -297,14 +331,6 @@
     area.replaceChildren();
     if (new URLSearchParams(location.search).has("backend")) resetGameURL();
   };
-  window.addEventListener("message", (e) => {
-    if (
-      e.origin === location.origin &&
-      e.data === "doome:close-backend" &&
-      e.source === area.querySelector("iframe")?.contentWindow
-    )
-      view.close();
-  });
   document.addEventListener("visibilitychange", () => {
     if (view.open && page < 3 && !document.hidden) load(true);
   });

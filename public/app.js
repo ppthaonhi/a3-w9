@@ -86,8 +86,8 @@ function home() {
           "<p>Your progress will be saved on this device.</p>",
           "<p>Tiến trình sẽ được lưu trên thiết bị này.</p>",
         )) +
-      (id && screen < 4
-        ? `<p>${tr("Rejoin from Continue or use this Duo code in the same browser.", "Mở Chơi tiếp hoặc nhập mã Duo này trên cùng trình duyệt để vào lại.")}</p><p>${btn("Duo · " + esc(id), "copyCode(this)", "Copy")}</p>`
+      (id && !roomGone
+        ? `<p>${tr("Rejoin here with Continue. On a new device, enter this Duo code and ask your partner to approve.", "Trên máy này, chọn Chơi tiếp. Nếu đổi máy, nhập mã Duo dưới đây rồi nhờ bạn cùng chơi xác nhận.")}</p><p>${btn("Duo · " + esc(id), "copyCode(this)", "Copy")}</p>`
         : "") +
       btn(tr("Lobby", "Về sảnh"), "leave()", "House"),
   );
@@ -128,7 +128,7 @@ function lobby(mode = false) {
 async function api(a, x, code = id) {
   let r = await fetch("/api", {
     method: "POST",
-    keepalive: a === "recordStop",
+    keepalive: ["recordStop", "away", "moveCancel"].includes(a),
     signal: AbortSignal.timeout(
       a === "song" ? 15000 : a === "hint" ? 22500 : 10000,
     ),
@@ -207,7 +207,7 @@ let pollTimer,
   urgentPoll = false,
   pollAt = 0;
 function nudgePoll() {
-  if (!id || roomGone || s.stage === 4) return;
+  if (!id || roomGone) return;
   if (polling) {
     urgentPoll = true;
     return;
@@ -216,7 +216,7 @@ function nudgePoll() {
   pollTimer = setTimeout(poll, Math.max(0, pollAt + 85 - performance.now()));
 }
 async function poll() {
-  if (polling || !id || roomGone || s.stage === 4) return;
+  if (polling || !id || roomGone) return;
   clearTimeout(pollTimer);
   polling = true;
   pollAt = performance.now();
@@ -227,10 +227,10 @@ async function poll() {
     if (urgentPoll) {
       urgentPoll = false;
       nudgePoll();
-    } else if (s.stage !== 4 && !roomGone)
+    } else if (!roomGone)
       pollTimer = setTimeout(
         poll,
-        wireUp() ? 3600 : document.hidden ? 1100 : 320,
+        s.stage === 4 ? 3100 : wireUp() ? 3600 : document.hidden ? 1100 : 320,
       );
   }
 }
@@ -293,17 +293,31 @@ function presentRoom(old) {
 async function readRoom() {
   if (pendingWrites.length) return;
   try {
-    const r = await api("poll");
+    const concert = s.stage === 4;
+    const r = await api(concert ? "presence" : "poll", {
+      hidden: document.hidden,
+    });
     if (r.error) {
       if (["Không tìm thấy phòng", "Phiên đã hết hạn"].includes(r.error)) {
         roomGone = true;
+        showMoveRequest(null);
         stopWire();
         startTogether(4);
-        showExpired();
+        if (concert && r.error === "Không tìm thấy phòng") return;
+        venue.stopped = true;
+        clearTimeout(venue.poll);
+        if (concert) stopConcert();
+        showExpired(r.error === "Phiên đã hết hạn");
       } else toast(roomError(r.error));
       return;
     }
+    showMoveRequest(r.request);
+    if (concert) {
+      updateDuoKey(r.showKey);
+      return;
+    }
     if (pendingWrites.length || r.s.v <= s.v) return;
+    updateDuoKey(r.s.showKey);
     const old = s;
     id = r.id;
     s = r.s;
@@ -499,7 +513,7 @@ function updateReady() {
     !canAdvance(s) ||
     (screen === 3 && (!bassDone || recording || recorderPending()));
 }
-function render() {
+function render(rejoined = false) {
   if (s.stage >= 1 && s.stage <= 3) {
     s.guitarMode = "original";
     if (!s.guitarStyle || s.guitarStyle === "flock") s.guitarStyle = "finger";
@@ -532,7 +546,8 @@ function render() {
     if (screen === 3) main.insertAdjacentHTML("beforeend", backingControl());
     startTogether(screen);
     syncWire();
-    if (screen === 4) return finalSong();
+    if (screen === 4)
+      return rejoined === true && id ? returnToConcert() : finalSong();
     if (id)
       main.insertAdjacentHTML("beforeend", '<div class="partnerStatus"></div>');
     if (!id && screen > 1)
@@ -1055,7 +1070,13 @@ const demoConcert =
 bootDone();
 if (spectator) welcomeFan();
 else if (guestId) loadShared(guestId);
-else if (code !== null) invitePrompt(parseInvite(location.href));
+else if (
+  !demoConcert &&
+  !new URLSearchParams(location.search).has("backend") &&
+  resumeMove(code)
+) {
+  // Resume the same pending request if a phone reloaded the tab.
+} else if (code !== null) invitePrompt(parseInvite(location.href));
 else if (
   location.origin === publicFarmOrigin &&
   location.hash.startsWith("#new-duo?")

@@ -58,7 +58,13 @@ function newSong() {
   $(".soloMode").onclick = () => choose(false);
   $(".duoMode").onclick = () => choose(true);
 }
-function showExpired() {
+function showExpired(moved = false) {
+  if (moved)
+    return modal(
+      tr("Device changed", "Đã đổi thiết bị"),
+      `<p>${tr("Your seat is now on another device. Private drafts stay here.", "Vị trí của bạn đang được dùng trên máy khác. Bản nháp riêng vẫn lưu trên máy này.")}</p>${btn(tr("Lobby", "Về sảnh"), "returnToLobby()", "House")}`,
+    );
+
   modal(
     tr("Room expired", "Phòng đã hết hạn"),
     `<p>${tr("Your part is saved on this device. Reopen it from Continue to play solo.", "Máy đã lưu phần của bạn. Mở mục Chơi tiếp để chuyển sang Solo.")}</p>${btn(tr("Lobby", "Về sảnh"), "leave()", "House")}`,

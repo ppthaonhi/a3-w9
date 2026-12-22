@@ -1,4 +1,10 @@
 import assets from "embedded:assets";
+import {
+  seatTimeout,
+  requestSeat,
+  markPresent,
+  decideSeat,
+} from "./shared/handoff.mjs";
 import { musicInput, compose, sharedPlan } from "./shared/composer.mjs";
 import lyricAI from "./shared/lyric-ai.cjs";
 import { routerKey, finishLink, linkResult } from "./router-link.mjs";
@@ -73,22 +79,67 @@ async function dashboard(store) {
   const reached = { Solo: [0, 0, 0, 0, 0], Duo: [0, 0, 0, 0, 0] },
     byStage = [0, 0, 0, 0, 0],
     reactions = Object.fromEntries(cheerTypes.map((k) => [k, 0]));
-  const [games, rooms, stats, songs, listeners] = await Promise.all([
+  const now = Date.now(),
+    recent = now - seatTimeout;
+  const duo = { paired: 0, single: 0, waiting: 0, idle: 0 };
+  const moves = { requested: 0, approved: 0, declined: 0, pending: 0 };
+  const [games, rooms, stats, songs, listeners, audience] = await Promise.all([
     all("SELECT mode,stage,count(*) n FROM sessions GROUP BY mode,stage"),
     all(
-      "SELECT stage,count(*) n FROM rooms WHERE seen>? GROUP BY stage",
-      Date.now() - day,
+      `SELECT stage,count(*) n,
+        sum(host_seen>? AND guest_seen>?) paired,
+        sum(max(host_seen,guest_seen)>?) active,
+        sum(guest IS NULL AND host_seen>?) waiting,
+        sum(coalesce(json_extract(handoff,'$.until')>?,0) AND coalesce(json_extract(handoff,'$.declined'),0)=0) pending
+      FROM rooms WHERE seen>? GROUP BY stage`,
+      recent,
+      recent,
+      recent,
+      recent,
+      now,
+      now - day,
     ),
     all("SELECT * FROM counters"),
     first("SELECT count(*) total,coalesce(sum(plays),0) plays FROM songs"),
-    first("SELECT count(*) n FROM listeners WHERE seen>?", Date.now() - 18000),
+    first("SELECT count(*) n FROM listeners WHERE seen>?", now - 18000),
+    // Count only currently connected visitors. A song-link listener is a
+    // separate kind of connection, not a guest at a live concert.
+    first(
+      `SELECT count(*) connected,
+      coalesce(sum(coalesce(json_extract(p.value,'$.attending'),1)=1),0) ready,
+      coalesce(sum(coalesce(json_extract(p.value,'$.attending'),1)=1 AND json_extract(s.state,'$.stage')=4),0) concert
+      FROM shows s, json_each(s.state,'$.people') p
+      WHERE s.seen>? AND coalesce(json_extract(s.state,'$.ended'),0)=0 AND json_extract(p.value,'$.seen')>?`,
+      now - day,
+      now - 25000,
+    ),
   ]);
   for (const g of games)
     for (let i = 0; i <= g.stage; i++) reached[g.mode][i] += g.n;
-  for (const g of rooms) byStage[g.stage] = g.n;
-  for (const row of stats)
+  for (const g of rooms) {
+    byStage[g.stage] = g.n;
+    duo.paired += g.paired;
+    duo.single += g.active - g.paired - g.waiting;
+    duo.waiting += g.waiting;
+    duo.idle += g.n - g.active;
+    moves.pending += g.pending;
+  }
+  for (const row of stats) {
     if (cheerTypes.includes(row.type)) reactions[row.type] = row.n;
-  return json({ songs, listeners: listeners.n, reactions, reached, byStage });
+    if (row.type === "moveRequested") moves.requested = row.n;
+    if (row.type === "moveApproved") moves.approved = row.n;
+    if (row.type === "moveDeclined") moves.declined = row.n;
+  }
+  return json({
+    songs,
+    listeners: listeners.n,
+    reactions,
+    reached,
+    byStage,
+    duo,
+    moves,
+    audience,
+  });
 }
 async function postSong(store, data) {
   const song = snapshot(data);
@@ -203,11 +254,12 @@ async function createRoom(store, name, title, showKey) {
   for (let n = 0; n < 18; n++) {
     const id = randomRoomCode();
     const created = await run(
-      "INSERT OR IGNORE INTO rooms(code,ref,host,game,stage,version,seen) VALUES(?,?,?,?,0,1,?)",
+      "INSERT OR IGNORE INTO rooms(code,ref,host,game,stage,version,seen,host_seen) VALUES(?,?,?,?,0,1,?,?)",
       id,
       ref,
       token,
       JSON.stringify(game),
+      now,
       now,
     );
     if (created.meta.changes) {
@@ -423,7 +475,10 @@ async function gameAPI(store, body, ip) {
   if (a === "join" && !limit("join" + ip, 40)) return bad("Slow down", 429);
   // A signed-in player can poll across an invite change. A new guest must
   // always enter through the current public code, never the room's stable key.
-  const byKey = a !== "join" && unique(token) && unique(body.roomKey);
+  const incoming = ["moveAsk", "moveCheck", "moveCancel"].includes(a);
+  if (incoming && !limit("moveCheck:" + ip, 250)) return bad("Slow down", 429);
+  const byKey =
+    !incoming && a !== "join" && unique(token) && unique(body.roomKey);
   for (let attempt = 0; attempt < 6; attempt++) {
     const r = await store.first(
       byKey
@@ -433,6 +488,15 @@ async function gameAPI(store, body, ip) {
       Date.now() - day,
     );
     if (!r) return missing();
+    if (incoming) {
+      const result = await requestSeat(store, r, a, x, {
+        now: Date.now(),
+        ip,
+        limit,
+        randomID,
+      });
+      return result.error ? bad(result.error, result.status) : json(result);
+    }
     if (a === "join") {
       const game = JSON.parse(r.game);
       if (x?.invite && x.invite !== game.invite) return missing();
@@ -444,10 +508,11 @@ async function gameAPI(store, body, ip) {
       game.names.push(text(name, 18) || "DOOME");
       game.v++;
       const joined = await store.run(
-        "UPDATE rooms SET guest=?,game=?,version=?,seen=? WHERE ref=? AND guest IS NULL AND version=?",
+        "UPDATE rooms SET guest=?,game=?,version=?,seen=?,guest_seen=? WHERE ref=? AND guest IS NULL AND version=?",
         guest,
         JSON.stringify(game),
         game.v,
+        Date.now(),
         Date.now(),
         r.ref,
         r.version,
@@ -458,6 +523,20 @@ async function gameAPI(store, body, ip) {
     const p =
       token && token === r.host ? 0 : token && token === r.guest ? 1 : -1;
     if (p < 0) return bad("Phiên đã hết hạn", 403);
+    if (a === "moveDecide") {
+      const result = await decideSeat(store, r, p, x, Date.now(), randomID);
+      return result.error ? bad(result.error, result.status) : json(result);
+    }
+    if (a === "away") {
+      await store.run(
+        p === 0
+          ? "UPDATE rooms SET host_seen=0 WHERE ref=? AND host=?"
+          : "UPDATE rooms SET guest_seen=0 WHERE ref=? AND guest=?",
+        r.ref,
+        token,
+      );
+      return json({ ok: true });
+    }
     if (a === "signal") return signalRoom(store, r, p, x);
     if (["watch", "perform", "cheer", "cheers"].includes(a))
       return frame(store, r, p, body, ip);
@@ -488,7 +567,7 @@ async function gameAPI(store, body, ip) {
       game.invite = randomID();
       game.v++;
       const saved = await store.run(
-        "UPDATE OR IGNORE rooms SET code=?,game=?,version=?,seen=? WHERE ref=? AND version=? AND stage=0",
+        "UPDATE OR IGNORE rooms SET code=?,game=?,version=?,seen=?,handoff=NULL WHERE ref=? AND version=? AND stage=0",
         next,
         JSON.stringify(game),
         game.v,
@@ -499,7 +578,14 @@ async function gameAPI(store, body, ip) {
       if (saved.meta.changes) return response(next, token, p, game);
       continue;
     }
-    if (a === "poll") {
+    if (a === "poll" || a === "presence") {
+      const request = await markPresent(
+        store,
+        r,
+        p,
+        x?.hidden === true,
+        Date.now(),
+      );
       if (Date.now() - r.seen > 60000)
         await store.batch([
           store.statement(
@@ -509,7 +595,14 @@ async function gameAPI(store, body, ip) {
           ),
           store.statement("DELETE FROM gestures WHERE at<?", Date.now() - 5000),
         ]);
-      return response(r.code, token, p, game);
+      if (a === "presence") return json({ request, showKey: game.showKey });
+      return json({
+        id: r.code,
+        token,
+        p,
+        s: game,
+        ...(request ? { request } : {}),
+      });
     }
     // Apply a player action against the latest revision so simultaneous picks never overwrite each other.
     change(game, p, a, x);

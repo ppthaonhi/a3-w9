@@ -66,11 +66,6 @@ function parseInvite(input) {
   return { code: code[1] + "-" + code[2], ref };
 }
 function inviteError(error) {
-  if (error === "Phòng đã đủ người")
-    return tr(
-      "Both places are taken. To return, open Continue in the browser you used to play.",
-      "Phòng đã đủ hai người. Để vào lại, mở Chơi tiếp trên trình duyệt bạn đã dùng trước đó.",
-    );
   if (error === "Không tìm thấy phòng")
     return tr(
       "This invite has expired or the code is incorrect. Ask the host for a new link.",
@@ -91,7 +86,7 @@ function clearInvite() {
   const field = $(".join input");
   if (field) field.value = "";
 }
-// A room code identifies a room, never a seat. Only a saved token can reclaim it.
+// A saved token resumes a seat directly. Changing devices requires the partner's approval.
 function savedDuo(info) {
   return saves().filter(
     (v) =>
@@ -303,6 +298,17 @@ async function room(a, options = null) {
   if (join) sessionStorage[key] = x.ticket;
   const form = $("dialog[open] form.joinDuo");
   const report = (error) => {
+    if (join && error === "Phòng đã đủ người") {
+      sessionStorage.removeItem(key);
+      try {
+        if (
+          JSON.parse(localStorage.getItem("doome.pendingDuo"))?.ticket ===
+          x.ticket
+        )
+          localStorage.removeItem("doome.pendingDuo");
+      } catch {}
+      return offerMove(options);
+    }
     if (form)
       form.querySelector(".joinStatus").textContent = inviteError(error);
     else if (join) invitePrompt(options, inviteError(error));
@@ -322,13 +328,7 @@ async function room(a, options = null) {
   try {
     const r = await api(a, x, code);
     if (r.error || !r.s) return report(r.error);
-    id = r.id;
-    me = r.p;
-    token = r.token;
-    adoptShow(r.s.showKey);
-    s = r.s;
-    clearInvite();
-    const saved = beginSave();
+    const saved = enterDuo(r);
     if (join && saved) {
       sessionStorage.removeItem(key);
       try {
@@ -339,11 +339,6 @@ async function room(a, options = null) {
           localStorage.removeItem("doome.pendingDuo");
       } catch {}
     }
-    if (s.stage) {
-      dialog.close();
-      render();
-    } else invite();
-    if (s.stage !== 4) poll();
   } catch {
     report("offline");
   } finally {
@@ -351,6 +346,23 @@ async function room(a, options = null) {
     if (form) form.querySelector(".joinNow").disabled = false;
     busy = false;
   }
+}
+function enterDuo(r) {
+  id = r.id;
+  me = r.p;
+  token = r.token;
+  nameLocal = r.s.names[me] || nameLocal;
+  roomGone = false;
+  adoptShow(r.s.showKey);
+  s = r.s;
+  clearInvite();
+  const saved = beginSave();
+  if (s.stage) {
+    dialog.close();
+    render(true);
+  } else invite();
+  poll();
+  return saved;
 }
 async function renewInvite(button) {
   if (me !== 0 || s.stage || button.disabled) return;

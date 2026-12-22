@@ -308,7 +308,7 @@ async function resumeGame(key, inviteInfo) {
   busy = true;
   let v = JSON.parse(localStorage[key]);
   retryDuo = null;
-  if (v.id && (v.s.stage !== 4 || inviteInfo)) {
+  if (v.id && (v.s.stage !== 4 || inviteInfo || !v.s.performed)) {
     const loading = busySheep(tr("Rejoining Duo…", "Đang trở lại phòng Duo…"));
     try {
       const res = await fetch("/api", {
@@ -342,6 +342,20 @@ async function resumeGame(key, inviteInfo) {
         });
         room = await stop.json();
         if (!room.s || room.p !== v.me) throw Error("retry");
+      }
+      // An expired room must not block playback of an existing local record.
+      if (room.error && res.status === 404 && v.s.stage === 4 && !inviteInfo) {
+        room = { id: v.id, s: v.s };
+      }
+      if (room.error && res.status === 403) {
+        busy = false;
+        return offerMove(
+          inviteInfo || { code: v.id, ref: v.s.invite },
+          tr(
+            "Your seat moved to another device. To play here again, close the other device and ask your partner to confirm.",
+            "Bạn đã chuyển sang máy khác. Để chơi lại trên máy này, hãy đóng game trên máy kia rồi nhờ bạn cùng chơi xác nhận.",
+          ),
+        );
       }
       if (room.error) {
         busy = false;
@@ -389,6 +403,7 @@ async function resumeGame(key, inviteInfo) {
       }
       v.id = room.id;
       if (v.s.stage !== 4 || room.s.stage !== 4) v.s = room.s;
+      else v.s.showKey = room.s.showKey;
     } catch {
       busy = false;
       modal(
@@ -426,9 +441,9 @@ async function resumeGame(key, inviteInfo) {
   }
   s.voices ??= [];
   saveProgress();
-  if (s.stage) render();
+  if (s.stage) render(true);
   else invite();
-  if (id && s.stage !== 4) poll();
+  if (id) poll();
   if (s.stage === 2 && draft) writeNote(draft.id, draft.text);
 }
 function leave() {
@@ -445,6 +460,7 @@ function returnToLobby() {
 }
 addEventListener("pagehide", () => {
   saveProgress();
+  if (id && token && !roomGone) api("away").catch(() => {});
   if (
     id &&
     token &&

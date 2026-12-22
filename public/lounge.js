@@ -410,16 +410,10 @@ function dressFan(info) {
     if (panel.dataset.status !== [data.stage, readyNow].join()) {
       panel.dataset.status = [data.stage, readyNow].join();
       get(".fittingHint").textContent = readyNow
-        ? tr(
-            "You’ll join automatically at Stage 4.",
-            "Bạn sẽ tự vào xem ở chặng 4.",
-          )
+        ? tr("You’re on the list!", "Đã giữ chỗ cho bạn!")
         : concert
-          ? tr("The concert is starting!", "Buổi diễn bắt đầu rồi!")
-          : tr(
-              "Tap Ready to join when the band starts.",
-              "Bấm Sẵn sàng để tự vào xem khi ban nhạc diễn.",
-            );
+          ? tr("Showtime!", "Đến giờ diễn!")
+          : tr("Tap “Ready” to join", "Bấm “Sẵn sàng” để xem");
       get(".hallStep").textContent = tr(
         [
           "Waiting for the band",

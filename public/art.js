@@ -503,7 +503,7 @@ function swallows(near) {
     (near ? "" : flight(-105, 6, 0.73, -0.6))
   }</g>`;
 }
-$("#land").innerHTML =
+if ($("#land")) $("#land").innerHTML =
   svg(
     1440,
     500,

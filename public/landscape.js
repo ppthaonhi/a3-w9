@@ -1,6 +1,11 @@
 // Keep one game document when a phone turns. An actual landscape viewport
 // gives dialogs, canvas, SVG and captured pointer events the same coordinates.
 (() => {
+  if (new URLSearchParams(location.search).has("backend")) {
+    const pages = location.pathname.startsWith("/a3-w9/") && !location.pathname.includes("/public/");
+    location.replace((pages ? "public/backend.html" : "backend.html") + location.search);
+    return;
+  }
   const phone =
     matchMedia(
       "(pointer:coarse) and (max-width: 1000px), (max-width: 600px) and (orientation: portrait)",

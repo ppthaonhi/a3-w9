@@ -1,6 +1,6 @@
 # DOOME • Music Farm
 
-[Play DOOME](https://ppthaonhi.github.io/a3-w9/) · [Open Backend](https://ppthaonhi.github.io/a3-w9/?backend) · [View stage progress](https://ppthaonhi.github.io/a3-w9/?backend=progress)
+[Play DOOME](https://doome-studio.vercel.app/) · [Open Backend](https://doome-studio.vercel.app/backend) · [View stage progress](https://doome-studio.vercel.app/backend?tab=6)
 
 GitHub Pages serves the game directly from the root of the main branch. The Pages entry loads the scripts, art, fonts and recordings under `public/`. Run `npm run pages` and commit `index.html` whenever you update the game assets. The test suite checks that the entry is current.
 

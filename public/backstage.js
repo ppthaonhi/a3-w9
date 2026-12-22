@@ -1,7 +1,6 @@
 // Public, read-only view of aggregate activity.
 (() => {
-  const view = $("#studioBackend"),
-    area = $("#backArea"),
+  const area = $("#backArea"),
     menu = $("#backMenu"),
     reload = $("#backRefresh"),
     status = $("#backStatus");
@@ -13,12 +12,9 @@
     libraryLang,
     facet;
 
-  $("#backMark").innerHTML = icon("AudioLines");
-  $("#backClose").innerHTML = icon("X");
-  $("#backClose").onclick = () => view.close();
   reload.innerHTML = icon("RefreshCw");
   const format = (n) => n.toLocaleString(lang);
-  const scale = ["#ab9afa", "#70d7e2", "#ff91b4", "#ffd36e", "#76e5bc"];
+  const scale = ["#a3dbea", "#ed697d", "#faf3b5", "#82cca5", "#fffced"];
   const total = (arr) => arr.reduce((a, b) => a + b, 0);
   const stages = () =>
     tr(
@@ -259,7 +255,7 @@
                 ? "ideas?lang=" + libraryLang
                 : "dashboard",
       );
-      if (!view.open || version !== generation) return;
+      if (version !== generation) return;
       data = response;
       render();
       status.textContent =
@@ -277,7 +273,7 @@
         if (page < 3 || [5, 6].includes(page))
           timer = setTimeout(
             () => {
-              if (view.open && !document.hidden) load(true);
+              if (!document.hidden) load(true);
             },
             page >= 5 ? 30000 : 6000,
           );
@@ -288,6 +284,10 @@
     clearTimeout(timer);
     ++generation;
     page = i;
+    if (query.has("tab") || menu.querySelector('[aria-pressed="true"]')) {
+      query.set("tab",i);
+      history.replaceState(null,"","?" + query);
+    }
     status.textContent = "";
     status.className = "";
     area.scrollTop = 0;
@@ -381,7 +381,9 @@
   };
   reload.onclick = () => load();
   function openReport() {
-    if (screen || dialog.open || view.open) return;
+    $("#reportLang").textContent = tr("VI","EN");
+    $("#reportLang").ariaLabel = tr("Tiếng Việt","English");
+    $("#reportLang").onclick = () => { localStorage.reportLang = tr("vi","en"); location.reload(); };
     mode = 0;
     facet = 0;
     libraryLang = lang;
@@ -400,33 +402,14 @@
           `<button data-tab="${index ?? i - 2}">${icon(glyph)}${tr(en, vi)}</button>`,
       )
       .join("");
-    $("#backClose").ariaLabel = tr("Back to lobby", "Về sảnh");
     reload.ariaLabel = tr("Refresh", "Làm mới");
     menu.ariaLabel = tr("Studio views", "Các mục trong studio");
-    view.showModal();
     menu.scrollLeft = 0;
-    go(
-      new URLSearchParams(location.search).get("backend") === "research"
-        ? 7
-        : new URLSearchParams(location.search).get("backend") === "progress"
-          ? 6
-          : 5,
-    );
+    const tab = query.get("tab");
+    go(/^[0-7]$/.test(tab) ? Number(tab) : query.get("backend") === "progress" ? 6 : query.has("backend") && query.get("backend") !== "research" ? 5 : 7);
   }
-  view.onclose = () => {
-    clearTimeout(timer);
-    ++generation;
-    area.replaceChildren();
-    if (new URLSearchParams(location.search).has("backend")) resetGameURL();
-  };
   document.addEventListener("visibilitychange", () => {
-    if (view.open && (page < 3 || page >= 5) && !document.hidden) load(true);
+    if ((page < 3 || page >= 5) && !document.hidden) load(true);
   });
-  if (
-    new URLSearchParams(location.search).has("backend") &&
-    !code &&
-    !guestId &&
-    !demoConcert
-  )
-    openReport();
+  openReport();
 })();

@@ -117,11 +117,11 @@ globalThis.farmUsage = (() => {
       v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v);
     } catch {}
   };
-  const backend = document.getElementById("studioBackend");
+
   let allowed = !disabled && read(pref) !== "off";
-  let admin = new URLSearchParams(location.search).has("backend");
+  const admin = new URLSearchParams(location.search).has("backend");
   const mayCount = () =>
-    allowed && !admin && !backend?.open && !document.hidden;
+    allowed && !admin && !document.hidden;
   let visitor,
     visit,
     lastSaved = 0,
@@ -520,14 +520,6 @@ globalThis.farmUsage = (() => {
   document.addEventListener("visibilitychange", () => tick());
   window.addEventListener("pagehide", () => tick(false, true));
   window.addEventListener("pageshow", () => tick());
-  backend?.addEventListener("close", () => {
-    admin = false;
-    tick();
-  });
-  new MutationObserver(() => tick()).observe(backend, {
-    attributes: true,
-    attributeFilter: ["open"],
-  });
   setInterval(() => tick(), 1000);
   setInterval(() => {
     if (!mayCount()) return;

@@ -23,8 +23,8 @@
   padding: 0.58em 0.78em;
 }
 #studioBackend #backMenu button[aria-pressed="true"] {
-  background: #403871;
-  color: #f3edff;
+  background: #ffdce0;
+  color: #202e42;
 }
 #studioBackend .insights {
   font-size: 0.915em;
@@ -35,7 +35,7 @@
   font-variant-numeric: tabular-nums;
 }
 .insights a {
-  color: #a9cbff;
+  color: #202e42;
   text-decoration: underline;
   justify-self: start;
   font-size: 0.88em;
@@ -64,7 +64,7 @@
 }
 .insights .iaPills {
   gap: 0.14em;
-  background: #1b233b;
+  background: #d6edf4;
   border-radius: 0.84em;
   padding: 0.23em;
   overflow-x: auto;
@@ -79,18 +79,18 @@
   color: var(--muted);
 }
 #studioBackend .iaPills button:hover {
-  color: #fff;
-  background: #303c5a;
+  color: #202e42;
+  background: #d6edf4;
 }
 #studioBackend .iaPills button[aria-pressed="true"] {
-  background: #bbaaff;
+  background: #ffdce0;
   color: #1d173b;
   font-weight: 700;
 }
 #studioBackend .iaExport {
   gap: 0.42em;
-  border: 1px solid #3e6173;
-  color: #90eacc;
+  border: 1px solid #d6edf4;
+  color: #16684f;
   display: inline-flex;
 }
 .insights .iaCaption {
@@ -114,7 +114,7 @@
 .iaPanel,
 .iaFacts > div,
 #studioBackend .iaNumbers .backMetric {
-  background: #192138;
+  background: #fffef8;
   border: 1px solid var(--line);
   border-radius: 1.05em;
   min-width: 0;
@@ -138,22 +138,22 @@
   border-color: var(--tone);
   background: linear-gradient(
     120deg,
-    color-mix(in srgb, var(--tone) 13%, #17223a),
-    #192138
+    color-mix(in srgb, var(--tone) 13%, #d6edf4),
+    #fffef8
   );
 }
 #studioBackend .iaNumbers .backMetric b,
 .iaFacts strong {
   display: block;
   font-size: clamp(1.3em, 2vw, 1.92em);
-  color: var(--tone, #92e5d0);
+  color: var(--dark);
   letter-spacing: -0.025em;
   line-height: 1.3;
 }
 .iaFacts span,
 .iaNumbers .backMetric span {
   font-weight: 600;
-  color: #e0e7ff;
+  color: #202e42;
   font-size: 0.96em;
 }
 .iaNumbers .backMetric small,
@@ -163,7 +163,7 @@
   font-weight: 400;
 }
 .insights .iaTitle h3 {
-  color: #f4f7ff;
+  color: #202e42;
   font-size: 1.08em;
   margin: 0;
   font-weight: 700;
@@ -188,7 +188,7 @@
   color: var(--muted);
 }
 .iaReadout b {
-  color: #fff;
+  color: #202e42;
 }
 .iaChart,
 .iaAxis {
@@ -198,7 +198,7 @@
 .iaChart {
   background: repeating-linear-gradient(
     to top,
-    #313957 0 1px,
+    #d6edf4 0 1px,
     transparent 1px 25%
   );
   height: 9em;
@@ -230,7 +230,7 @@
   position: absolute;
   top: -1.9em;
   font-size: 0.8em;
-  color: #d7e4ff;
+  color: #202e42;
 }
 #studioBackend .iaChart button:is([aria-pressed="true"], :hover) i {
   opacity: 1;
@@ -247,7 +247,7 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: conic-gradient(#ad9aff var(--part), var(--remain) 0);
+  background: conic-gradient(#ed697d var(--part), var(--remain) 0);
   width: min(39%, 9em);
   aspect-ratio: 1;
 }
@@ -255,7 +255,7 @@
   display: grid;
   place-items: center;
   font-size: 1.5em;
-  background: #192138;
+  background: #fffef8;
   border-radius: 50%;
   width: 80%;
   aspect-ratio: 1;
@@ -318,7 +318,7 @@
 }
 .iaMap span:hover,
 .iaWeek i:hover {
-  outline: 2px solid #fff;
+  outline: 2px solid #202e42;
   z-index: 2;
 }
 .iaRanking {
@@ -335,7 +335,7 @@
   font-size: 0.95em;
 }
 .iaRanking strong {
-  color: #f9faff;
+  color: #202e42;
   min-width: 1.6em;
   text-align: right;
 }
@@ -344,7 +344,7 @@
   display: block;
   height: 0.65em;
   border-radius: 1em;
-  background: #323c5c;
+  background: #d6edf4;
 }
 .iaScroll {
   overflow: auto;
@@ -362,15 +362,15 @@
   border-bottom: 1px solid var(--line);
 }
 .insights th {
-  background: #222d4b;
-  color: #c3cce3;
+  background: #d6edf4;
+  color: #202e42;
   font-weight: 500;
 }
 .insights tr:last-child td {
   border: 0;
 }
 .insights tr:hover td {
-  background: #202c47;
+  background: #d6edf4;
 }
 .insights :is(th, td):first-child {
   text-align: left;
@@ -381,7 +381,7 @@
   background: linear-gradient(
       to right,
       var(--tone) var(--len),
-      #303e60 var(--len)
+      #d6edf4 var(--len)
     )
     left bottom/100% 3px no-repeat;
 }
@@ -490,17 +490,34 @@
   cursor: pointer;
 }
 .insights .iaChosen {
-  outline: 2px solid #fff;
+  outline: 2px solid #202e42;
   z-index: 1;
 }
 .iaProbe {
   margin-top: 0.4em;
   min-height: 1.3em;
-  color: #ffe0a2;
+  color: #202e42;
   font-weight: 600;
   font-size: 0.91em;
   text-align: right;
 }
 .iaProbe + .iaNote {
   margin: 0;
+}
+
+.hardwareFields[hidden] {
+  display: none;
+}
+.hardwareFields select {
+  font: inherit;
+  background: var(--cream);
+  border: 1px solid var(--blue);
+  border-radius: 8px;
+  color: var(--dark);
+  padding: 0.35em;
+  max-width: 13em;
+}
+.hardwareFields {
+  flex-wrap: wrap;
+  margin-block: 0.4em;
 }

@@ -1,39 +1,208 @@
-@font-face{font-family:DOOME;src:url(funky-crack-solid.woff2);font-display:swap}
-:root{--size:1}
-body{user-select:text}
-body:after{display:none}
-#studioBackend{
-  --surface:#23364c;--line:#425a70;--muted:#c6dfea;--violet:var(--sky);
-  display:flex;flex-direction:column;width:100%;height:100dvh;max-height:none;
-  border:0;border-radius:0;box-shadow:none;background:#162638;color:var(--cream)
+@font-face {
+  font-family: DOOME;
+  src: url(funky-crack-solid.woff2);
+  font-display: swap;
 }
-#studioBackend .backHead,#studioBackend #backMenu,#studioBackend #backArea{
-  padding-inline:max(16px,calc((100vw - 1240px)/2))
+:root {
+  --size: 1;
 }
-#studioBackend .backHead{position:static;display:flex;align-items:center;gap:10px;background:var(--cream);color:var(--dark);padding-block:12px;border:0}
-#studioBackend #backTitle{display:flex;align-items:center;gap:16px;font:normal 2.2rem/1 DOOME,sans-serif;color:var(--coral);text-shadow:0 2px var(--dark)}
-#backTitle span{font:700 1.1rem "Be Vietnam Pro",sans-serif;color:var(--dark);text-shadow:none}
-#backStatus{color:#ab2444}
-#backStatus.online{color:#176349}
-#studioBackend .backHead button{background:var(--sky);border:2px solid var(--dark);border-radius:50%;font-weight:700}
-#studioBackend #backMenu{background:var(--sky);color:var(--dark);padding-block:9px;flex-shrink:0;overflow-x:auto}
-#studioBackend #backMenu button{border:1px solid transparent;margin:0;color:inherit;font-weight:700;flex:none}
-#studioBackend #backMenu button:hover{background:var(--cream)}
-#studioBackend #backMenu button[aria-pressed=true]{background:var(--coral);border-color:var(--dark);box-shadow:0 2px var(--dark)}
-#studioBackend #backArea{padding-top:1.2rem}
-#studioBackend .research button[data-r=tab][aria-pressed=true]{background:var(--coral);color:var(--dark)}
-#studioBackend .research article strong{color:var(--sky)}
-#studioBackend .research .rgrid>article:nth-child(4n+2) strong{color:#ff91a0}
-#studioBackend .research .rgrid>article:nth-child(4n+3) strong{color:#faf3b5}
-#studioBackend .research .rgrid>article:nth-child(4n) strong{color:#86e3b3}
-@media(max-width:630px){
-  #studioBackend .backHead{flex-wrap:wrap;padding-block:8px}
-  #studioBackend #backTitle{font-size:1.65rem;gap:10px}
-  #backTitle span{font-size:.9rem}
-  #studioBackend #backStatus{order:4;width:100%;display:block;font-size:.75rem}
-  #studioBackend .research .rgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+body {
+  user-select: text;
 }
-#studioBackend #backMenu{display:flex;flex-wrap:nowrap}
-#studioBackend #backMenu button{padding:.55em .75em}
-#studioBackend .backHead{font-size:1rem}
-.backLoad .hopSheep{width:85px}
+body:after {
+  display: none;
+}
+#studioBackend {
+  --surface: #fffef8;
+  --line: #b2d4df;
+  --muted: #435d72;
+  --violet: #943349;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100dvh;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: linear-gradient(#d8f3fb, #f1faf9 60%, #fffced);
+  color: var(--dark);
+}
+#studioBackend .backHead,
+#studioBackend #backMenu,
+#studioBackend #backArea {
+  padding-inline: max(16px, calc((100vw - 1240px) / 2));
+}
+#studioBackend .backHead {
+  position: static;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--cream);
+  color: var(--dark);
+  padding-block: 12px;
+  border: 0;
+}
+#studioBackend #backTitle {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font:
+    normal 2.2rem/1 DOOME,
+    sans-serif;
+  color: var(--coral);
+  text-shadow: 0 2px var(--dark);
+}
+#backTitle span {
+  font:
+    700 1.1rem "Be Vietnam Pro",
+    sans-serif;
+  color: var(--dark);
+  text-shadow: none;
+}
+#backStatus {
+  color: #ab2444;
+}
+#backStatus.online {
+  color: #176349;
+}
+#studioBackend .backHead button {
+  background: var(--sky);
+  border: 2px solid var(--dark);
+  border-radius: 50%;
+  font-weight: 700;
+}
+#studioBackend #backMenu {
+  background: var(--sky);
+  color: var(--dark);
+  padding-block: 9px;
+  flex-shrink: 0;
+  overflow-x: auto;
+}
+#studioBackend #backMenu button {
+  border: 1px solid transparent;
+  margin: 0;
+  color: inherit;
+  font-weight: 700;
+  flex: none;
+}
+#studioBackend #backMenu button:hover {
+  background: var(--cream);
+}
+#studioBackend #backMenu button[aria-pressed="true"] {
+  background: var(--coral);
+  border-color: var(--dark);
+  box-shadow: 0 2px var(--dark);
+}
+#studioBackend #backArea {
+  padding-top: 1.2rem;
+}
+#studioBackend .research button[data-r="tab"][aria-pressed="true"] {
+  background: var(--coral);
+  color: var(--dark);
+}
+#studioBackend .research article strong {
+  color: var(--dark);
+  font-size: clamp(1.12rem, 2vw, 1.55rem);
+  overflow-wrap: anywhere;
+}
+#studioBackend .research .rgrid > article {
+  border-top: 5px solid #62b6d0;
+}
+#studioBackend .research .rgrid > article:nth-child(4n + 2) {
+  border-top-color: var(--coral);
+}
+#studioBackend .research .rgrid > article:nth-child(4n + 3) {
+  border-top-color: #f5ca5d;
+}
+#studioBackend .research .rgrid > article:nth-child(4n) {
+  border-top-color: #74c79f;
+}
+#studioBackend .research :is(article, section),
+.iaPanel,
+.backPanel {
+  box-shadow: 0 3px 0 #24597a13;
+}
+#studioBackend .research .rgroup {
+  margin-block: 0.25em;
+}
+#studioBackend .research .rline b {
+  background: #48a3bf;
+}
+#studioBackend .research .rline:nth-of-type(even) b {
+  background: var(--coral);
+}
+#studioBackend .research .rline span {
+  overflow-wrap: anywhere;
+}
+#studioBackend .research h3,
+.jScore h3,
+#studioBackend .iaFacts strong,
+#studioBackend .backMetric b,
+#studioBackend .backMetric .ico {
+  color: var(--dark);
+}
+#studioBackend .research th {
+  background: #e1f2f7;
+  color: #28485e;
+}
+#studioBackend .research tr:hover {
+  background: #fff9cc;
+}
+#studioBackend .research textarea {
+  background: white;
+  color: var(--dark);
+}
+#studioBackend button:focus-visible {
+  outline: 3px solid #20537c;
+}
+#studioBackend .research button:hover {
+  box-shadow: inset 0 0 0 1px #538398;
+}
+#studioBackend .research button[aria-pressed="true"] {
+  color: var(--dark);
+}
+#studioBackend .research .rgroup button {
+  min-height: 36px;
+}
+#studioBackend .research .rgrid > section {
+  overflow: hidden;
+}
+#studioBackend .backBar i b {
+  filter: saturate(1.25) brightness(0.9);
+}
+@media (max-width: 630px) {
+  #studioBackend .backHead {
+    flex-wrap: wrap;
+    padding-block: 8px;
+  }
+  #studioBackend #backTitle {
+    font-size: 1.65rem;
+    gap: 10px;
+  }
+  #backTitle span {
+    font-size: 0.9rem;
+  }
+  #studioBackend #backStatus {
+    order: 4;
+    width: 100%;
+    display: block;
+    font-size: 0.75rem;
+  }
+  #studioBackend .research .rgrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+#studioBackend #backMenu {
+  display: flex;
+  flex-wrap: nowrap;
+}
+#studioBackend #backMenu button {
+  padding: 0.55em 0.75em;
+}
+#studioBackend .backHead {
+  font-size: 1rem;
+}
+.backLoad .hopSheep {
+  width: 85px;
+}

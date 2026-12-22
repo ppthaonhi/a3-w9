@@ -14,7 +14,7 @@
 
   reload.innerHTML = icon("RefreshCw");
   const format = (n) => n.toLocaleString(lang);
-  const scale = ["#a3dbea", "#ed697d", "#faf3b5", "#82cca5", "#fffced"];
+  const scale = ["#a3dbea", "#ed697d", "#edbd42", "#61bb91", "#6596bf"];
   const total = (arr) => arr.reduce((a, b) => a + b, 0);
   const stages = () =>
     tr(
@@ -214,7 +214,7 @@
     const value = active?.dataset.value;
     const oldTop = area.scrollTop;
     const offsets = Array.from(
-      area.querySelectorAll(".iaPills,.iaScroll"),
+      area.querySelectorAll(".iaPills,.iaScroll,.rtable"),
       (el) => el.scrollLeft,
     );
     area.innerHTML =
@@ -226,7 +226,7 @@
             ? studioInsights.render(data)
             : [overview, rooms, concerts, library, apiPanel][page]();
     area
-      .querySelectorAll(".iaPills,.iaScroll")
+      .querySelectorAll(".iaPills,.iaScroll,.rtable")
       .forEach((el, i) => (el.scrollLeft = offsets[i] || 0));
     area.scrollTop = oldTop;
     if (filter)
@@ -285,8 +285,8 @@
     ++generation;
     page = i;
     if (query.has("tab") || menu.querySelector('[aria-pressed="true"]')) {
-      query.set("tab",i);
-      history.replaceState(null,"","?" + query);
+      query.set("tab", i);
+      history.replaceState(null, "", "?" + query);
     }
     status.textContent = "";
     status.className = "";
@@ -381,9 +381,12 @@
   };
   reload.onclick = () => load();
   function openReport() {
-    $("#reportLang").textContent = tr("VI","EN");
-    $("#reportLang").ariaLabel = tr("Tiếng Việt","English");
-    $("#reportLang").onclick = () => { localStorage.reportLang = tr("vi","en"); location.reload(); };
+    $("#reportLang").textContent = tr("VI", "EN");
+    $("#reportLang").ariaLabel = tr("Tiếng Việt", "English");
+    $("#reportLang").onclick = () => {
+      localStorage.reportLang = tr("vi", "en");
+      location.reload();
+    };
     mode = 0;
     facet = 0;
     libraryLang = lang;
@@ -406,7 +409,15 @@
     menu.ariaLabel = tr("Studio views", "Các mục trong studio");
     menu.scrollLeft = 0;
     const tab = query.get("tab");
-    go(/^[0-7]$/.test(tab) ? Number(tab) : query.get("backend") === "progress" ? 6 : query.has("backend") && query.get("backend") !== "research" ? 5 : 7);
+    go(
+      /^[0-7]$/.test(tab)
+        ? Number(tab)
+        : query.get("backend") === "progress"
+          ? 6
+          : query.has("backend") && query.get("backend") !== "research"
+            ? 5
+            : 7,
+    );
   }
   document.addEventListener("visibilitychange", () => {
     if ((page < 3 || page >= 5) && !document.hidden) load(true);

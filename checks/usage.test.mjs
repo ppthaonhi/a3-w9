@@ -113,6 +113,7 @@ test("Client collects one load across stages and reports only coarse cells, igno
   assert.equal(a.duration, 4000);
   assert.deepEqual(a.cells, { t0: 1, t239: 1 });
   assert.deepEqual(a.targets, { sheep: 2 });
+  assert.deepEqual(a.evidence.actions.targets.sheep,[0,2]);
   assert.deepEqual(a.features, { add: 1 });
   assert(!JSON.stringify(b.calls).includes("Mozilla"));
 });

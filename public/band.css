@@ -170,18 +170,18 @@
   display: none;
 }
 #studioBackend {
-  --violet: #bcadff;
-  --muted: #b8c2dc;
-  --line: #333e5c;
-  --surface: #192138;
+  --violet: #ed697d;
+  --muted: #202e42;
+  --line: #d6edf4;
+  --surface: #fffef8;
   width: min(1100px, 94vw);
   height: min(754px, 90dvh);
   max-width: none;
   max-height: none;
-  border: 2px solid #4a527b;
+  border: 2px solid #d6edf4;
   text-align: left;
-  color: #f7f8ff;
-  background: #0f1426;
+  color: #202e42;
+  background: #fffef8;
   box-shadow: 0 20px 60px #1b21424d;
   padding: 0;
   overflow: hidden;
@@ -205,8 +205,8 @@
 }
 #studioBackend button:hover,
 #studioBackend button[aria-pressed="true"] {
-  background: #39345e;
-  color: #ded4ff;
+  background: #ffdce0;
+  color: #202e42;
   scale: 1;
 }
 #studioBackend button:focus-visible {
@@ -228,7 +228,7 @@
 .backHead {
   padding: 1em 1.4em;
   border-bottom: 1px solid var(--line);
-  background: #161d32;
+  background: #fffef8;
 }
 #backTitle {
   font-size: 1.27em;
@@ -241,8 +241,8 @@
   color: var(--muted);
 }
 #backMark {
-  background: #a490ff;
-  color: #1b1830;
+  background: #202e42;
+  color: #d6edf4;
   padding: 0.55em;
   display: flex;
   border-radius: 13px;
@@ -253,10 +253,10 @@
 }
 #backStatus {
   font-size: 0.84em;
-  color: #ff95b4;
+  color: #202e42;
 }
 #backStatus.online {
-  color: #83e7c9;
+  color: #16684f;
 }
 #backStatus.online:before {
   content: "";
@@ -285,7 +285,7 @@
 #studioBackend #backMenu button:last-child {
   margin-left: auto;
   color: var(--violet);
-  border: 1px solid #7164a9;
+  border: 1px solid #202e42;
 }
 #backArea {
   flex: 1;
@@ -293,7 +293,7 @@
   overflow: auto;
   padding: 0.25em 1.4em 1.45em;
   scrollbar-width: thin;
-  scrollbar-color: #7482a6 #1b2341;
+  scrollbar-color: #202e42 #d6edf4;
   overscroll-behavior: contain;
 }
 
@@ -342,7 +342,7 @@
 .backMetric .ico {
   grid-column: 2;
   grid-row: 1;
-  color: var(--accent);
+  color: var(--dark);
   width: 1.6em;
   height: 1.6em;
 }
@@ -368,7 +368,7 @@
 .backFilter {
   width: max-content;
   padding: 3px;
-  background: #10172a;
+  background: #d6edf4;
   border-radius: 0.7em;
   gap: 0;
   font-size: 0.84em;
@@ -378,8 +378,8 @@
   padding: 0.37em 0.7em;
 }
 #studioBackend .backFilter [aria-pressed="true"] {
-  background: #494078;
-  color: white;
+  background: #ffdce0;
+  color: var(--dark);
 }
 .backBar {
   display: grid;
@@ -397,17 +397,17 @@
 .backBar b {
   display: block;
   height: 0.84em;
-  background: #303955;
+  background: #d6edf4;
   border-radius: 0.3em;
 }
 .backBar strong {
   text-align: right;
-  color: #fff;
+  color: #202e42;
 }
 .backRing {
   width: 10em;
   aspect-ratio: 1;
-  background: conic-gradient(#ab9afa var(--arc), #70d7e2 0);
+  background: conic-gradient(#ed697d var(--arc), #70d7e2 0);
   border-radius: 50%;
   padding: 1em;
   margin: 1.2em auto;
@@ -438,7 +438,7 @@
   display: inline-block;
   width: 10px;
   height: 10px;
-  background: #ab9afa;
+  background: #ed697d;
   border-radius: 50%;
   margin-right: 6px;
 }
@@ -447,7 +447,7 @@
 }
 .backLegend b {
   margin-left: 5px;
-  color: #fff;
+  color: #202e42;
 }
 .backSummary {
   padding-top: 1em;
@@ -456,7 +456,7 @@
   margin-bottom: 0;
 }
 .backSummary b {
-  color: #76e5bc;
+  color: #16684f;
 }
 .backSplit.backShows {
   grid-template-columns: 1fr 1.55fr;
@@ -471,7 +471,7 @@
 }
 .backCheers b {
   display: block;
-  color: #fff;
+  color: #202e42;
   font-size: 1.5em;
 }
 .backCheers svg {
@@ -485,14 +485,14 @@
   white-space: pre-line;
   overflow-wrap: anywhere;
   border-radius: 13px;
-  background: #232e49;
+  background: #d6edf4;
   padding: 1em;
-  color: #d5ddf1;
+  color: #202e42;
 }
 .backList strong {
   display: block;
   margin-bottom: 0.4em;
-  color: #b9aeff;
+  color: #202e42;
 }
 .backEndpoint {
   border-bottom: 1px solid var(--line);
@@ -502,24 +502,24 @@
 }
 .backEndpoint b {
   font-size: 0.86em;
-  color: #83e7c9;
+  color: #16684f;
 }
 #studioBackend .backEndpoint button,
 .backLoad button {
   margin-left: auto;
-  background: #39345e;
-  color: #ded4ff;
+  background: #ffdce0;
+  color: #202e42;
   padding: 0.42em 0.86em;
 }
 #studioBackend .backLoad button {
   margin: 0;
 }
 #backResult {
-  background: #11182b;
+  background: #fffef8;
   cursor: text;
   user-select: text;
   overflow: auto;
-  color: #8ce9c7;
+  color: #16684f;
   padding: 1.2em;
   border-radius: 14px;
   max-height: 32vh;

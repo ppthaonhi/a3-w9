@@ -38,7 +38,7 @@ const studioInsights = (() => {
     `<button type="button" data-filter="${key}" data-value="${id}" aria-pressed="${on}">${text}</button>`;
   const group = (key, items) =>
     `<div class="iaPills">${items.map(([k, text]) => chip(key, k, text, String(state[key]) === String(k))).join("")}</div>`;
-  const palette = ["#ad9aff", "#73dbea", "#ffd675", "#f990b2", "#7de5be"];
+  const palette = ["#ed697d", "#57aeca", "#efbe45", "#6994c2", "#65bd96"];
   const metricTitles = () => ({
     visitors: l("Visitors", "Khách truy cập"),
     views: l("Page views", "Lượt xem trang"),

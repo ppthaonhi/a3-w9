@@ -64,7 +64,7 @@ export async function collect(store, b, now = Date.now()) {
       return false;
   }
   const n = total(features, (k) => known(names, k));
-  const detail = evidence(b.evidence);
+  const detail = evidence(b.evidence, targets, features);
   if (
     ![id, visitor, visit].every(key) ||
     !known(areas, area) ||

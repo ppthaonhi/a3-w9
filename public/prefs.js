@@ -74,6 +74,16 @@ function settings() {
     <label class="settingRow">${tr("Emote sound", "Âm thanh khi thả biểu cảm")}<input type="checkbox" id="emoteSound" ${prefs.emoteSound ? "checked" : ""} onchange="setMusicOption('emoteSound',this.checked)"></label>
  </div><div class="sourceLinks">
  <label class="privacyOpt"><input type="checkbox" ${globalThis.farmUsage?.enabled() ? "checked" : ""} ${globalThis.farmUsage?.disabled ? "disabled" : ""} onchange="farmUsage.change(this.checked)">${tr("Share usage statistics", "Chia sẻ thống kê sử dụng")}</label>
+ <span class="hardwareFields privacyOpt" ${globalThis.farmUsage?.enabled() ? "" : "hidden"}>
+ ${["brand", ...(globalThis.farmUsage?.device === "desktop" ? ["kind"] : [])]
+   .map((k) => {
+     const title =
+       k === "brand"
+         ? tr("Brand (optional)", "Hãng máy (tuỳ chọn)")
+         : tr("Type (optional)", "Loại máy (tuỳ chọn)");
+     return `<select aria-label="${title}" onchange="farmUsage.hardware('${k}',this.value)"><option value="">${title}</option>${(k === "brand" ? doomeMetrics.dimensions.brand : ["Laptop", "PC"]).map((v) => `<option ${farmUsage.selected(k) === v ? "selected" : ""} value="${v}">${v === "PC" ? tr("Desktop PC", "Máy bàn") : v === "Other" ? tr("Other", "Khác") : v}</option>`).join("")}</select>`;
+   })
+   .join("")}</span>
  <a href="${farmHost.asset("privacy.txt")}" target="_blank" rel="noopener">${tr("Privacy", "Quyền riêng tư")}</a>
  <a href="${farmHost.asset("credits.txt")}" target="_blank">${tr("Credits", "Nguồn tham khảo")}</a></div>`,
   );

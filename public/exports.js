@@ -140,7 +140,7 @@ function openDownloads(song) {
     tr("Download", "Tải xuống"),
     `<div class="fileMenu">
     <div class="exportHead"><div>${song.cover}</div><div><strong>${esc(song.title)}</strong><small>${song.form.style.name} · ${song.form.bpm} BPM</small></div></div>
-    <div class="exportList">${items.map((item, i) => `<button type="button" class="${item.cl}" data-file="${i}"><span>${icon(item.glyph)}</span><strong>${item.title}</strong><small>${item.ext.toUpperCase()}</small>${icon("Download")}</button>`).join("")}</div>
+    <div class="exportList">${items.map((item, i) => `<button type="button" class="${item.cl}" data-file="${i}" data-export-key="file_${item.name}_${item.ext}"><span>${icon(item.glyph)}</span><strong>${item.title}</strong><small>${item.ext.toUpperCase()}</small>${icon("Download")}</button>`).join("")}</div>
     <div class="fileResult" aria-live="polite"></div></div>`,
   );
   dialog.scrollTop = 0;

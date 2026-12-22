@@ -316,3 +316,30 @@ test("Lobby omits the backend shortcut and retains the audience control", async 
     "/?backend=research",
   );
 });
+
+test("Click counts survive legacy batches, timed presses and declared hardware stay distinct", async () => {
+  const { send, request } = fixture();
+  const detail = {
+    version: "R49",
+    kind: "Laptop",
+    reported: true,
+    brand: "Dell",
+    hour: 18,
+    actions: {
+      targets: { sheep: [6000, 2, 240, 2], injected: [123, 1] },
+      features: { add: [4200, 1], sheep: [55, 80] },
+    },
+  };
+  await send(batch(11, { device: "desktop", evidence: detail }));
+  await send(batch(12, { area: "editor" }));
+  const report = await (await request("/research")).json();
+  assert.equal(report.hardware.Laptop.Dell.reported, 1);
+  assert.equal(report.interactions[2].clicks, 2);
+  assert.equal(report.interactions[2].targets.sheep.timed, 0);
+  const a = report.interactions[1];
+  assert.equal(a.targets.sheep.hours[18], 2);
+  assert.equal(a.targets.sheep.hold, 240);
+  assert.equal(a.features.add.ms, 4200);
+  assert.equal(a.features.sheep.timed, 0);
+  assert.ok(!JSON.stringify(report).includes("injected"));
+});

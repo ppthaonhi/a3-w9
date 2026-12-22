@@ -1,12 +1,35 @@
 import "../public/metrics.js";
 const { dimensions, signals, timings, questions } = globalThis.doomeMetrics;
 const valid = (x, limit) => Number.isInteger(x) && x >= 0 && x <= limit;
-export function evidence(e) {
+export function evidence(e, targets = {}, features = {}) {
   if (!e || !/^R[0-9]{1,4}$/.test(e.version) || typeof e.version !== "string")
     return null;
   const r = { version: e.version, counts: {}, times: {} };
   for (const [k, v] of Object.entries(dimensions))
     r[k] = v.includes(e[k]) ? e[k] : "Unknown";
+  if (["PC", "Laptop"].includes(e.kind)) r.kind = e.kind;
+  if (e.reported === true && r.brand !== "Unknown") r.reported = true;
+  if (valid(e.hour, 23) && e.actions) {
+    r.hour = e.hour;
+    r.actions = { targets: {}, features: {} };
+    for (const [kind, map] of Object.entries({ targets, features })) {
+      for (const [key, n] of Object.entries(map || {})) {
+        if (!Object.hasOwn(doomeMetrics.names, key) || !valid(n, 500) || !n)
+          continue;
+        const a = e.actions[kind]?.[key];
+        if (!Array.isArray(a) || a[1] !== n || !valid(a[0], n * 86400000))
+          continue;
+        const out = (r.actions[kind][key] = [a[0], n]);
+        if (
+          kind === "targets" &&
+          valid(a[3], n) &&
+          a[3] &&
+          valid(a[2], 30000 * a[3])
+        )
+          out.push(a[2], a[3]);
+      }
+    }
+  }
   r.model =
     typeof e.model === "string" &&
     /^(?:SM-[A-Z0-9]{3,10}|Pixel [0-9]{1,2}a?(?: Pro| XL| Fold)?|(?:CPH|RMX)\d{4}|(?:Redmi|POCO) [A-Za-z0-9 ]{2,16})$/.test(
@@ -73,6 +96,11 @@ export async function research(store, params, now = Date.now()) {
     Math.floor((now + 25200000) / 86400000) * 86400000 -
     25200000 -
     (days - 1) * 86400000;
+  const interactions = Array.from({ length: 6 }, () => ({
+    clicks: 0,
+    targets: {},
+    features: {},
+  }));
   const versions = {},
     devices = {},
     platforms = {},
@@ -93,7 +121,7 @@ export async function research(store, params, now = Date.now()) {
     truncated = false;
   while (true) {
     const page = await store.all(
-      `SELECT id,at,device,browser,visitor,visit,area,play_key,stage,mode,duration,features,touch,mouse,finished,evidence
+      `SELECT id,at,device,browser,visitor,visit,area,play_key,stage,mode,duration,clicks,targets,features,touch,mouse,finished,evidence
  FROM visit_activity WHERE at>=? AND (at<? OR (at=? AND id<?)) AND (?='all' OR device=?)
  ORDER BY at DESC,id DESC LIMIT 500`,
       start,
@@ -146,6 +174,38 @@ export async function research(store, params, now = Date.now()) {
       }
       if (mode !== "all" && row.mode !== mode) continue;
       for (const [k, v] of Object.entries(f)) bump(features, k, v);
+      const stage =
+        row.stage ||
+        ({ chords: 1, lyrics: 2, editor: 2, bass: 3, concert: 4, lobby: 0 }[
+          row.area
+        ] ??
+          5);
+      const section = interactions[stage];
+      section.clicks += row.clicks || 0;
+      for (const [kind, map] of Object.entries({
+        targets: JSON.parse(row.targets || "{}"),
+        features: f,
+      })) {
+        for (const [key, n] of Object.entries(map)) {
+          if (!Object.hasOwn(doomeMetrics.names, key) || !n) continue;
+          const entry = (section[kind][key] ??= {
+            n: 0,
+            ms: 0,
+            timed: 0,
+            hold: 0,
+            released: 0,
+            hours: {},
+          });
+          entry.n += n;
+          const timing = e?.actions?.[kind]?.[key];
+          if (!timing) continue;
+          entry.ms += timing[0];
+          entry.timed += timing[1];
+          entry.hold += timing[2] || 0;
+          entry.released += timing[3] || 0;
+          bump(entry.hours, e.hour, timing[1]);
+        }
+      }
       if (!e) continue;
       instrumented++;
       since = row.at;
@@ -177,6 +237,19 @@ export async function research(store, params, now = Date.now()) {
     cursor = page.at(-1).at;
     last = page.at(-1).id;
   }
+  const hardware = {};
+  for (const v of visitors.values()) {
+    const kind = v.device === "desktop" ? v.kind || "Computer" : v.device;
+    const types = (hardware[kind] ??= {});
+    const counts = (types[v.brand] ??= {
+      reported: 0,
+      detected: 0,
+      unknown: 0,
+    });
+    counts[
+      v.brand === "Unknown" ? "unknown" : v.reported ? "reported" : "detected"
+    ]++;
+  }
   const breakdown = {};
   for (const k of [
     "device",
@@ -195,7 +268,10 @@ export async function research(store, params, now = Date.now()) {
           delete bucket[key];
           bump(bucket, "Other", n);
         }
-    breakdown[k] = rank(bucket);
+    breakdown[k] =
+      k === "brand"
+        ? Object.entries(bucket).sort((a, b) => b[1] - a[1])
+        : rank(bucket);
   }
   const guitar = {
       chords: {},
@@ -314,6 +390,8 @@ export async function research(store, params, now = Date.now()) {
     truncated,
     visitors: visitors.size,
     breakdown,
+    hardware,
+    interactions,
     input,
     versions,
     devices,

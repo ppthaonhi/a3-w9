@@ -34,6 +34,28 @@ globalThis.farmUsage = (() => {
                 ? "Safari"
                 : "Other";
   const controls = [
+    ["startSolo", ".startSolo"],
+    ["changeMode", ".backMode"],
+    ["newInvite", ".rollInvite"],
+    ["rollName", "[data-roll=name]"],
+    ["rollSong", "[data-roll=title]"],
+    ["slow", ".tempoSteps button:first-child"],
+    ["fast", ".tempoSteps button:last-child"],
+    ["autoTempo", ".tempoAuto"],
+    ["confirmDraft", ".confirmTake"],
+    ["cancelDraft", ".cancelTake"],
+    ["applyIdea", ".useLine"],
+    ["nextIdea", ".nextIdea"],
+    ["words", ".swapWords"],
+    ["startQueue", ".startQueue"],
+    ["newTrack", ".nextSong"],
+    ["endLobby", ".endLobby"],
+    ["copySong", ".copySong"],
+    ["sendSong", ".sendSong"],
+    ["publishSong", ".publish"],
+    ["passDone", ".passDone"],
+    ["retryTicket", ".retryTicket"],
+
     ["create", ".menu>.primary"],
     ["solo", ".soloMode"],
     ["duo", ".duoMode"],
@@ -98,6 +120,22 @@ globalThis.farmUsage = (() => {
   const targets = controls.map(([, selector]) => selector).join(",");
   function target(el) {
     const node = el.closest(targets);
+    if (
+      node?.dataset?.exportKey?.startsWith("file_") &&
+      Object.hasOwn(doomeMetrics.names, node.dataset.exportKey)
+    )
+      return node.dataset.exportKey;
+    if (/^([0-3])$/.test(node?.dataset?.string))
+      return "bassString" + node.dataset.string;
+    for (const [attr, prefix] of [
+      ["tool", "tool_"],
+      ["emote", "emote_"],
+      ["style", "guitar_"],
+      ["id", "genre_"],
+    ]) {
+      const key = prefix + node?.dataset?.[attr];
+      if (Object.hasOwn(doomeMetrics.names, key)) return key;
+    }
     return node
       ? controls.find(([, selector]) => node.matches(selector))[0]
       : "surface";
@@ -120,8 +158,7 @@ globalThis.farmUsage = (() => {
 
   let allowed = !disabled && read(pref) !== "off";
   const admin = new URLSearchParams(location.search).has("backend");
-  const mayCount = () =>
-    allowed && !admin && !document.hidden;
+  const mayCount = () => allowed && !admin && !document.hidden;
   let visitor,
     visit,
     lastSaved = 0,
@@ -151,21 +188,41 @@ globalThis.farmUsage = (() => {
                   ? "Linux"
                   : "Unknown";
   let model = "Unknown";
-  const family = () =>
-    /^(iOS|iPadOS|macOS)$/.test(os)
-      ? "Apple"
-      : /SM-|Samsung/i.test(model + " " + ua)
-        ? "Samsung"
-        : /Pixel/.test(model + " " + ua)
-          ? "Google"
-          : /Redmi|POCO|Xiaomi/i.test(model + " " + ua)
-            ? "Xiaomi"
-            : /CPH\d/.test(model)
-              ? "Unknown"
-              : dims.brand
-                  .slice(3)
-                  .find((b) => ua.toLowerCase().includes(b.toLowerCase())) ||
-                "Unknown";
+  const selected = (k) => (allowed ? read("doome.hardware." + k) : null);
+  function family() {
+    const manual = selected("brand");
+    if (dims.brand.includes(manual)) return manual;
+    if (/^(iOS|iPadOS|macOS)$/.test(os)) return "Apple";
+    const hint = model + " " + ua;
+    if (/\bSM-|\bSamsung\b/i.test(hint)) return "Samsung";
+    if (/\bPixel\b/i.test(hint)) return "Google";
+    if (/Redmi|POCO|Xiaomi/i.test(hint)) return "Xiaomi";
+    if (/\bRMX\d{4}/.test(hint)) return "Realme";
+    // CPH identifiers occur on both OPPO and OnePlus phones.
+    return (
+      dims.brand.find(
+        (b) =>
+          !["Other", "Microsoft", "Google", "Apple"].includes(b) &&
+          new RegExp("\\b" + b + "\\b", "i").test(hint),
+      ) || "Unknown"
+    );
+  }
+  const hardware = () =>
+    device !== "desktop"
+      ? device
+      : ["Laptop", "PC"].includes(selected("kind"))
+        ? selected("kind")
+        : "Computer";
+  const clockHour = () => Math.floor((Date.now() + 25200000) / 3600000) % 24;
+  let stageMs = 0,
+    scope = "",
+    held = new Map();
+  function logTime(kind, key) {
+    const item = (batch.evidence.actions[kind][key] ??= [0, 0]);
+    item[0] += Math.min(stageMs, 86400000);
+    item[1]++;
+    return item;
+  }
   function dimensions() {
     const w =
         (window.frameElement ? window.parent : window)?.innerWidth ||
@@ -177,6 +234,10 @@ globalThis.farmUsage = (() => {
       version: doomeMetrics.release,
       os,
       brand: family(),
+      kind: hardware(),
+      reported: !!selected("brand"),
+      hour: clockHour(),
+      actions: { targets: {}, features: {} },
       model,
       size: dims.size[
         [360, 400, 600, 900, 1280, Infinity].findIndex((n) => w < n)
@@ -369,10 +430,15 @@ globalThis.farmUsage = (() => {
       visible = mayCount() && !ending;
     if (shown && batch) {
       const elapsed = Math.min(now, awakeUntil) - last;
-      if (elapsed > 0) batch.duration += Math.min(elapsed, 25000);
+      if (elapsed > 0) {
+        const delta = Math.min(elapsed, 25000);
+        batch.duration += delta;
+        stageMs += delta;
+      }
     }
     last = now;
     if (!visible) {
+      held.clear();
       if (shown) flush(true);
       shown = false;
       return;
@@ -393,9 +459,16 @@ globalThis.farmUsage = (() => {
         screen < 4 && document.querySelector("dialog[open] .playerPoll")
           ? undefined
           : playingKey();
+    const section =
+      visit + ":" + (play || "") + ":" + (spectator ? "guest" : screen);
+    if (section !== scope) {
+      scope = section;
+      stageMs = 0;
+    }
     if (
       batch &&
-      (batch.area !== key ||
+      (batch.evidence.hour !== clockHour() ||
+        batch.area !== key ||
         batch.play !== play ||
         (play && batch.stage !== screen) ||
         batch.visit !== visit ||
@@ -436,6 +509,7 @@ globalThis.farmUsage = (() => {
     if (!mayCount() || !Object.hasOwn(doomeMetrics.names, key)) return;
     tick(true);
     bump(batch.features, key);
+    logTime("features", key);
     if (batch.features[key] >= 150) flush();
   }
   function point(e) {
@@ -460,7 +534,13 @@ globalThis.farmUsage = (() => {
     const channel =
       e.pointerType === "mouse" ? "m" : e.pointerType === "touch" ? "t" : "p";
     bump(batch.cells, channel + (row * 20 + col));
-    bump(batch.targets, target(e.target));
+    const key = target(e.target);
+    bump(batch.targets, key);
+    held.set(e.pointerId, {
+      at: Date.now(),
+      batch,
+      item: logTime("targets", key),
+    });
     batch.clicks++;
     if (e.pointerType === "touch") batch.touch++;
     if (e.pointerType === "mouse") batch.mouse++;
@@ -480,7 +560,16 @@ globalThis.farmUsage = (() => {
       )
     )
       return;
-    const key = target(e.target);
+    let key = target(e.target);
+    if (key.startsWith("tool_")) key = "ideas";
+    if (key.startsWith("emote_")) key = "emote";
+    if (
+      key.startsWith("file_") ||
+      key.startsWith("bassString") ||
+      key.startsWith("guitar_") ||
+      key.startsWith("genre_")
+    )
+      return;
     if (
       ![
         "button",
@@ -499,6 +588,24 @@ globalThis.farmUsage = (() => {
       feature(key);
   }
   document.addEventListener("pointerdown", point, true);
+  document.addEventListener(
+    "pointercancel",
+    (e) => held.delete(e.pointerId),
+    true,
+  );
+  document.addEventListener(
+    "pointerup",
+    (e) => {
+      const h = held.get(e.pointerId);
+      held.delete(e.pointerId);
+      if (!h || !e.isTrusted || !mayCount() || h.batch !== batch) return;
+      const ms = Date.now() - h.at;
+      if (ms < 0 || ms > 30000) return;
+      h.item[2] = (h.item[2] || 0) + ms;
+      h.item[3] = (h.item[3] || 0) + 1;
+    },
+    true,
+  );
   document.addEventListener("click", activate, true);
   const wake = () => {
     if (mayCount()) tick(true);
@@ -533,6 +640,10 @@ globalThis.farmUsage = (() => {
     allowed = value && !disabled;
     if (!allowed) {
       queue = [];
+      held.clear();
+      scope = "";
+      write("doome.hardware.brand", null);
+      write("doome.hardware.kind", null);
       model = "Unknown";
       waitAt = stageStart = null;
       batch = undefined;
@@ -590,11 +701,25 @@ globalThis.farmUsage = (() => {
       saveProgress();
       tick();
     },
+    selected,
+    hardware(k, v) {
+      if (!allowed || !["brand", "kind"].includes(k)) return;
+      write("doome.hardware." + k, v || null);
+      tick(true);
+      if (batch)
+        Object.assign(batch.evidence, {
+          brand: family(),
+          kind: hardware(),
+          reported: !!selected("brand"),
+        });
+    },
     enabled: () => allowed,
     disabled,
     change(value) {
       write(pref, value ? "on" : "off");
       enable(value);
+      const fields = document.querySelector(".hardwareFields");
+      if (fields) fields.hidden = !allowed;
     },
   };
 })();

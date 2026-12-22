@@ -1,6 +1,18 @@
 // Aggregate evidence on screen and in exports. Review notes stay on this device.
 const studioResearch = (() => {
-  const state = { days: "7", device: "all", mode: "all", tab: "guitar" };
+  const state = {
+    days: "7",
+    device: "all",
+    mode: "all",
+    tab:
+      new URLSearchParams(location.search).get("view") === "devices"
+        ? "devices"
+        : new URLSearchParams(location.search).get("view") === "clicks"
+          ? "clicks"
+          : "guitar",
+    section: "all",
+    sort: "desc",
+  };
   const L = (s) => {
     const [en, vi] = s.split("|");
     return tr(en, vi || en);
@@ -8,6 +20,7 @@ const studioResearch = (() => {
   const labels = {
     guitar: "Guitar",
     devices: "Devices|Thiết bị",
+    clicks: "Clicks & timing|Lượt bấm & thời gian",
     steps: "Journey|Hành trình",
     tech: "Performance|Hiệu năng",
     fans: "Audience|Khán giả",
@@ -122,6 +135,148 @@ const studioResearch = (() => {
       true,
     );
   }
+  const sections = [
+    "Lobby|Sảnh",
+    "1 · Chords|1 · Hợp âm",
+    "2 · Lyrics|2 · Lời",
+    "3 · Bass",
+    "4 · Concert|4 · Biểu diễn",
+    "Other screens|Màn khác",
+  ];
+  function clicks(d) {
+    if (!d.interactions)
+      return tip("Waiting for the new report|Đang chờ báo cáo mới");
+    const all = d.interactions;
+    const selected =
+      state.section === "all" ? all : [all[Number(state.section)]];
+    function combine(kind) {
+      const totals = {};
+      for (const a of selected)
+        for (const [k, x] of Object.entries(a[kind])) {
+          const t = (totals[k] ??= {
+            n: 0,
+            ms: 0,
+            timed: 0,
+            hold: 0,
+            released: 0,
+            hours: {},
+          });
+          for (const field of ["n", "ms", "timed", "hold", "released"])
+            t[field] += x[field];
+          for (const [h, n] of Object.entries(x.hours))
+            t.hours[h] = (t.hours[h] || 0) + n;
+        }
+      return Object.entries(totals).sort((a, b) => b[1].n - a[1].n);
+    }
+    const targets = combine("targets"),
+      features = combine("features");
+    const ranked = targets.filter(([k]) => !["button", "surface"].includes(k));
+    function highlight(title, index) {
+      const n = ranked.at(index)?.[1].n;
+      const tied = ranked.filter(([, v]) => v.n === n);
+      return card(
+        title,
+        tied.length
+          ? (doomeMetrics.names[tied[0][0]]
+              ? tr(...doomeMetrics.names[tied[0][0]])
+              : tied[0][0]) + (tied.length > 1 ? " +" + (tied.length - 1) : "")
+          : "—",
+        n ? num(n) + tr(" presses", " lượt") : "",
+      );
+    }
+    function rows(items, physical) {
+      const head = [
+        "Control|Thao tác",
+        "Count|Lượt",
+        "Timed|Có giờ",
+        "Avg. elapsed|TB từ lúc vào",
+        "Peak hour · VN|Giờ cao điểm",
+      ];
+      if (physical) head.push("Mean hold|Giữ TB", "Releases|Lượt thả");
+      if (!items.length) return tip("No activity yet|Chưa có thao tác");
+      return table(
+        head,
+        (state.sort === "asc" ? items.slice().reverse() : items).map(
+          ([key, x]) => {
+            const peak = Math.max(0, ...Object.values(x.hours));
+            const hours = Object.keys(x.hours).filter(
+              (h) => x.hours[h] === peak,
+            );
+            const name = doomeMetrics.names[key]
+              ? tr(...doomeMetrics.names[key])
+              : key;
+            const hour = peak
+              ? hours[0].padStart(2, "0") +
+                ":00" +
+                (hours.length > 1 ? " +" + (hours.length - 1) : "")
+              : "—";
+            return [
+              name,
+              num(x.n),
+              num(x.timed),
+              x.timed ? fmt(x.ms / x.timed) : "—",
+              hour,
+              ...(physical
+                ? [x.released ? fmt(x.hold / x.released) : "—", num(x.released)]
+                : []),
+            ];
+          },
+        ),
+      );
+    }
+    const hours = Array.from({ length: 24 }, (_, h) => [
+      String(h).padStart(2, "0") + ":00",
+      sum(targets.map(([, x]) => x.hours[h] || 0)),
+    ]);
+    return (
+      all
+        .slice(1, 5)
+        .map((x, i) => card(sections[i + 1], num(x.clicks), "Presses|Lượt bấm"))
+        .join("") +
+      box(
+        "Explore a stage|Xem theo chặng",
+        buttons("section", { all: "All screens|Tất cả", ...sections }) +
+          tip(
+            "Stage totals include menus during tracked runs and taps on the background. Guest screens and unassigned menus are separate.|Tổng từng chặng gồm cả chạm nền và menu trong lượt chơi. Màn khách và menu chưa xác định chặng được tính riêng.",
+          ),
+        true,
+      ) +
+      card(
+        "Total presses|Tổng lượt bấm",
+        num(sum(selected.map((x) => x.clicks))),
+      ) +
+      highlight("Most pressed|Bấm nhiều nhất", 0) +
+      highlight("Least pressed|Bấm ít nhất", -1) +
+      card(
+        "Feature uses|Lượt dùng tính năng",
+        num(sum(features.map(([, x]) => x.n))),
+      ) +
+      box(
+        "Buttons & touch targets|Nút và vùng chạm",
+        buttons("sort", {
+          desc: "Most first|Nhiều trước",
+          asc: "Least first|Ít trước",
+        }) +
+          tip(
+            "Ranked among named controls with at least one press. +N indicates ties. Times start at stage entry, excluding idle and hidden time. Hold uses completed presses in one batch.|Xếp hạng các nút đã nhận diện có ít nhất một lần bấm. +N là số nút đồng hạng. Thời gian tính từ lúc vào chặng, trừ thời gian nghỉ và ẩn tab. Thời gian giữ chỉ tính lần nhấn và thả trong cùng gói.",
+          ) +
+          rows(targets, true),
+        true,
+      ) +
+      box(
+        "Feature use|Sử dụng tính năng",
+        tip(
+          "An action may trigger several features. Timing begins with R49. Hours use UTC+7.|Một thao tác có thể kích hoạt nhiều tính năng. Thời gian bắt đầu ghi từ R49, theo giờ Việt Nam.",
+        ) + rows(features, false),
+        true,
+      ) +
+      box(
+        "Presses by hour · UTC+7|Lượt bấm theo giờ Việt Nam",
+        bars(hours.filter(([, n]) => n)),
+        true,
+      )
+    );
+  }
   function content(d, tab) {
     const {
       guitar: g,
@@ -201,8 +356,46 @@ const studioResearch = (() => {
           ) +
           answers("goal")
         );
+      case "clicks":
+        return clicks(d);
       case "devices":
         return (
+          box(
+            "Device & brand · browsers|Thiết bị và hãng · số trình duyệt",
+            tip(
+              "Players can specify their brand and computer type in Settings. Unidentified computers include both laptops and desktop PCs.|Người chơi có thể chọn hãng và loại máy trong Cài đặt. Máy tính chưa rõ loại gồm cả laptop và máy bàn.",
+            ) +
+              table(
+                [
+                  "Device|Thiết bị",
+                  "Brand|Hãng",
+                  "Total|Tổng",
+                  "Detected|Nhận diện",
+                  "Self-reported|Tự chọn",
+                  "Unknown|Chưa rõ",
+                ],
+                Object.entries(d.hardware || {})
+                  .flatMap(([k, brands]) =>
+                    Object.entries(brands).map(([b, n]) => [
+                      k === "Computer"
+                        ? tr(
+                            "Computer · unspecified",
+                            "Máy tính · chưa rõ loại",
+                          )
+                        : k === "PC"
+                          ? tr("Desktop PC", "Máy bàn")
+                          : label(k),
+                      label(b),
+                      n.detected + n.reported + n.unknown,
+                      n.detected,
+                      n.reported,
+                      n.unknown,
+                    ]),
+                  )
+                  .sort((a, b) => b[2] - a[2]),
+              ),
+            true,
+          ) +
           [
             ["os", "Operating system|Hệ điều hành"],
             ["browser", "Browser|Trình duyệt"],
@@ -501,7 +694,7 @@ const studioResearch = (() => {
       state.mode = "all";
       return "load";
     }
-    return r === "tab" ? "render" : "load";
+    return ["tab", "section", "sort"].includes(r) ? "render" : "load";
   }
   return { path, render, action };
 })();

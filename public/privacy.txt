@@ -4,6 +4,8 @@ Tiếng Việt
 
 DOOME đo lượt truy cập để nhóm hiểu chỗ nào dễ dùng, chỗ nào khiến người chơi dừng lại. Trong Cài đặt, bạn có thể tắt “Chia sẻ thống kê sử dụng” bất cứ lúc nào. DOOME cũng tôn trọng Global Privacy Control và Do Not Track. Khi tắt, game dừng gửi số liệu sử dụng và xoá mã thống kê trên trình duyệt này. Số liệu đã gửi vẫn được tính cho đến khi hết hạn.
 
+Khi bật, DOOME tổng hợp giờ tương tác theo giờ Việt Nam, thời gian hoạt động từ lúc vào chặng đến lúc bấm và thời gian giữ nút. Bạn có thể tự chọn hãng và loại máy trong Cài đặt. Tắt thống kê sẽ xoá lựa chọn này trên thiết bị.
+
 Nếu bật, trình duyệt lưu một mã ngẫu nhiên và mã phiên, tách biệt với tài khoản và mã phòng. Game gửi về chính DOOME các số đếm theo nhóm thiết bị, trình duyệt, màn hình, tính năng, ô lưới bấm tương đối 20 × 12 và thời gian hoạt động. Không ghi hình, thu âm, lưu phím gõ, nội dung nhập, tên, IP hay mã phòng vào bảng thống kê. Backend công khai chỉ cung cấp tổng hợp.
 
 Khi bật thống kê, DOOME còn đo phiên bản, hệ điều hành, hãng và một số dòng máy Android nếu trình duyệt cung cấp, nhóm chiều rộng, hướng màn hình, số lần thao tác, lỗi và thời gian phản hồi. Game ghi lựa chọn hợp âm, BPM, kỹ thuật đàn và các mốc xem buổi diễn. Dòng máy có ít hơn ba trình duyệt trong nhóm được gộp khi hiển thị. Ghi chú đánh giá chỉ lưu tại trình duyệt của người viết và được đưa vào bản in.
@@ -31,3 +33,5 @@ If you share usage statistics, a separate random key groups one musician’s wor
 The optional survey is separate. Only when you press Send feedback do we collect five preset answers, submission time, device category, mode, stage and completion status. Each response uses a separate random retry key and contains no activity identifiers. The same 90-day retention applies. Answers in very small groups may be easy to infer.
 
 Reports use Vietnam time (UTC+7). Activity and AI request counts cover a rolling window of 90 calendar days, cleaned up on new page views. A visitor ID retains its first and most recent visit times until inactive for that window. Server-side AI counts contain no visitor identifiers or lyrics. The usage setting does not affect game data such as rooms, saves, shared tracks and progress.
+
+When enabled, statistics include hour of interaction in Vietnam time, active time to each action and press duration. Brand and computer type can be specified voluntarily in Settings. Turning off analytics removes these choices on this browser.

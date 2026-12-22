@@ -18,23 +18,23 @@
   gap: 0.95em;
 }
 .jReport .jScore {
-  --accent: #bcadff;
+  --accent: #ed697d;
   display: flex;
   align-items: center;
   gap: 1.15em;
-  background: linear-gradient(115deg, #272647, #192138 77%);
+  background: linear-gradient(115deg, #ffdce0, #fffef8 77%);
 }
 .jReport .jScore.Duo {
-  --accent: #77e6d2;
-  background: linear-gradient(115deg, #183843, #192138 77%);
+  --accent: #16684f;
+  background: linear-gradient(115deg, #d6edf4, #fffef8 77%);
 }
 .jScore h3 {
-  color: var(--accent);
+  color: var(--dark);
   font-size: 1.3em;
   margin: 0 0 0.2em;
 }
 .jScore h3 span {
-  color: #dee4fc;
+  color: #202e42;
   font-size: 0.76em;
   margin-inline-start: 0.55em;
   font-weight: 500;
@@ -44,7 +44,7 @@
 }
 .jScore small {
   display: block;
-  color: #c1cce6;
+  color: #202e42;
   margin-top: 0.38em;
   line-height: 1.3;
   font-size: 0.89em;
@@ -56,14 +56,14 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: conic-gradient(var(--accent) var(--share), #3a4665 0);
+  background: conic-gradient(var(--accent) var(--share), #d6edf4 0);
   position: relative;
 }
 .jDial:before {
   content: "";
   position: absolute;
   inset: 0.56em;
-  background: #182037;
+  background: #fffef8;
   border-radius: 50%;
 }
 .jDial b {
@@ -85,7 +85,7 @@
   color: var(--muted);
 }
 .jLegend b {
-  color: #fff;
+  color: #202e42;
 }
 .jStep b,
 .jLegend i {
@@ -96,8 +96,8 @@
 .jStep b {
   height: 1.68em;
   width: 1.68em;
-  background: #34345a;
-  color: #d5ccff;
+  background: #ffdce0;
+  color: #202e42;
   font-size: 0.9em;
 }
 .jLegend i {
@@ -114,14 +114,14 @@
   background: #ff88a9;
 }
 .jDrop {
-  color: #ff98b4;
+  color: #202e42;
 }
 .jTrack {
   display: flex;
   min-width: 6.2em;
   height: 0.72em;
   overflow: hidden;
-  background: #313e5b;
+  background: #d6edf4;
   border-radius: 1em;
 }
 .jReport .iaScroll {
@@ -152,7 +152,7 @@
 }
 .jVote i {
   border-radius: 1em;
-  background: #364460;
+  background: #d6edf4;
   height: 0.54em;
   overflow: hidden;
 }
@@ -183,14 +183,14 @@
 }
 .jEvidence dt {
   font-weight: 700;
-  color: #c8bcff;
+  color: #202e42;
 }
 .jEvidence dd {
   margin: 0;
-  color: #e4e9fb;
+  color: #202e42;
 }
 .jEvidence > div:nth-child(2) dt {
-  color: #79ddcb;
+  color: #16684f;
 }
 @media (max-width: 950px) {
   .jReport .jScore {
@@ -356,7 +356,7 @@ dialog:has(.playerPoll) h2 {
   font-size: 0.88em;
   min-height: 32px;
   padding: 0.52em 0.76em;
-  background: #202b47;
+  background: #d6edf4;
 }
 #studioBackend .research button[aria-pressed="true"] {
   background: #a3dbea;
@@ -406,7 +406,7 @@ dialog:has(.playerPoll) h2 {
   font-size: 1em;
   margin: 0 0 0.8em;
   line-height: 1.5;
-  color: #fff;
+  color: #202e42;
 }
 .research .rline {
   display: grid;
@@ -422,13 +422,13 @@ dialog:has(.playerPoll) h2 {
   display: block;
   border-radius: 6px;
   height: 8px;
-  background: #303c5d;
+  background: #d6edf4;
 }
 .research .rline b {
   background: #79dacc;
 }
 .research section:nth-child(even) .rline b {
-  background: #bcadff;
+  background: #ed697d;
 }
 .research .rline em {
   font-style: normal;
@@ -464,9 +464,9 @@ dialog:has(.playerPoll) h2 {
   margin-top: 0.4em;
   min-height: 4em;
   font: inherit;
-  background: #0f1426;
-  color: white;
-  border: 1px solid #505c80;
+  background: #fffef8;
+  color: var(--dark);
+  border: 1px solid #d6edf4;
   border-radius: 0.6em;
   padding: 0.65em;
   resize: vertical;

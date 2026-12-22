@@ -18,6 +18,7 @@
       const w = innerWidth,
         h = innerHeight;
       const rotate = w < h;
+      frame.dataset.rotated = String(rotate);
       const width = Math.max(w, h),
         height = Math.min(w, h);
       const scale = Math.min(1, width / 680, height / 328);
@@ -50,9 +51,14 @@
   }
   // Installed web apps can lock orientation. Browsers that require fullscreen
   // still get a horizontally laid out game through the frame above.
-  if (phone && window.screen.orientation?.lock) {
-    const lock = () =>
-      window.screen.orientation.lock("landscape").catch(() => {});
+  const host =
+    window.frameElement?.id === "farmLandscape" ? window.parent : window;
+  if ((phone || host !== window) && host.screen.orientation?.lock) {
+    const lock = async () => {
+      try {
+        await host.screen.orientation.lock("landscape");
+      } catch {}
+    };
     document.addEventListener("pointerdown", lock, { once: true });
     document.addEventListener("fullscreenchange", () => {
       if (document.fullscreenElement) lock();

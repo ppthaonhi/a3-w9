@@ -65,6 +65,7 @@
   <link rel="stylesheet" href="guitar.css" />
   <link rel="stylesheet" href="lounge.css" />
   <link rel="stylesheet" href="encore.css" />
+  <link rel="stylesheet" href="keyboard.css" />
   <link
     rel="icon"
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle fill='%23ed697d' cx='16' cy='16' r='16'/%3E%3Cpath fill='%23fffced' d='M8 5H16A11 11 0 0 1 16 27H8ZM14 11V21H16A5 5 0 0 0 16 11Z'/%3E%3C/svg%3E"
@@ -113,13 +114,21 @@
     <main></main>
     <nav></nav>
     <dialog></dialog>
-    <button
-      id="backendButton"
-      aria-haspopup="dialog"
-      aria-controls="studioBackend"
-    >
-      Backend
-    </button>
+    <div class="lobbyTools">
+      <button
+        id="backendButton"
+        aria-haspopup="dialog"
+        aria-controls="studioBackend"
+      >
+        Backend
+      </button>
+      <button
+        id="lobbyGuests"
+        type="button"
+        aria-haspopup="dialog"
+        hidden
+      ></button>
+    </div>
     <dialog id="studioBackend" aria-labelledby="backTitle">
       <div class="backHead">
         <span id="backMark"></span>
@@ -168,6 +177,7 @@
       <script src="encore.js"></script>
       <script src="app.js"></script>
       <script src="backstage.js"></script>
+      <script src="keyboard.js"></script>
     </template>
     <script src="landscape.js"></script>
   </body>

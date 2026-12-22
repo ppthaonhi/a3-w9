@@ -68,8 +68,8 @@ function parseInvite(input) {
 function inviteError(error) {
   if (error === "Phòng đã đủ người")
     return tr(
-      "Both places are taken. Ask your friend for a new link.",
-      "Phòng đã đủ hai người. Nhờ bạn gửi link phòng mới nhé.",
+      "Both places are taken. To return, open Continue in the browser you used to play.",
+      "Phòng đã đủ hai người. Để vào lại, mở Chơi tiếp trên trình duyệt bạn đã dùng trước đó.",
     );
   if (error === "Không tìm thấy phòng")
     return tr(
@@ -91,6 +91,17 @@ function clearInvite() {
   const field = $(".join input");
   if (field) field.value = "";
 }
+// A room code identifies a room, never a seat. Only a saved token can reclaim it.
+function savedDuo(info) {
+  return saves().filter(
+    (v) =>
+      v.token &&
+      v.id === info.code &&
+      (!info.ref || v.s.invite === info.ref) &&
+      (info.ref || v.s.stage !== 4 || Date.now() - v.time < 86400000),
+  );
+}
+
 function invitePrompt(info, message = "") {
   if (!info) {
     clearInvite();
@@ -101,23 +112,49 @@ function invitePrompt(info, message = "") {
     );
     return;
   }
-  const prior = saves().filter(
-    (v) =>
-      v.id === info.code && v.token && (!info.ref || v.s.invite === info.ref),
-  );
-  const guest = prior.find((v) => v.me === 1),
-    host = prior.find((v) => v.me === 0);
-  const use = async (v) => {
-    if (busy) return;
-    await resumeGame(v.key);
-    if (id === info.code) clearInvite();
-  };
-  if (!message && guest && (!host || sessionStorage.activeSong !== host.key))
-    return use(guest);
-  const name =
-    host && nameLocal === host.s.names[0]
-      ? freshSuggestion("name", nameLocal)
-      : nameLocal;
+  const prior = savedDuo(info);
+  if (!message && prior.length) {
+    const active = prior.find((v) => v.key === sessionStorage.activeSong);
+    if (!active && new Set(prior.map((v) => v.me)).size > 1) {
+      const players = [0, 1].map((p) => prior.find((v) => v.me === p));
+      modal(
+        tr("Rejoin Duo", "Vào lại Duo"),
+        `<div class="joinDuo">${players.map((v) => `<button class="btn">${icon("Play")}P${v.me + 1} · ${esc(v.s.names[v.me])}</button>`).join("")}</div>`,
+      );
+      dialog
+        .querySelectorAll(".joinDuo button")
+        .forEach(
+          (b, i) => (b.onclick = () => resumeGame(players[i].key, info)),
+        );
+      return;
+    }
+    const saved = active || prior[0];
+    // A second tab on a shared device can still take an unclaimed partner seat.
+    if (
+      info.ref &&
+      saved.me === 0 &&
+      !saved.s.stage &&
+      saved.s.names.length === 1
+    ) {
+      modal(
+        tr("Your Duo room", "Phòng Duo của bạn"),
+        `<p>${esc(saved.s.title)} · ${info.code}</p>
+        <div class="joinDuo"><button class="btn primary reopenRoom">${icon("Play")}${tr("Rejoin as", "Vào lại với tên")} ${esc(saved.s.names[0])}</button>
+        <button class="btn otherPlayer">${icon("Users")}${tr("Join as the second player", "Vào với vai trò người chơi thứ hai")}</button></div>`,
+      );
+      $(".reopenRoom").onclick = () => resumeGame(saved.key, info);
+      $(".otherPlayer").onclick = () =>
+        invitePrompt(
+          info,
+          tr("Choose your own name.", "Chọn tên của bạn nhé."),
+        );
+      return;
+    }
+    return resumeGame(saved.key, info);
+  }
+  const name = prior.some((v) => v.s.names[0] === nameLocal)
+    ? freshSuggestion("name", nameLocal)
+    : nameLocal;
   $(".join input").value = info.code;
   modal(
     tr("Duo invitation", "Lời mời Duo"),
@@ -127,10 +164,8 @@ function invitePrompt(info, message = "") {
  ${randomField(tr("Your name", "Tên của bạn"), "guestName", name, 18, "name")}
  <p class="joinStatus" role="status">${esc(message)}</p>
  <button type="submit" class="btn primary joinNow">${icon("Users")}${tr("Join Duo", "Vào phòng Duo")}</button>
- ${host ? `<button class="returnHost" type="button">${tr("Reopen as host", "Vào lại với vai trò chủ phòng")}</button>` : ""}
  </form>`,
   );
-  if (host) $(".returnHost").onclick = () => use(host);
   const form = $(".joinDuo");
   const close = dialog.querySelector(".close");
   close.onclick = () => {
@@ -147,10 +182,27 @@ function invitePrompt(info, message = "") {
     e.preventDefault();
     if (busy) return;
     audio.resume();
-    if (guest && !message) return use(guest);
     nameLocal = $("#guestName").value.trim() || name;
     room("join", info);
   };
+}
+// Musicians sometimes enter the six-character code they saw in the stage
+// header. Offer their own saved seat, but never use a listener pass as auth.
+function openAudienceOrDuo(ticket) {
+  const watch = () => farmWindow().location.assign(audienceURL(ticket));
+  const saved = saves().find(
+    (v) => v.id && v.token && v.audienceTicket === ticket,
+  );
+  if (!saved) return watch();
+  modal(
+    esc(saved.s.title || "Duo"),
+    `<div class="joinDuo">
+    <button type="button" class="btn primary resumeBand">${icon("Users")}${tr("Rejoin Duo", "Vào lại Duo")} · ${esc(saved.id)}</button>
+    <button type="button" class="btn watchInstead">${icon("Headphones")}${tr("Join the audience", "Vào xem biểu diễn")}</button></div>`,
+  );
+  $(".resumeBand").onclick = () =>
+    invitePrompt({ code: saved.id, ref: saved.s.invite });
+  $(".watchInstead").onclick = watch;
 }
 async function joinFromLobby() {
   const input = $(".join input");
@@ -169,7 +221,7 @@ async function joinFromLobby() {
         code,
       });
       if (input.isConnected && /^[\w-]{24}$/.test(ticket))
-        farmWindow().location.assign(audienceURL(ticket));
+        openAudienceOrDuo(ticket);
     } catch (error) {
       toast(
         error.message === "404"
@@ -192,7 +244,7 @@ async function joinFromLobby() {
     const link = new URL(input.value);
     const watch = link.searchParams.get("watch");
     if (watch && /^[\w-]{24}$/.test(watch) && link.origin === location.origin) {
-      return farmWindow().location.assign(audienceURL(watch));
+      return openAudienceOrDuo(watch);
     }
   } catch {}
   const info = parseInvite(input.value);
@@ -212,13 +264,33 @@ async function joinFromLobby() {
     );
     return;
   }
-  if (
-    input.value.includes("?") ||
-    saves().some((v) => v.id === info.code && v.me === 1)
-  )
+  if (input.value.includes("?") || info.ref || savedDuo(info).length)
     return invitePrompt(info);
   audio.resume();
   room("join", info);
+}
+// Hold the join ticket until the acknowledgement AND the save have landed.
+// A dropped response followed by a new tab must retry with the same ticket.
+function joinTicket(code, ref) {
+  const key = "doome.pendingDuo";
+  let cached;
+  try {
+    cached = JSON.parse(localStorage.getItem(key));
+  } catch {}
+  const previous =
+    cached?.code === code &&
+    Date.now() - cached.time < 86400000 &&
+    (!ref || !cached.ref || cached.ref === ref);
+  const ticket = previous
+    ? cached.ticket
+    : sessionStorage["doome.ticket." + code + "." + ref] || uid();
+  try {
+    localStorage.setItem(
+      key,
+      JSON.stringify({ code, ref, ticket, time: Date.now() }),
+    );
+  } catch {}
+  return ticket;
 }
 async function room(a, options = null) {
   if (busy) return;
@@ -226,10 +298,10 @@ async function room(a, options = null) {
   const code = join ? options.code : undefined;
   const key = "doome.ticket." + code + "." + (options?.ref || "");
   const x = join
-    ? { invite: options.ref || "", ticket: sessionStorage[key] || uid() }
+    ? { invite: options.ref || "", ticket: joinTicket(code, options.ref || "") }
     : options;
   if (join) sessionStorage[key] = x.ticket;
-  const form = $(".joinDuo");
+  const form = $("dialog[open] form.joinDuo");
   const report = (error) => {
     if (form)
       form.querySelector(".joinStatus").textContent = inviteError(error);
@@ -256,8 +328,17 @@ async function room(a, options = null) {
     adoptShow(r.s.showKey);
     s = r.s;
     clearInvite();
-    beginSave();
-    if (join) sessionStorage.removeItem(key);
+    const saved = beginSave();
+    if (join && saved) {
+      sessionStorage.removeItem(key);
+      try {
+        if (
+          JSON.parse(localStorage.getItem("doome.pendingDuo"))?.ticket ===
+          x.ticket
+        )
+          localStorage.removeItem("doome.pendingDuo");
+      } catch {}
+    }
     if (s.stage) {
       dialog.close();
       render();

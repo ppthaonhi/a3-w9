@@ -1366,3 +1366,36 @@ body[data-stage="4"] nav .hallLink {
     left: 42%;
   }
 }
+
+/* Keep the lobby ticket focused on the code. In stages its badge takes over. */
+nav .lobbyInvite b {
+  display: none;
+}
+.lobbyRoster {
+  overflow-y: auto;
+  max-height: 55dvh;
+  overscroll-behavior: contain;
+}
+.lobbyRoster > div {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  padding-block: 0.35em;
+  text-align: left;
+}
+.lobbyRoster > div + div {
+  border-top: 1px dashed #9cbcc4;
+}
+.lobbyRoster > div > svg {
+  width: 3em;
+  height: 3em;
+  flex-shrink: 0;
+}
+.lobbyRoster span {
+  overflow-wrap: anywhere;
+}
+.lobbyRoster small {
+  margin-left: auto;
+  color: #335564;
+  white-space: nowrap;
+}

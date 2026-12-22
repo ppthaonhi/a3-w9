@@ -85,7 +85,11 @@ function home() {
       : tr(
           "<p>Your progress will be saved on this device.</p>",
           "<p>Tiến trình sẽ được lưu trên thiết bị này.</p>",
-        )) + btn(tr("Lobby", "Về sảnh"), "leave()", "House"),
+        )) +
+      (id && screen < 4
+        ? `<p>${tr("Rejoin from Continue or use this Duo code in the same browser.", "Mở Chơi tiếp hoặc nhập mã Duo này trên cùng trình duyệt để vào lại.")}</p><p>${btn("Duo · " + esc(id), "copyCode(this)", "Copy")}</p>`
+        : "") +
+      btn(tr("Lobby", "Về sảnh"), "leave()", "House"),
   );
 }
 function lobby(mode = false) {

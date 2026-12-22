@@ -427,7 +427,7 @@ function writeNote(i, restored) {
   const section = $("section");
   section.innerHTML = `<div class="editor" style="--paper:${paperColors[color]}">
  <div class="sheet">
- <div class="pageHead">${backingControl()}${draftButton()}<strong>${icon("Music2")} ${tr("Verse", "Đoạn")} ${String(ordinal).padStart(2, "0")}</strong>
+ <div class="pageHead">${backingControl()}<strong>${icon("Music2")} ${tr("Verse", "Đoạn")} ${String(ordinal).padStart(2, "0")}</strong>
  <div class="swatches">${paperColors.map((c, k) => `<button style="background:${c}" aria-label="${colors[k]}" aria-pressed="${color === k}">${icon("Check")}</button>`).join("")}</div>
  <button class="closeSheet" aria-label="${tr("Close", "Đóng")}" onclick="closeNote()">${icon("X")}</button></div>
  <textarea maxlength="350" aria-label="${tr("Song lyrics", "Lời bài hát")}" placeholder="${tr("Write your lyrics here…", "Viết lời bài hát ở đây…")}">${esc(text)}</textarea>
@@ -461,7 +461,11 @@ function writeNote(i, restored) {
     pin.disabled = !input.value.trim();
   }
   function remember() {
-    if (document.activeElement === input && sessionLive?.action !== "edit")
+    if (
+      (document.activeElement === input ||
+        document.activeElement?.closest("#farmKeys")) &&
+      sessionLive?.action !== "edit"
+    )
       shareAction("edit", i, 3500);
     draft = { id: i, text: input.value, keyword: keyword.value, color };
     update();

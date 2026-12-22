@@ -23,7 +23,7 @@ function settingSegments(id, label, current, choices, action) {
       ${choices
         .map(
           ([value, text]) =>
-            `<button type="button" value="${value}" aria-pressed="${value === current}" onclick="${action}">${text}</button>`,
+            `<button type="button" ${id === "language" ? `lang="${value}"` : ""} value="${value}" aria-pressed="${value === current}" onclick="${action}">${text}</button>`,
         )
         .join("")}
     </div>
@@ -55,7 +55,7 @@ function settings() {
       prefs.notation || "letters",
       [
         ["letters", "C D E"],
-        ["solfege", "Do Re Mi"],
+        ["solfege", tr("Do Re Mi", "Đô Rê Mi")],
         ["hide", tr("Hide", "Ẩn")],
       ],
       "chooseNotation(this)",
@@ -68,11 +68,11 @@ function settings() {
       <input type="range" min="0" max="1" step=".01" value="${level}" oninput="vol=+this.value;muted=!vol;volume();controls();this.nextElementSibling.textContent=Math.round(vol*100)+'%'" onchange="if(!muted)chord(0)">
       <span aria-hidden="true">${Math.round(level * 100)}%</span>
     </label>
-    <label class="settingRow">${tr("Reduce motion", "Giảm chuyển động")}<input type="checkbox" id="still" ${prefs.still ? "checked" : ""} onchange="setMusicOption('still',this.checked);if(this.checked)document.querySelectorAll('.noteTrace').forEach(el=>el.remove())"></label>
+    <label class="settingRow">${tr("Reduce motion", "Giảm hiệu ứng chuyển động")}<input type="checkbox" id="still" ${prefs.still ? "checked" : ""} onchange="setMusicOption('still',this.checked);if(this.checked)document.querySelectorAll('.noteTrace').forEach(el=>el.remove())"></label>
     <label class="settingRow">${tr("Emojis", "Biểu cảm")}<input type="checkbox" id="emojis" ${prefs.emojis !== false ? "checked" : ""} onchange="setMusicOption('emojis',this.checked)"></label>
     <label class="settingRow">${tr("Ask before deleting rooms", "Hỏi trước khi xoá phòng")}<input type="checkbox" id="askBeforeDelete" ${askBeforeDeleting() ? "checked" : ""} onchange="setDeletePrompt(this.checked)"></label>
-    <label class="settingRow">${tr("Emote sound", "Âm thanh biểu cảm")}<input type="checkbox" id="emoteSound" ${prefs.emoteSound ? "checked" : ""} onchange="setMusicOption('emoteSound',this.checked)"></label>
- </div><div class="sourceLinks"><a href="/credits.txt" target="_blank">${tr("Credits", "Nguồn tài nguyên")}</a></div>`,
+    <label class="settingRow">${tr("Emote sound", "Âm thanh khi thả biểu cảm")}<input type="checkbox" id="emoteSound" ${prefs.emoteSound ? "checked" : ""} onchange="setMusicOption('emoteSound',this.checked)"></label>
+ </div><div class="sourceLinks"><a href="/credits.txt" target="_blank">${tr("Credits", "Nguồn tham khảo")}</a></div>`,
   );
   dialog.scrollTop = 0;
 }
@@ -88,8 +88,9 @@ function switchLanguage(v) {
   }
   const code = $(".join input")?.value;
   lobby(!$(".join"));
-  if (code) $(".join input").value = code;
+  if (code && $(".join input")) $(".join input").value = code;
   settings();
+  $("#language [aria-pressed=true]")?.focus({ preventScroll: true });
 }
 let slot,
   triedBass = false,
@@ -109,6 +110,7 @@ function saveProgress() {
         me,
         id,
         token,
+        audienceTicket: id ? venue.state?.ticket : undefined,
         draft,
         draftBook,
         triedBass,
@@ -134,7 +136,7 @@ function beginSave() {
   draftBook = {};
   triedBass = false;
   slot = prefix + Date.now() + "." + Math.random().toString(36).slice(2);
-  saveProgress();
+  return saveProgress();
 }
 function saves() {
   return Object.keys(localStorage)
@@ -161,7 +163,12 @@ function chooseSave() {
   for (const v of list) {
     const row = document.createElement("button");
     row.className = "saveRow";
-    const title = v.id ? "Duo " + v.id + " · P" + (v.me + 1) : "Solo";
+    const title = v.id
+      ? (v.s.stage < 4 ? tr("Rejoin Duo ", "Vào lại Duo ") : "Duo ") +
+        v.id +
+        " · " +
+        (v.s.names[v.me] || "P" + (v.me + 1))
+      : "Solo";
     const when = new Date(v.time).toLocaleString(lang, {
       dateStyle: "short",
       timeStyle: "short",
@@ -287,11 +294,21 @@ async function deleteSavedRoom(v, remove, skip) {
     );
   }
 }
-async function resumeGame(key) {
+let retryDuo;
+window.addEventListener("online", () => {
+  if (retryDuo?.isConnected && retryDuo.closest("dialog")?.open)
+    retryDuo.click();
+  else nudgePoll();
+});
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) nudgePoll();
+});
+async function resumeGame(key, inviteInfo) {
   if (busy || !localStorage[key]) return;
   busy = true;
   let v = JSON.parse(localStorage[key]);
-  if (v.id && v.s.stage !== 4) {
+  retryDuo = null;
+  if (v.id && (v.s.stage !== 4 || inviteInfo)) {
     const loading = busySheep(tr("Rejoining Duo…", "Đang trở lại phòng Duo…"));
     try {
       const res = await fetch("/api", {
@@ -306,6 +323,10 @@ async function resumeGame(key) {
         }),
       });
       let room = await res.json();
+      if (room.error && res.status !== 403 && res.status !== 404)
+        throw Error("retry");
+      if (!room.error && (!room.s || room.p !== v.me))
+        throw Error("invalid seat");
       // A restored tab must not silently reuse recording consent from a prior visit.
       if (room.s?.stage === 3 && room.s.recordReady?.includes(v.me)) {
         const stop = await fetch("/api", {
@@ -320,9 +341,20 @@ async function resumeGame(key) {
           }),
         });
         room = await stop.json();
+        if (!room.s || room.p !== v.me) throw Error("retry");
       }
       if (room.error) {
         busy = false;
+        if (inviteInfo) {
+          invitePrompt(
+            inviteInfo,
+            tr(
+              "This saved seat has expired. Check the invite before joining again.",
+              "Lượt chơi đã hết hạn. Kiểm tra mã phòng trước khi vào lại nhé.",
+            ),
+          );
+          return;
+        }
         modal(
           tr("Room expired", "Phòng đã hết hạn"),
           "<p>" +
@@ -356,21 +388,23 @@ async function resumeGame(key) {
         return;
       }
       v.id = room.id;
-      v.s = room.s;
+      if (v.s.stage !== 4 || room.s.stage !== 4) v.s = room.s;
     } catch {
       busy = false;
-      toast(
-        tr(
-          "Cannot reconnect. Try again.",
-          "Không thể kết nối lại. Hãy thử lại.",
-        ),
+      modal(
+        tr("Reconnect to Duo", "Kết nối lại Duo"),
+        `<p>${tr("Check your connection. We'll try again when you're back online.", "Kiểm tra kết nối mạng nhé. DOOME sẽ thử lại khi có mạng.")}</p>
+        <button type="button" class="btn primary retryDuo">${icon("Play")}${tr("Try again", "Thử lại")}</button>`,
       );
+      retryDuo = dialog.querySelector(".retryDuo");
+      retryDuo.onclick = () => resumeGame(key, inviteInfo);
       return;
     } finally {
       loading();
     }
   }
   busy = false;
+  if (inviteInfo) clearInvite();
   dialog.close();
   adoptShow(v.s.showKey);
   slot = key;
@@ -386,6 +420,10 @@ async function resumeGame(key) {
     mixChoice,
     playhead = 0,
   } = v);
+  if (id) {
+    roomGone = false;
+    nameLocal = s.names[me] || nameLocal;
+  }
   s.voices ??= [];
   saveProgress();
   if (s.stage) render();

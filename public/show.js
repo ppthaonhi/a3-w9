@@ -130,6 +130,7 @@ function receiveHall(info) {
   clearTimeout(discoverTimer);
   if (past?.ticket !== info.ticket) connectNotice(info.ticket);
   venue.state = info;
+  if (id && info.ticket && past?.ticket !== info.ticket) saveProgress();
   venue.online = true;
   venue.serial = info.serial;
   document.body.classList.remove("hallOffline");
@@ -300,7 +301,50 @@ function advanceShow() {
       );
   })();
 }
+function lobbyGuests(people = venue.state?.people || []) {
+  const button = $("#lobbyGuests");
+  button.hidden = !!screen || !$(".lobbyInvite");
+  if (button.hidden) return;
+  if (!button.firstChild) {
+    button.innerHTML = icon("Users") + '<span aria-live="polite"></span>';
+    button.onclick = () => {
+      modal(audienceTitle(), '<div class="lobbyRoster"></div>');
+      lobbyGuests();
+    };
+  }
+  const count = button.querySelector("span");
+  if (count.textContent !== String(people.length))
+    count.textContent = String(people.length);
+  const title = audienceTitle() + " · " + people.length;
+  if (button.title !== title) {
+    button.title = title;
+    button.setAttribute("aria-label", title);
+  }
+  const list = dialog.open && dialog.querySelector(".lobbyRoster");
+  if (!list) return;
+  const signature = JSON.stringify(
+    people.map(({ id, name, attending, accent, fleece, outfit }) => [
+      id,
+      name,
+      attending,
+      accent,
+      fleece,
+      outfit,
+    ]),
+  );
+  if (list.dataset.people === signature) return;
+  list.dataset.people = signature;
+  list.innerHTML = people.length
+    ? people
+        .map(
+          (p) =>
+            `<div>${facingFan(p.id, p.accent, p.fleece, p.outfit, true)}<span>${esc(p.name)}</span><small>${p.attending ? tr("Ready", "Sẵn sàng") : tr("Waiting", "Đang chờ")}</small></div>`,
+        )
+        .join("")
+    : `<p>${tr("No guests yet. Share the guest code or QR to invite friends.", "Chưa có khán giả. Gửi mã khách hoặc mã QR để mời bạn bè nhé.")}</p>`;
+}
 function refreshSeats() {
+  lobbyGuests();
   const info = venue.state;
   if (!info) return;
   const n = info.people.length;
@@ -336,6 +380,7 @@ function adoptShow(key) {
     lastSeen: 0,
     rtt: Infinity,
   });
+  lobbyGuests([]);
   boardTruck([]);
 }
 async function ensureLobbyTicket() {

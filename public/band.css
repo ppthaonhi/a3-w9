@@ -140,11 +140,16 @@
 }
 
 /* Public Studio stays in the lobby and uses the admin panel's palette. */
-#backendButton {
+.lobbyTools {
   position: absolute;
   z-index: 4;
   top: 3.5vh;
   left: 2.6vw;
+  display: flex;
+  gap: clamp(9px, 1.4vh, 13px);
+}
+.lobbyTools > button {
+  position: relative;
   min-height: var(--lobby-tool);
   font-size: clamp(14px, calc(2.1vh * var(--size)), 18px);
   font-weight: 700;
@@ -154,8 +159,14 @@
   border: 2px solid var(--dark);
   box-shadow: 0 3px var(--dark);
 }
-[data-stage] #backendButton,
-.go #backendButton {
+#lobbyGuests {
+  gap: 0.42em;
+  padding-inline: 0.78em;
+  font-variant-numeric: tabular-nums;
+}
+#lobbyGuests[hidden],
+[data-stage] .lobbyTools,
+.go .lobbyTools {
   display: none;
 }
 #studioBackend {
@@ -552,9 +563,8 @@
   }
 }
 @media (max-width: 600px) {
-  #backendButton {
+  .lobbyTools {
     top: 2.5vh;
-    padding: 0 0.82em;
     left: 3.4vw;
   }
   #studioBackend {

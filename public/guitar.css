@@ -62,8 +62,7 @@ body[data-stage] .editDock > button.round {
   width: 1.35em;
   height: 1.35em;
 }
-body[data-stage] .editDock > .draftButton.round,
-.pageHead .draftButton {
+body[data-stage] .editDock > .draftButton.round {
   background: #c6eaf3;
 }
 body[data-stage] .editDock > button.tempoPicker {
@@ -129,12 +128,8 @@ body[data-stage="1"] #guitarStyles button {
     0 0 0 3px #2c526a,
     0 6px #203f5255;
 }
-.pageHead .draftButton {
-  display: inline-flex;
-  width: 2.3em;
-  height: 2.3em;
-  font-size: 0.93em;
-  box-shadow: 0 2px var(--dark);
+.pageHead {
+  flex: none;
 }
 .pageHead .backingControl {
   display: inline-flex;
@@ -245,9 +240,6 @@ body[data-stage] footer:has(.myCount) .songLabel {
   body[data-stage="3"] main:has(.prevStage) footer .openChoir {
     left: calc(var(--gutter) + var(--stepSize) + 0.47em);
     font-size: 12px;
-  }
-  .pageHead .draftButton {
-    font-size: 0.85em;
   }
 }
 

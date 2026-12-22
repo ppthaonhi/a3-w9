@@ -116,7 +116,8 @@ test("Distinct visitor/session/page/screen counts and anonymous click maps survi
   );
   for (const key of [1, 2, 3, 4, 5, 300, 301, 400, 401, 402])
     assert.equal(JSON.stringify(data).includes(id(key)), false);
-  assert.equal((await report(30)).totals.fresh, 2);
+  assert.equal((await report(30)).totals.fresh, 1);
+  assert.equal((await report(30)).totals.returning, 1);
 });
 test("Vietnam midnight, activity by hour, new vs returning and 90-day cleanup", async (t) => {
   const { DB, send, report } = fixture();
@@ -477,4 +478,26 @@ test("Heatmaps isolate roles across shared devices and keep pre-show clicks sepa
     assert.equal(r.areas.length, expected.length);
   }
   assert.equal((await request("/insights?role=nonsense")).status, 400);
+});
+test("First-time browsers move to returning without double counting refreshes or retry batches", async () => {
+  const { send, report } = fixture();
+  await send(batch(1));
+  await send(batch(2));
+  assert.equal((await report()).totals.returning, 0);
+  const event = batch(3, { evidence: { version: "R53", reopened: true } });
+  await send(event);
+  await send(event);
+  let d = await report();
+  assert.equal(d.totals.returning, 1);
+  assert.equal(d.totals.fresh, 0);
+  assert.equal(d.totals.repeat, 0);
+  assert.equal(d.totals.views, 3);
+  assert.equal(d.series.at(-1).returning, 1);
+  await send(batch(4, { visit: id(401) }));
+  for (const days of [1, 7, 30, 90]) {
+    d = await report(days);
+    assert.equal(d.totals.returning, 1);
+    assert.equal(d.totals.repeat, 1);
+    assert.equal(d.totals.fresh + d.totals.returning, d.totals.visitors);
+  }
 });

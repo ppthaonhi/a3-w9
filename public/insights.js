@@ -80,7 +80,7 @@ const studioInsights = (() => {
                 maximumFractionDigits: 2,
               })
             : "—"),
-        l("Repeat visitors", "Đến nhiều lần") + " · " + fmt(t.repeat),
+        l("2+ sessions", "Từ 2 phiên") + " · " + fmt(t.repeat),
         l("Touch", "Cảm ứng") + " · " + fmt(t.touch),
         l("Avg. session", "TB mỗi phiên") + " · " + avg(t.duration, t.visits),
       ];
@@ -139,8 +139,8 @@ const studioInsights = (() => {
       .join("")}</ul></div>` +
         note(
           l(
-            "Returning visitors were first seen before this period. Repeat visitors had two or more sessions in this period.",
-            "Khách quay lại đã từng vào trước kỳ này. Khách đến nhiều lần có ít nhất 2 phiên trong kỳ.",
+            "A browser counts once. Returning includes earlier visitors, a second session or a new opening of the game. Refreshing does not count as reopening.",
+            "Mỗi trình duyệt chỉ tính một lần. Quay lại gồm khách đã vào trước kỳ, có từ 2 phiên hoặc mở lại game. Bấm tải lại trang không tính là mở lại.",
           ),
         ),
     );
@@ -555,7 +555,7 @@ const studioInsights = (() => {
     for (const [k, v] of Object.entries(data.totals))
       rows.push([k === "duration" ? "active_ms" : k, v]);
     for (const [key, fields] of Object.entries({
-      series: "date visitors fresh visits views clicks duration",
+      series: "date visitors fresh returning visits views clicks duration",
       devices: "name visitors visits views clicks duration",
       browsers: "name visitors visits views clicks duration",
       areas: "name visitors visits opens clicks duration",

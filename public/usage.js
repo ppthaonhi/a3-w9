@@ -332,9 +332,25 @@ globalThis.farmUsage = (() => {
 
   enrich();
 
+  // A fresh navigation can reuse the same 30-minute session. Inspect the
+  // parent navigation on mobile, where the game is a landscape iframe.
+  function openedAgain() {
+    try {
+      const host = window.frameElement ? window.parent : globalThis;
+      return (
+        host.performance?.getEntriesByType?.("navigation")[0]?.type ===
+          "navigate" &&
+        !host.document.referrer?.startsWith(host.location.origin + "/")
+      );
+    } catch {
+      return false;
+    }
+  }
+  let reopened = false;
   function identify(now) {
     if (!visitor) {
       visitor = read(identity);
+      reopened = /^[0-9a-f]{24}$/.test(visitor || "") && openedAgain();
       if (!/^[0-9a-f]{24}$/.test(visitor || "")) {
         visitor = uid();
         write(identity, visitor);
@@ -345,6 +361,8 @@ globalThis.farmUsage = (() => {
     try {
       saved = JSON.parse(read(session));
     } catch {}
+    if (!page && !(saved && now >= saved.at && now - saved.at < 1800000))
+      reopened = false;
     if (saved && /^[0-9a-f]{24}$/.test(saved.id) && now - saved.at < 1800000)
       visit = saved.id;
     else if (!visit || now - lastSaved >= 1800000) visit = uid();
@@ -502,7 +520,10 @@ globalThis.farmUsage = (() => {
       flush();
     if (!batch) {
       batch = {
-        evidence: dimensions(),
+        evidence: {
+          ...dimensions(),
+          ...(!page && reopened ? { reopened: true } : {}),
+        },
         id: uid(),
         visitor,
         visit,

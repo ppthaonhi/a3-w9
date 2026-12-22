@@ -226,7 +226,7 @@ doomeMetrics.questions = {
 };
 
 // Only these categories may be written to release reports.
-doomeMetrics.release = "R52";
+doomeMetrics.release = "R53";
 doomeMetrics.dimensions = {
   role: ["Guest", "Solo", "Duo1", "Duo2"],
   language: ["vi", "en"],

@@ -200,15 +200,30 @@ export async function insights(store, params, now = Date.now()) {
   const groups = (field, split = "") =>
     query(`SELECT j.key name, ${split} sum(j.value) n,count(distinct a.visitor) visitors
  FROM visit_activity a,json_each(a.${field}) j WHERE a.at>=? GROUP BY ${split} j.key ORDER BY n DESC`);
-  const results = await store.batch([
+  // Assign each browser to one bucket per reporting window. A second
+  // session inside the window supersedes its initial "new" classification.
+  const byVisitor = (daily) =>
     query(
-      `SELECT ${stats},count(distinct case when v.first_seen>=? then a.visitor end) fresh,
- coalesce(sum(a.touch),0) touch,coalesce(sum(a.mouse),0) mouse
- FROM visit_activity a JOIN visit_browsers v ON a.visitor=v.id WHERE a.at>=?`,
-      start,
-    ),
-    query(`SELECT ${local}/${day} d, ${stats},count(distinct case when (v.first_seen+${zone})/${day}=${local}/${day} then a.visitor end) fresh
- FROM visit_activity a JOIN visit_browsers v ON a.visitor=v.id WHERE a.at>=? GROUP BY d ORDER BY d`),
+      `
+    SELECT ${daily ? "d," : ""} count(*) visitors,coalesce(sum(sessions),0) visits,
+      coalesce(sum(views),0) views,coalesce(sum(duration),0) duration,
+      coalesce(sum(clicks),0) clicks,
+      coalesce(sum(first_seen>=boundary AND sessions=1 AND reopened=0),0) fresh
+      ${daily ? "" : ",coalesce(sum(touch),0) touch,coalesce(sum(mouse),0) mouse,coalesce(sum(sessions>1),0) repeat"}
+    FROM (
+      SELECT ${daily ? local + "/" + day : "0"} d, v.first_seen,
+        ${daily ? local + "/" + day + "*" + day + "-" + zone : "?"} boundary,
+        count(distinct a.visit) sessions, sum(a.views) views,
+        sum(a.duration) duration,sum(a.clicks) clicks,sum(a.touch) touch,sum(a.mouse) mouse,
+        max(case when a.views=1 and json_extract(a.evidence,'$.reopened')=1 then 1 else 0 end) reopened
+      FROM visit_activity a JOIN visit_browsers v ON a.visitor=v.id
+      WHERE a.at>=? GROUP BY a.visitor,d
+    ) ${daily ? "GROUP BY d ORDER BY d" : ""}`,
+      ...(daily ? [] : [start]),
+    );
+  const results = await store.batch([
+    byVisitor(false),
+    byVisitor(true),
     query(
       `SELECT ((${local}/${day})+3)%7 weekday, (${local}/${hour})%24 h,${stats} FROM visit_activity a WHERE a.at>=? GROUP BY weekday,h`,
     ),
@@ -227,9 +242,6 @@ export async function insights(store, params, now = Date.now()) {
     ),
     query(`SELECT CASE WHEN time<10000 THEN 0 WHEN time<60000 THEN 1 WHEN time<180000 THEN 2 WHEN time<600000 THEN 3 ELSE 4 END slot,count(*) n
  FROM (SELECT sum(duration) time FROM visit_activity WHERE at>=? GROUP BY visit) GROUP BY slot`),
-    query(
-      `SELECT count(*) n FROM (SELECT visitor FROM visit_activity WHERE at>=? GROUP BY visitor HAVING count(distinct visit)>1)`,
-    ),
     q(
       "SELECT count(distinct visitor) n FROM visit_activity WHERE at>=?",
       now - 300000,
@@ -250,11 +262,11 @@ export async function insights(store, params, now = Date.now()) {
     cells,
     ai,
     lengths,
-    [repeat],
     [active],
     [first],
     allTargets,
   ] = results.map((r) => r.results);
+  for (const r of daily) r.returning = r.visitors - r.fresh;
   const begin = Math.floor((start + zone) / day);
   const series = Array.from({ length: days }, (_, i) => ({
     date: new Date((begin + i) * day).toISOString().slice(0, 10),
@@ -264,6 +276,7 @@ export async function insights(store, params, now = Date.now()) {
     duration: 0,
     clicks: 0,
     fresh: 0,
+    returning: 0,
     ...daily.find((r) => r.d === begin + i),
   }));
   return {
@@ -276,7 +289,6 @@ export async function insights(store, params, now = Date.now()) {
     totals: {
       ...totals,
       returning: totals.visitors - totals.fresh,
-      repeat: repeat.n,
       active: active.n,
     },
     series,

@@ -8,6 +8,9 @@ function browser({
   now = 9000000,
   blocked = false,
   query = "",
+  navigation = "reload",
+  referrer = "",
+  mobile = false,
 } = {}) {
   const calls = [],
     listeners = {},
@@ -21,6 +24,9 @@ function browser({
     getElementById: () => backend,
     addEventListener: on,
   };
+  const performance = { getEntriesByType: () => [{ type: navigation }] };
+  const location = { search: query, origin: "https://game.test" };
+  document.referrer = referrer;
   const ctx = vm.createContext({
     navigator: {
       globalPrivacyControl: blocked,
@@ -38,12 +44,17 @@ function browser({
     },
     Date: { now: () => now },
     document,
-    window: { addEventListener: on },
+    window: {
+      addEventListener: on,
+      frameElement: mobile,
+      parent: { performance, document, location },
+    },
     MutationObserver: class {
       observe() {}
     },
     URLSearchParams,
-    location: { search: query },
+    location,
+    performance: mobile ? null : performance,
     uid: () => String(now + ++serial).padStart(24, "0"),
     innerWidth: 800,
     innerHeight: 400,
@@ -259,4 +270,22 @@ test("Guest clicks switch from the wardrobe to soundcheck and the live audience 
     b.calls.filter((r) => r.clicks).map((r) => r.area),
     ["waiting", "warmup", "liveAudience"],
   );
+});
+test("A second direct opening marks a return on desktop and in the mobile frame, but reloads and internal navigation do not", () => {
+  for (const mobile of [false, true]) {
+    const store = new Map();
+    const open = (navigation, referrer = "") =>
+      browser({ store, navigation, referrer, mobile }).calls[0];
+    const initial = open("navigate");
+    assert.equal(initial.evidence.reopened, undefined);
+    assert.equal(open("reload").evidence.reopened, undefined);
+    assert.equal(
+      open("navigate", "https://game.test/").evidence.reopened,
+      undefined,
+    );
+    const next = open("navigate");
+    assert.equal(next.evidence.reopened, true);
+    assert.equal(next.visitor, initial.visitor);
+    assert.equal(next.visit, initial.visit);
+  }
 });

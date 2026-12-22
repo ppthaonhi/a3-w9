@@ -7,8 +7,30 @@ function uid() {
     b.toString(16).padStart(2, "0"),
   ).join("");
 }
+let networkLost = false;
+async function farmRequest(path, options) {
+  const start = Date.now(),
+    duo = path === "/api" && !!id;
+  try {
+    const r = await fetch(farmHost.service + path, options);
+    globalThis.farmUsage?.measure(r.ok ? "httpOK" : "httpFail");
+    if (duo && r.ok) {
+      globalThis.farmUsage?.measure("duo", Date.now() - start);
+      if (networkLost) globalThis.farmUsage?.measure("back");
+      networkLost = false;
+    }
+    return r;
+  } catch (e) {
+    globalThis.farmUsage?.measure("httpFail");
+    if (duo && !networkLost) {
+      networkLost = true;
+      globalThis.farmUsage?.measure("lost");
+    }
+    throw e;
+  }
+}
 async function studioRequest(path, data) {
-  const res = await fetch(farmHost.service + "/api/" + path, {
+  const res = await farmRequest("/api/" + path, {
     signal: AbortSignal.timeout(
       path === "show" && data?.a === "poll" ? 3200 : 12000,
     ),

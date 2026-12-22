@@ -7,6 +7,7 @@ const farmHost = (() => {
   const publicDir = pages && !location.pathname.startsWith("/a3-w9/public/");
   const worker = "https://doome-music-farm.ampleopossum1.chatgpt.site";
   return {
+    initialQuery: location.search,
     home: location.origin + (pages ? "/a3-w9/" : "/"),
     service: pages ? worker : "",
     worker,

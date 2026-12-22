@@ -264,6 +264,7 @@ function showLineup(records) {
 }
 
 function openComposer(key) {
+  if (spectator) globalThis.farmUsage?.measure("composeFan");
   saveProgress();
   slot = null;
   sessionStorage.removeItem("activeSong");
@@ -323,6 +324,7 @@ async function changeSet(action, props = {}) {
 }
 async function songFinished(sec) {
   if (!sec.isConnected || sec.querySelector(".finale")) return;
+  if (spectator) globalThis.farmUsage?.measure("endFan");
   if (musicianView()) globalThis.farmUsage?.finish();
   if (!liveBand() && musicianView() && privateQueue.length) {
     const next = privateQueue.shift();

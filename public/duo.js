@@ -336,6 +336,7 @@ async function room(a, options = null) {
   try {
     const r = await api(a, x, code);
     if (r.error || !r.s) return report(r.error);
+    if (join) globalThis.farmUsage?.measure("duoJoin");
     const saved = enterDuo(r);
     if (join && saved) {
       sessionStorage.removeItem(key);

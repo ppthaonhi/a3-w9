@@ -53,7 +53,8 @@ function updateGuestCode(info) {
   image.onload = () => {
     if (badge.dataset.ticket === info.ticket) qr.replaceChildren(image);
   };
-  image.src = farmHost.service + "/qr?u=" + encodeURIComponent(audienceURL(info.ticket));
+  image.src =
+    farmHost.service + "/qr?u=" + encodeURIComponent(audienceURL(info.ticket));
 }
 function showProgress() {
   return {
@@ -130,6 +131,11 @@ function receiveHall(info) {
   clearTimeout(discoverTimer);
   if (past?.ticket !== info.ticket) connectNotice(info.ticket);
   venue.state = info;
+  if (spectator && info.me > 0) {
+    if (!past?.me) globalThis.farmUsage?.measure("fanJoin");
+    if (info.attending && !past?.attending)
+      globalThis.farmUsage?.measure("readyFan");
+  }
   if (id && info.ticket && past?.ticket !== info.ticket) saveProgress();
   venue.online = true;
   venue.serial = info.serial;
@@ -836,7 +842,12 @@ function sendFanEvent(kind, index) {
   venue.sent.add(nonce);
   setTimeout(() => venue.sent.delete(nonce), 8000);
   hopGuest(venue.state.me);
-  hallCall("event", { kind, index, nonce }).catch(() => {});
+  hallCall("event", { kind, index, nonce })
+    .then(() => {
+      if (spectator && cheerTypes.includes(kind))
+        globalThis.farmUsage?.measure(kind);
+    })
+    .catch(() => {});
 }
 let micVoice,
   lastPerformance = 0;

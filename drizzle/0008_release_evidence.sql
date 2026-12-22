@@ -1,0 +1,1 @@
+ALTER TABLE `visit_activity` ADD `evidence` text;

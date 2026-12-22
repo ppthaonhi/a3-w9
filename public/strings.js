@@ -38,13 +38,25 @@ async function decodeBank(name) {
   );
   instruments.set(name, notes);
 }
+// Loading may finish before the optional analytics script has initialized.
+const bankMeasurements = [];
+function bankMeasurement(name, ms) {
+  if (globalThis.farmUsage) globalThis.farmUsage.measure(name, ms);
+  else bankMeasurements.push([name, ms]);
+}
 function loadBank(name) {
   if (!pendingBanks.has(name)) {
-    const promise = decodeBank(name).catch((err) => {
-      console.warn(err);
-      pendingBanks.delete(name);
-      return false;
-    });
+    const started = Date.now();
+    const promise = decodeBank(name)
+      .then(() => {
+        bankMeasurement(name, Date.now() - started);
+      })
+      .catch((err) => {
+        bankMeasurement("audioFail");
+        console.warn(err);
+        pendingBanks.delete(name);
+        return false;
+      });
     pendingBanks.set(name, promise);
   }
   return pendingBanks.get(name);

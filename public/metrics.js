@@ -179,3 +179,31 @@ doomeMetrics.questions = {
     ["No", "Không"],
   ],
 };
+
+// Only these categories may be written to release reports.
+doomeMetrics.release = "R48";
+doomeMetrics.dimensions = {
+  os: ["iOS", "iPadOS", "Android", "Windows", "macOS", "ChromeOS", "Linux"],
+  brand: [
+    "Apple",
+    "Samsung",
+    "Xiaomi",
+    "OPPO",
+    "Vivo",
+    "Google",
+    "Huawei",
+    "OnePlus",
+    "Motorola",
+    "Realme",
+  ],
+  size: ["<360", "360–399", "400–599", "600–899", "900–1279", "1280+"],
+  orientation: ["Landscape", "Portrait"],
+};
+doomeMetrics.signals =
+  "key pen loopStart duoLink duoJoin fanLink fanJoin readyFan showFan endFan composeFan heart rose clap fireworks rocket sheep httpOK httpFail lost back audioFail playbackFail exportFail shareFail jsError scriptError promiseError".split(
+    " ",
+  );
+doomeMetrics.timings =
+  "nylon bass duo input render1 render2 render3 render4 mix firstLoop wait".split(
+    " ",
+  );

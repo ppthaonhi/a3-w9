@@ -57,6 +57,13 @@
       "when": 1797916261411,
       "tag": "0007_keen_titanium_man",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797955966125,
+      "tag": "0008_release_evidence",
+      "breakpoints": true
     }
   ]
 }

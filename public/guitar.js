@@ -379,6 +379,7 @@ function previewPicks() {
   if (guitarLoop) return stopProgression();
   if (!s.picks.length || screen < 1 || screen > 3) return;
   audio.resume();
+  globalThis.farmUsage?.measure("loopStart");
   guitarLoop = {};
   syncGuitarLoop();
   loopButton();

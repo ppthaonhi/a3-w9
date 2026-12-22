@@ -22,8 +22,11 @@ async function finalSong(remix = false) {
         )
       : () => {};
   try {
+    const started = Date.now();
     await renderSong(remix);
+    if (!remix) globalThis.farmUsage?.measure("mix", Date.now() - started);
   } catch (error) {
+    globalThis.farmUsage?.measure("playbackFail");
     if (remix) throw error;
     console.error(error);
     prepStage?.destroy();

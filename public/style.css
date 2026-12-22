@@ -964,7 +964,7 @@ div.disc + h2 {
   .menu .btn::before,
   .resume::before,
   body:not([data-stage]) nav .round::before,
-  #backendButton::before {
+  #lobbyGuests::before {
     content: "";
     position: absolute;
     inset: -4px;

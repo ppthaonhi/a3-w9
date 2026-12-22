@@ -139,7 +139,7 @@
   }
 }
 
-/* Public Studio stays in the lobby and uses the admin panel's palette. */
+/* Audience count in the lobby. Reports use a separate URL. */
 .lobbyTools {
   position: absolute;
   z-index: 4;

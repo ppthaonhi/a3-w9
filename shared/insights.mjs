@@ -1,3 +1,4 @@
+import { evidence } from "./research.mjs";
 import "../public/metrics.js";
 const { areas, devices, browsers, names } = globalThis.doomeMetrics;
 const day = 86400000,
@@ -63,6 +64,7 @@ export async function collect(store, b, now = Date.now()) {
       return false;
   }
   const n = total(features, (k) => known(names, k));
+  const detail = evidence(b.evidence);
   if (
     ![id, visitor, visit].every(key) ||
     !known(areas, area) ||
@@ -89,7 +91,10 @@ export async function collect(store, b, now = Date.now()) {
     total(targets, (k) => known(names, k)) !== clicks ||
     n < 0 ||
     n > 1500 ||
-    !(n + views + opens + clicks + duration + entered + (finished || 0))
+    !(
+      detail ||
+      n + views + opens + clicks + duration + entered + (finished || 0)
+    )
   )
     return false;
   // The immutable batch ID also deduplicates unload beacons and network retries.
@@ -97,8 +102,8 @@ export async function collect(store, b, now = Date.now()) {
   const cutoff = Math.floor((now + zone) / day) * day - zone - 89 * day;
   const writes = [
     q(
-      `INSERT OR IGNORE INTO visit_activity(id,visitor,visit,at,device,browser,area,views,opens,duration,clicks,touch,mouse,cells,targets,features,play_key,mode,stage,finished)
- VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      `INSERT OR IGNORE INTO visit_activity(id,visitor,visit,at,device,browser,area,views,opens,duration,clicks,touch,mouse,cells,targets,features,play_key,mode,stage,finished,evidence)
+ VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       id,
       visitor,
       visit,
@@ -119,6 +124,7 @@ export async function collect(store, b, now = Date.now()) {
       mode,
       stage,
       finished,
+      detail,
     ),
     q(
       `INSERT INTO visit_browsers(id,first_seen,last_seen) VALUES(?,?,?)

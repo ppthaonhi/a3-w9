@@ -83,7 +83,8 @@ export const activity=sqliteTable("visit_activity",{
  play:text("play_key"),
  mode:text("mode"),
  stage:integer("stage"),
- finished:integer("finished")
+ finished:integer("finished"),
+ evidence:text("evidence")
 },t=>[index("visit_period").on(t.at),index("visit_play").on(t.play,t.at)]);
 
 // Explicit feedback is separate from passive activity. Only preset choices.

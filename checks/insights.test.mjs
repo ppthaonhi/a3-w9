@@ -226,3 +226,93 @@ test("Operational AI counts separate writer requests, unavailable models, failed
   });
   assert(!JSON.stringify(data).includes("Secret rain"));
 });
+
+test("Research aggregates real runs, filters, suppresses rare models and deduplicates retries", async () => {
+  const { send, request, DB } = fixture();
+  const api = async (path = "") => {
+    const r = await request("/research" + path);
+    assert.equal(r.status, 200);
+    return r.json();
+  };
+  assert.equal((await api()).rows, 0);
+  const evidence = {
+    version: "R48",
+    model: "SM-G991B",
+    brand: "Samsung",
+    os: "Android",
+    size: "360–399",
+    orientation: "Portrait",
+    picks: [0, 7, 21, 5],
+    style: "finger",
+    bpm: 98,
+    secret: "do not persist",
+    counts: { loopStart: 1, httpOK: 3, arbitrary: 9 },
+    times: { nylon: [320, 1] },
+  };
+  for (const stage of [1, 1, 2, 3, 4]) {
+    const r = await send(
+      batch(stage, {
+        stage,
+        mode: "Duo",
+        play: id(88),
+        finished: +(stage === 4),
+        area: ["", "chords", "lyrics", "bass", "concert"][stage],
+        evidence:
+          stage === 1
+            ? evidence
+            : { version: "R48", os: "Android", model: evidence.model },
+      }),
+    );
+    assert.equal(r.status, 200);
+  }
+  await send(
+    batch(7, {
+      area: "waiting",
+      visit: id(501),
+      evidence: {
+        version: "R48",
+        counts: { fanLink: 1, fanJoin: 1, readyFan: 1, rose: 4 },
+      },
+    }),
+  );
+  const d = await api();
+  assert.equal(d.rows, 5);
+  assert.equal(d.versions.R48.complete, 1);
+  assert.equal(d.versions.R48.loops, 1);
+  assert.equal(d.guitar.samples, 1);
+  assert.deepEqual(d.guitar.progressions, [["0-7-21-5", 1]]);
+  assert.equal(d.times.nylon.ms, 320);
+  assert.equal(d.audience.ready, 1);
+  assert.equal(d.counts.rose, 4);
+  assert.equal((await api("?mode=Solo")).totals.starts, 0);
+  assert.equal((await api("?device=desktop")).visitors, 0);
+  assert.equal((await request("/research?days=-1")).status, 400);
+  for (const s of [
+    id(88),
+    id(300),
+    id(400),
+    evidence.model,
+    "do not persist",
+    "arbitrary",
+  ])
+    assert.ok(!JSON.stringify(d).includes(s));
+  assert.ok(
+    !DB.db
+      .prepare("SELECT evidence FROM visit_activity WHERE id=?")
+      .get(id(1))
+      .evidence.includes("do not persist"),
+  );
+});
+test("Lobby omits the backend shortcut and retains the audience control", async () => {
+  const text = await (
+    await worker.fetch(new Request("https://doome.test/"), {})
+  ).text();
+  assert.doesNotMatch(text, /backendButton/);
+  assert.match(text, /id="lobbyGuests"/);
+  assert.equal(
+    (
+      await worker.fetch(new Request("https://doome.test/backend"), {})
+    ).headers.get("location"),
+    "/?backend=research",
+  );
+});

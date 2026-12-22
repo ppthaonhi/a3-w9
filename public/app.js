@@ -127,7 +127,7 @@ function lobby(mode = false) {
   if (s.showKey && !slot) mountLobbyInvite();
 }
 async function api(a, x, code = id) {
-  let r = await fetch(farmHost.service + "/api", {
+  let r = await farmRequest("/api", {
     method: "POST",
     keepalive: ["recordStop", "away", "moveCancel"].includes(a),
     signal: AbortSignal.timeout(

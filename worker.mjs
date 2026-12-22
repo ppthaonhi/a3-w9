@@ -1,3 +1,4 @@
+import { research } from "./shared/research.mjs";
 import assets from "embedded:assets";
 import { feedback, journey } from "./shared/journey.mjs";
 import { collect, insights, logAI } from "./shared/insights.mjs";
@@ -658,6 +659,11 @@ async function server(request, env, fromPages) {
     return finishLink(url, env, storage(env.DB));
   if (request.method === "GET" && path === "/connect/result")
     return linkResult(url);
+  if (path === "/backend" || path === "/backend/")
+    return new Response(null, {
+      status: 302,
+      headers: { Location: "/?backend=research", "Cache-Control": "no-store" },
+    });
   const expanded = qrLink.expand(path);
   if (expanded)
     return new Response(null, {
@@ -731,6 +737,11 @@ async function server(request, env, fromPages) {
     return (await feedback(store, body))
       ? json({ ok: true })
       : bad("Invalid feedback");
+  }
+  if (path === "/api/research" && request.method === "GET") {
+    if (!limit("research:" + ip, 24)) return bad("Slow down", 429);
+    const report = await research(store, url.searchParams);
+    return report ? json(report) : bad("Invalid filter");
   }
   if (path === "/api/journey" && request.method === "GET") {
     if (!limit("journey:" + ip, 60)) return bad("Slow down", 429);

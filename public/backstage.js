@@ -1,7 +1,6 @@
 // Public, read-only view of aggregate activity.
 (() => {
-  const open = $("#backendButton"),
-    view = $("#studioBackend"),
+  const view = $("#studioBackend"),
     area = $("#backArea"),
     menu = $("#backMenu"),
     reload = $("#backRefresh"),
@@ -13,7 +12,7 @@
     mode,
     libraryLang,
     facet;
-  open.insertAdjacentHTML("afterbegin", icon("LayoutDashboard"));
+
   $("#backMark").innerHTML = icon("AudioLines");
   $("#backClose").innerHTML = icon("X");
   $("#backClose").onclick = () => view.close();
@@ -223,11 +222,13 @@
       (el) => el.scrollLeft,
     );
     area.innerHTML =
-      page === 6
-        ? studioJourney.render(data)
-        : page === 5
-          ? studioInsights.render(data)
-          : [overview, rooms, concerts, library, apiPanel][page]();
+      page === 7
+        ? studioResearch.render(data)
+        : page === 6
+          ? studioJourney.render(data)
+          : page === 5
+            ? studioInsights.render(data)
+            : [overview, rooms, concerts, library, apiPanel][page]();
     area
       .querySelectorAll(".iaPills,.iaScroll")
       .forEach((el, i) => (el.scrollLeft = offsets[i] || 0));
@@ -248,13 +249,15 @@
     reload.disabled = true;
     try {
       const response = await studioRequest(
-        page === 6
-          ? studioJourney.path()
-          : page === 5
-            ? studioInsights.path()
-            : page === 3
-              ? "ideas?lang=" + libraryLang
-              : "dashboard",
+        page === 7
+          ? studioResearch.path()
+          : page === 6
+            ? studioJourney.path()
+            : page === 5
+              ? studioInsights.path()
+              : page === 3
+                ? "ideas?lang=" + libraryLang
+                : "dashboard",
       );
       if (!view.open || version !== generation) return;
       data = response;
@@ -271,7 +274,7 @@
     } finally {
       if (version === generation) {
         reload.disabled = false;
-        if (page < 3 || page >= 5)
+        if (page < 3 || [5, 6].includes(page))
           timer = setTimeout(
             () => {
               if (view.open && !document.hidden) load(true);
@@ -292,6 +295,9 @@
     reload.disabled = false;
     for (const child of menu.children)
       child.setAttribute("aria-pressed", +child.dataset.tab === page);
+    menu
+      .querySelector('[aria-pressed="true"]')
+      ?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
     if (i === 4) render();
     else load();
   }
@@ -311,6 +317,12 @@
     inspectCell(e.target);
     const btn = e.target.closest("button");
     if (!btn) return;
+    if (page === 7 && !btn.hasAttribute("data-retry")) {
+      const action = studioResearch.action(btn, data);
+      if (action === "load") return load();
+      if (action === "render") render();
+      return;
+    }
     if (page === 6) {
       if (btn.hasAttribute("data-report"))
         return studioJourney.download(data, btn.dataset.report);
@@ -368,7 +380,7 @@
     }
   };
   reload.onclick = () => load();
-  open.onclick = () => {
+  function openReport() {
     if (screen || dialog.open || view.open) return;
     mode = 0;
     facet = 0;
@@ -381,6 +393,7 @@
       ["DiscAlbum", "Concerts", "Buổi diễn"],
       ["BookOpen", "Lyric library", "Kho gợi ý"],
       ["Cable", "API", "API"],
+      ["Search", "Research", "Nghiên cứu", 7],
     ]
       .map(
         ([glyph, en, vi, index], i) =>
@@ -393,11 +406,13 @@
     view.showModal();
     menu.scrollLeft = 0;
     go(
-      new URLSearchParams(location.search).get("backend") === "progress"
-        ? 6
-        : 5,
+      new URLSearchParams(location.search).get("backend") === "research"
+        ? 7
+        : new URLSearchParams(location.search).get("backend") === "progress"
+          ? 6
+          : 5,
     );
-  };
+  }
   view.onclose = () => {
     clearTimeout(timer);
     ++generation;
@@ -413,5 +428,5 @@
     !guestId &&
     !demoConcert
   )
-    open.click();
+    openReport();
 })();

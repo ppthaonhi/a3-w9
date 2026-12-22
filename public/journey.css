@@ -335,3 +335,144 @@ dialog:has(.playerPoll) h2 {
     margin: 0.62em 0;
   }
 }
+
+/* Evidence workspace */
+.research {
+  padding-bottom: 1em;
+  font-variant-numeric: tabular-nums;
+}
+.research .rtools,
+.research .rgroup {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35em;
+}
+.research .rtools {
+  justify-content: space-between;
+  margin-bottom: 0.75em;
+}
+#studioBackend .research button {
+  font-size: 0.88em;
+  min-height: 32px;
+  padding: 0.52em 0.76em;
+  background: #202b47;
+}
+#studioBackend .research button[aria-pressed="true"] {
+  background: #a3dbea;
+  color: #132137;
+}
+#studioBackend .research button[data-r="tab"][aria-pressed="true"] {
+  background: #ff91b4;
+}
+.research .rgrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.85em;
+}
+.research .rgrid > article,
+.research .rgrid > section {
+  position: static;
+  display: block;
+  width: auto;
+  height: auto;
+  min-width: 0;
+  padding: 1em;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  text-align: left;
+}
+.research .rgrid > section {
+  grid-column: span 2;
+}
+.research .rgrid > .rw {
+  grid-column: 1/-1;
+}
+.research small,
+.research p {
+  font-size: 0.84em;
+  color: var(--muted);
+  line-height: 1.6;
+  margin: 0.5em 0;
+}
+.research article strong {
+  display: block;
+  font-size: 1.65em;
+  color: #a3dbea;
+  margin-top: 0.24em;
+}
+.research h3 {
+  font-size: 1em;
+  margin: 0 0 0.8em;
+  line-height: 1.5;
+  color: #fff;
+}
+.research .rline {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1em;
+  margin: 0.65em 0;
+  font-size: 0.88em;
+  overflow-wrap: anywhere;
+}
+.research .rline i,
+.research .rline b {
+  display: block;
+  border-radius: 6px;
+  height: 8px;
+  background: #303c5d;
+}
+.research .rline b {
+  background: #79dacc;
+}
+.research section:nth-child(even) .rline b {
+  background: #bcadff;
+}
+.research .rline em {
+  font-style: normal;
+  min-width: 2em;
+  text-align: right;
+}
+.research .rtable {
+  overflow: auto;
+}
+.research table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85em;
+}
+.research td,
+.research th {
+  text-align: right;
+  padding: 0.68em 0.4em;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.research td:first-child,
+.research th:first-child {
+  text-align: left;
+}
+.research label {
+  display: block;
+  margin-top: 1em;
+}
+.research textarea {
+  display: block;
+  width: 100%;
+  margin-top: 0.4em;
+  min-height: 4em;
+  font: inherit;
+  background: #0f1426;
+  color: white;
+  border: 1px solid #505c80;
+  border-radius: 0.6em;
+  padding: 0.65em;
+  resize: vertical;
+}
+@media (max-width: 850px) {
+  .research .rgrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

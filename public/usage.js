@@ -131,6 +131,126 @@ globalThis.farmUsage = (() => {
     open = "",
     batch,
     queue = [];
+
+  // These measurements use the same consent, inactivity and retry rules as usage.
+  const dims = doomeMetrics.dimensions;
+  const os =
+    /iPad/.test(ua) || (/Macintosh/.test(ua) && tablet)
+      ? "iPadOS"
+      : /iPhone|iPod/.test(ua)
+        ? "iOS"
+        : /Android/.test(ua)
+          ? "Android"
+          : /Windows/.test(ua)
+            ? "Windows"
+            : /Macintosh/.test(ua)
+              ? "macOS"
+              : /CrOS/.test(ua)
+                ? "ChromeOS"
+                : /Linux/.test(ua)
+                  ? "Linux"
+                  : "Unknown";
+  let model = "Unknown";
+  const family = () =>
+    /^(iOS|iPadOS|macOS)$/.test(os)
+      ? "Apple"
+      : /SM-|Samsung/i.test(model + " " + ua)
+        ? "Samsung"
+        : /Pixel/.test(model + " " + ua)
+          ? "Google"
+          : /Redmi|POCO|Xiaomi/i.test(model + " " + ua)
+            ? "Xiaomi"
+            : /CPH\d/.test(model)
+              ? "Unknown"
+              : dims.brand
+                  .slice(3)
+                  .find((b) => ua.toLowerCase().includes(b.toLowerCase())) ||
+                "Unknown";
+  function dimensions() {
+    const w =
+        (window.frameElement ? window.parent : window)?.innerWidth ||
+        innerWidth,
+      h =
+        (window.frameElement ? window.parent : window)?.innerHeight ||
+        innerHeight;
+    return {
+      version: doomeMetrics.release,
+      os,
+      brand: family(),
+      model,
+      size: dims.size[
+        [360, 400, 600, 900, 1280, Infinity].findIndex((n) => w < n)
+      ],
+      orientation: w >= h ? "Landscape" : "Portrait",
+      counts: {},
+      times: {},
+    };
+  }
+  function observe(k, ms) {
+    if (!mayCount()) return;
+    if (!batch) tick();
+    if (!batch) return;
+    const e = batch.evidence;
+    if (ms === undefined) {
+      if (doomeMetrics.signals.includes(k)) bump(e.counts, k);
+    } else if (
+      doomeMetrics.timings.includes(k) &&
+      Number.isFinite(ms) &&
+      ms >= 0 &&
+      ms <= 3600000
+    ) {
+      const pair = (e.times[k] ??= [0, 0]);
+      pair[0] += Math.round(ms);
+      pair[1]++;
+    }
+  }
+  let stageStart,
+    loopSeen = false,
+    waitAt;
+  function measure(k, v) {
+    if (!mayCount()) return;
+    if (k === "loopStart" && screen === 1 && !loopSeen && stageStart) {
+      loopSeen = true;
+      observe("firstLoop", Date.now() - stageStart);
+    }
+    if (k === "fanJoin") waitAt ??= Date.now();
+    if (k === "showFan" && waitAt) {
+      observe("wait", Date.now() - waitAt);
+      waitAt = null;
+    }
+    observe(k, v);
+  }
+  function enrich() {
+    if (
+      !mayCount() ||
+      os !== "Android" ||
+      !nav.userAgentData?.getHighEntropyValues
+    )
+      return;
+    nav.userAgentData
+      .getHighEntropyValues(["model"])
+      .then((r) => {
+        if (!mayCount()) return;
+        const value = r.model || "";
+        if (
+          /^(?:SM-[A-Z0-9]{3,10}|Pixel [0-9]{1,2}a?(?: Pro| XL| Fold)?|(?:CPH|RMX)\d{4}|(?:Redmi|POCO) [A-Za-z0-9 ]{2,16})$/.test(
+            value,
+          )
+        ) {
+          model = value;
+          if (batch) Object.assign(batch.evidence, { model, brand: family() });
+        }
+      })
+      .catch(() => {});
+  }
+  window.addEventListener("error", (e) =>
+    measure(e.target?.tagName === "SCRIPT" ? "scriptError" : "jsError"),
+  );
+  window.addEventListener("unhandledrejection", () => measure("promiseError"));
+  const params = new URLSearchParams(farmHost.initialQuery);
+
+  enrich();
+
   function identify(now) {
     if (!visitor) {
       visitor = read(identity);
@@ -196,6 +316,18 @@ globalThis.farmUsage = (() => {
   }
   function flush(closing = false) {
     const data = batch;
+    if (
+      data?.play &&
+      screen === data.stage &&
+      typeof s !== "undefined" &&
+      s.picks?.length >= 2
+    ) {
+      data.evidence.picks = s.picks.map((p) => p.x);
+      data.evidence.bpm =
+        s.loopBpm ||
+        (typeof loopForm === "function" ? Math.round(loopForm().bpm) : null);
+      data.evidence.style = s.guitarStyle;
+    }
     batch = null;
     if (!allowed) return;
     if (
@@ -206,6 +338,8 @@ globalThis.farmUsage = (() => {
         data.opens ||
         data.duration ||
         data.clicks ||
+        Object.keys(data.evidence.counts).length ||
+        Object.keys(data.evidence.times).length ||
         Object.keys(data.features).length)
     )
       send(data, closing);
@@ -271,6 +405,7 @@ globalThis.farmUsage = (() => {
       flush();
     if (!batch) {
       batch = {
+        evidence: dimensions(),
         id: uid(),
         visitor,
         visit,
@@ -309,7 +444,7 @@ globalThis.farmUsage = (() => {
       e.button !== 0 ||
       !mayCount() ||
       e.target.closest(
-        "#farmKeys,.playerPoll,.playerSurvey,#studioBackend,#backendButton,.privacyOpt,textarea,[contenteditable],input:not([type=radio]):not([type=checkbox])",
+        "#farmKeys,.playerPoll,.playerSurvey,#studioBackend,.privacyOpt,textarea,[contenteditable],input:not([type=radio]):not([type=checkbox])",
       )
     )
       return;
@@ -329,6 +464,11 @@ globalThis.farmUsage = (() => {
     batch.clicks++;
     if (e.pointerType === "touch") batch.touch++;
     if (e.pointerType === "mouse") batch.mouse++;
+    if (channel === "p") measure("pen");
+    if (typeof requestAnimationFrame === "function") {
+      const start = Date.now();
+      requestAnimationFrame(() => measure("input", Date.now() - start));
+    }
   }
   // Activations count separately from physical presses, including keyboard activation.
   function activate(e) {
@@ -336,7 +476,7 @@ globalThis.farmUsage = (() => {
       !e.isTrusted ||
       !mayCount() ||
       e.target.closest(
-        "#farmKeys,.playerPoll,.playerSurvey,#backendButton,.privacyOpt,textarea,input,button:disabled",
+        "#farmKeys,.playerPoll,.playerSurvey,.privacyOpt,textarea,input,button:disabled",
       )
     )
       return;
@@ -364,7 +504,19 @@ globalThis.farmUsage = (() => {
     if (mayCount()) tick(true);
   };
   document.addEventListener("input", wake, true);
-  document.addEventListener("keydown", wake, true);
+  document.addEventListener(
+    "keydown",
+    (e) => {
+      wake();
+      if (
+        e.isTrusted &&
+        !e.repeat &&
+        !e.target.closest?.("input,textarea,[contenteditable]")
+      )
+        measure("key");
+    },
+    true,
+  );
   document.addEventListener("visibilitychange", () => tick());
   window.addEventListener("pagehide", () => tick(false, true));
   window.addEventListener("pageshow", () => tick());
@@ -389,6 +541,8 @@ globalThis.farmUsage = (() => {
     allowed = value && !disabled;
     if (!allowed) {
       queue = [];
+      model = "Unknown";
+      waitAt = stageStart = null;
       batch = undefined;
       visitor = visit = null;
       shown = page = false;
@@ -403,15 +557,32 @@ globalThis.farmUsage = (() => {
   });
   tick();
   if (batch) {
+    if (typeof bankMeasurements !== "undefined")
+      for (const [key, ms] of bankMeasurements.splice(0)) measure(key, ms);
+    if (params.has("room")) measure("duoLink");
+    if (params.has("watch")) measure("fanLink");
     flush();
     tick();
   }
   return {
+    measure,
     feature,
     device,
     stage() {
       if (!mayCount() || !playingKey()) return;
       tick(true);
+      const started = Date.now(),
+        k = screen;
+      if (screen === 1) {
+        stageStart = started;
+        loopSeen = false;
+      }
+      if (typeof requestAnimationFrame === "function")
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            if (screen === k) measure("render" + k, Date.now() - started);
+          }),
+        );
       batch.entered = 1;
       flush();
       tick();

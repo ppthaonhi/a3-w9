@@ -200,6 +200,8 @@ function openDownloads(song) {
             await navigator.share({ files: [file], title: song.title });
           } catch (err) {
             if (err.name !== "AbortError")
+              globalThis.farmUsage?.measure("shareFail");
+            if (err.name !== "AbortError")
               toast(
                 tr(
                   "Save the file to share it.",
@@ -211,6 +213,7 @@ function openDownloads(song) {
         result.querySelector("div").append(share);
       }
     } catch (err) {
+      globalThis.farmUsage?.measure("exportFail");
       console.error(err);
       result.textContent = tr(
         "Could not prepare this file. Please try again.",

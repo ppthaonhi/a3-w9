@@ -755,6 +755,7 @@ function showConcert(
     src.connect(concert.band);
     startAt = audio.currentTime + delay - pos;
     src.start(audio.currentTime + delay, pos);
+    if (spectator) globalThis.farmUsage?.measure("showFan");
     const take = src;
     // Web Audio can finish while animation frames are suspended in a background tab.
     take.onended = () => {

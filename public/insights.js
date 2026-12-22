@@ -48,9 +48,13 @@ const studioInsights = (() => {
   });
   const state = {
     days: 7,
-    tab: "trend",
+    tab:
+      new URLSearchParams(location.search).get("view") === "heatmap"
+        ? "map"
+        : "trend",
+    overlay: "on",
     metric: "visitors",
-    area: "",
+    area: "chords",
     device: "all",
     channel: "all",
     rank: "n",
@@ -243,12 +247,20 @@ const studioInsights = (() => {
 
   function clickMap() {
     const t = data.totals;
-    const used = data.areas
-      .filter((r) => r.clicks > 0)
-      .sort((a, b) => b.clicks - a.clicks);
+    const stages = ["chords", "lyrics", "bass", "concert"];
+    const used = [
+      ...stages.map(
+        (name) =>
+          data.areas.find((r) => r.name === name) || { name, clicks: 0 },
+      ),
+      ...data.areas.filter((r) => r.clicks && !stages.includes(r.name)),
+    ];
     const scope = used.some((r) => r.name === state.area)
       ? state.area
-      : used[0]?.name || "lobby";
+      : "chords";
+    state.area = scope;
+    const stage = stages.indexOf(scope) + 1;
+    const phone = state.device === "mobile";
     const cells = Array(240).fill(0);
     for (const r of data.cells)
       if (
@@ -261,7 +273,17 @@ const studioInsights = (() => {
       n = cells.reduce((a, b) => a + b, 0);
     const place = (i) =>
       String.fromCharCode(65 + Math.floor(i / 20)) + ((i % 20) + 1);
-    const map = `<div class="iaMap">${cells.map((v, i) => `<span data-probe title="${place(i)} · ${fmt(v)}" style="background:${intensity(v, max)}">${v && v === max ? "●" : ""}</span>`).join("")}</div>`;
+    const map = `<div class="iaMap ${stage ? "stageMap" : ""}" ${stage ? `style="aspect-ratio:${phone ? "844/390" : "1280/720"};background-image:url(map-${phone ? 844 : 1280}-${stage}.webp)"` : ""}>${cells
+      .map((v, i) => {
+        const ratio = v ? Math.sqrt(v / max) : 0;
+        const shade = !stage
+          ? intensity(v, max)
+          : !v || state.overlay === "off"
+            ? "transparent"
+            : `hsla(${50 * (1 - ratio)},100%,50%,${0.25 + 0.58 * ratio})`;
+        return `<span data-probe title="${place(i)} · ${fmt(v)} · ${percent(v, n)}" style="background:${shade}">${v && v === max && (!stage || state.overlay !== "off") ? "●" : ""}</span>`;
+      })
+      .join("")}</div>`;
     const hot = cells
       .map((v, i) => ({ n: v, name: place(i) }))
       .filter((r) => r.n)
@@ -275,9 +297,7 @@ const studioInsights = (() => {
     ]);
     const filter = group("device", [
       ["all", l("All", "Tất cả")],
-      ...data.devices
-        .filter((r) => r.clicks)
-        .map((r) => [r.name, label(devices, r.name)]),
+      ...Object.keys(devices).map((k) => [k, label(devices, k)]),
     ]);
     const title = label(areas, scope);
     const selected = data.targets.filter((r) => r.area === scope);
@@ -297,8 +317,35 @@ const studioInsights = (() => {
             ]),
           )
         : "") +
-      `<div class="iaSplit">${panel(title + " · " + fmt(n), `<div class="iaScope">${filter}${inputs}</div>` + (n ? map : empty()) + `<div class="iaProbe" aria-live="polite"></div>` + note(l("Top left is A1. Each square spans 5% of the width and 1/12 of the height. Brightest cells have the most presses.", "Ô A1 ở trên cùng bên trái. Mỗi ô rộng 5% và cao 1/12 màn hình. Ô sáng nhất được bấm nhiều nhất.")))}
-  ${panel(l("Most pressed areas", "Vùng được bấm nhiều"), ranked(hot) + note(l("Device and input filters apply to the map and this list. Tap any square for its count.", "Bộ lọc thiết bị và thao tác áp dụng cho bản đồ và danh sách này. Chạm vào một ô để xem số lượt.")))}</div>` +
+      panel(
+        title + " · " + fmt(n),
+        `<div class="iaScope">${filter}${inputs}${
+          stage
+            ? group("overlay", [
+                ["on", l("Heatmap", "Bản đồ nhiệt")],
+                ["off", l("Image only", "Chỉ ảnh")],
+              ])
+            : ""
+        }</div>` +
+          map +
+          `<div class="probeBar"><span class="iaProbe" aria-live="polite">${l("Tap a cell for its count", "Chạm ô để xem số lượt")}</span>${stage ? `<span>0 <i></i> ${fmt(max)}</span>` : ""}</div>` +
+          (n
+            ? ""
+            : note(
+                l(
+                  "No recorded presses for this selection.",
+                  "Chưa ghi nhận lượt bấm theo bộ lọc.",
+                ),
+              )) +
+          note(
+            l(
+              "20 × 12 grid, A1 at top left. Device and input filters affect the map and top cells. Stage images show a sample layout. Moving sheep and different screen sizes can shift targets.",
+              "Lưới 20 × 12, A1 ở góc trên trái. Bộ lọc thiết bị và thao tác áp dụng cho bản đồ và các ô nổi bật. Ảnh minh hoạ từng chặng có thể lệch khi cừu di chuyển hoặc màn hình khác tỷ lệ.",
+            ),
+          ) +
+          `<a class="reportJump" href="?tab=7&view=clicks">${l("Button counts and timing", "Lượt bấm và thời gian theo nút")} ↗</a>`,
+      ) +
+      panel(l("Most pressed areas", "Vùng được bấm nhiều"), ranked(hot)) +
       panel(
         title + " · " + l("Controls on all devices", "Nút trên mọi thiết bị"),
         table(

@@ -35,3 +35,6 @@ The optional survey is separate. Only when you press Send feedback do we collect
 Reports use Vietnam time (UTC+7). Activity and AI request counts cover a rolling window of 90 calendar days, cleaned up on new page views. A visitor ID retains its first and most recent visit times until inactive for that window. Server-side AI counts contain no visitor identifiers or lyrics. The usage setting does not affect game data such as rooms, saves, shared tracks and progress.
 
 When enabled, statistics include hour of interaction in Vietnam time, active time to each action and press duration. Brand and computer type can be specified voluntarily in Settings. Turning off analytics removes these choices on this browser.
+
+From R50, usage statistics include the game language (English or Vietnamese) and the browser’s primary language group (English, Vietnamese or other). No regional locale or list of preferred languages is stored.
+Từ R50, thống kê ghi ngôn ngữ game và nhóm ngôn ngữ chính của trình duyệt (Anh, Việt hoặc khác), không lưu mã vùng hay danh sách ngôn ngữ.

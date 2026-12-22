@@ -343,3 +343,40 @@ test("Click counts survive legacy batches, timed presses and declared hardware s
   assert.equal(a.features.sheep.timed, 0);
   assert.ok(!JSON.stringify(report).includes("injected"));
 });
+
+test("Zero-count controls and language coverage remain distinct from historical presses", async () => {
+  const { send, request } = fixture();
+  await send(
+    batch(11, {
+      evidence: {
+        version: "R50",
+        language: "vi",
+        browserLanguage: "en",
+        counts: { httpOK: 4, httpFail: 1 },
+      },
+    }),
+  );
+  await send(
+    batch(12, {
+      area: "editor",
+      visitor: id(301),
+      evidence: {
+        version: "R50",
+        language: "injected",
+        browserLanguage: "private",
+      },
+    }),
+  );
+  const d = await (await request("/research")).json();
+  assert.equal(d.interactions[1].targets.style.n, 0);
+  assert.equal(d.interactions[1].targets.sheep.n, 2);
+  assert.equal(d.interactions[3].targets.record.n, 0);
+  assert.equal(d.diagnostics.R50.requests, 5);
+  assert.equal(d.diagnostics.R50.failures, 1);
+  assert.equal(d.languages.vi.clicks, 2);
+  assert.equal(d.languages.Unknown.clicks, 2);
+  assert.ok(d.breakdown.browserLanguage.some(([k]) => k === "en"));
+  assert.ok(!JSON.stringify(d).includes("injected"));
+  for (const a of d.interactions)
+    for (const k of Object.keys(a.targets)) assert.ok(doomeMetrics.names[k], k);
+});

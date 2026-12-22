@@ -219,8 +219,10 @@ doomeMetrics.questions = {
 };
 
 // Only these categories may be written to release reports.
-doomeMetrics.release = "R49";
+doomeMetrics.release = "R50";
 doomeMetrics.dimensions = {
+  language: ["vi", "en"],
+  browserLanguage: ["vi", "en", "Other"],
   os: ["iOS", "iPadOS", "Android", "Windows", "macOS", "ChromeOS", "Linux"],
   brand: [
     "Apple",

@@ -4,12 +4,7 @@ const studioResearch = (() => {
     days: "7",
     device: "all",
     mode: "all",
-    tab:
-      new URLSearchParams(location.search).get("view") === "devices"
-        ? "devices"
-        : new URLSearchParams(location.search).get("view") === "clicks"
-          ? "clicks"
-          : "guitar",
+    tab: new URLSearchParams(location.search).get("view") || "guitar",
     section: "all",
     sort: "desc",
   };
@@ -21,12 +16,14 @@ const studioResearch = (() => {
     guitar: "Guitar",
     devices: "Devices|Thiết bị",
     clicks: "Clicks & timing|Lượt bấm & thời gian",
+    language: "Languages|Ngôn ngữ",
     steps: "Journey|Hành trình",
     tech: "Performance|Hiệu năng",
     fans: "Audience|Khán giả",
     builds: "Releases|Phiên bản",
     review: "Review|Đánh giá",
   };
+  if (!Object.hasOwn(labels, state.tab)) state.tab = "guitar";
   const names = {
     Unknown: "Unknown|Không rõ",
     Other: "Other|Khác",
@@ -172,7 +169,7 @@ const studioResearch = (() => {
       features = combine("features");
     const ranked = targets.filter(([k]) => !["button", "surface"].includes(k));
     function highlight(title, index) {
-      const n = ranked.at(index)?.[1].n;
+      const n = ranked.filter(([, x]) => x.n > 0).at(index)?.[1].n;
       const tied = ranked.filter(([, v]) => v.n === n);
       return card(
         title,
@@ -181,10 +178,17 @@ const studioResearch = (() => {
               ? tr(...doomeMetrics.names[tied[0][0]])
               : tied[0][0]) + (tied.length > 1 ? " +" + (tied.length - 1) : "")
           : "—",
-        n ? num(n) + tr(" presses", " lượt") : "",
+        n != null ? num(n) + tr(" presses", " lượt") : "",
       );
     }
     function rows(items, physical) {
+      if (physical && state.sort === "zero") {
+        items = ranked.filter(([, x]) => x.n === 0);
+        if (!items.length)
+          return tip(
+            "Every listed control has presses.|Mọi nút trong danh sách đều có lượt bấm.",
+          );
+      }
       const head = [
         "Control|Thao tác",
         "Count|Lượt",
@@ -246,7 +250,7 @@ const studioResearch = (() => {
         num(sum(selected.map((x) => x.clicks))),
       ) +
       highlight("Most pressed|Bấm nhiều nhất", 0) +
-      highlight("Least pressed|Bấm ít nhất", -1) +
+      highlight("Least pressed · ≥1|Ít nhất · ≥1", -1) +
       card(
         "Feature uses|Lượt dùng tính năng",
         num(sum(features.map(([, x]) => x.n))),
@@ -256,9 +260,15 @@ const studioResearch = (() => {
         buttons("sort", {
           desc: "Most first|Nhiều trước",
           asc: "Least first|Ít trước",
+          zero:
+            "Zero presses (" +
+            ranked.filter(([, x]) => !x.n).length +
+            ")|Chưa bấm (" +
+            ranked.filter(([, x]) => !x.n).length +
+            ")",
         }) +
           tip(
-            "Ranked among named controls with at least one press. +N indicates ties. Times start at stage entry, excluding idle and hidden time. Hold uses completed presses in one batch.|Xếp hạng các nút đã nhận diện có ít nhất một lần bấm. +N là số nút đồng hạng. Thời gian tính từ lúc vào chặng, trừ thời gian nghỉ và ẩn tab. Thời gian giữ chỉ tính lần nhấn và thả trong cùng gói.",
+            "Zero means no tracked press for these filters. Some controls appear only in menus or specific game states. +N indicates ties. Times start at stage entry, excluding idle and hidden time. Hold uses completed presses in one batch.|0 là chưa ghi nhận lượt bấm theo bộ lọc. Một số nút chỉ xuất hiện trong menu hoặc ở bước nhất định. +N là số nút đồng hạng. Thời gian tính từ lúc vào chặng, trừ thời gian nghỉ và ẩn tab. Thời gian giữ chỉ tính lần nhấn và thả trong cùng gói.",
           ) +
           rows(targets, true),
         true,
@@ -301,6 +311,60 @@ const studioResearch = (() => {
         .map((i) => chords[i])
         .join(" → ");
     switch (tab) {
+      case "language": {
+        const langName = (k) =>
+          k === "en" ? "English" : k === "vi" ? "Tiếng Việt" : label(k);
+        const chart = (k) =>
+          bars((d.breakdown[k] || []).map(([key, n]) => [langName(key), n]));
+        const known = sum(
+          (d.breakdown.language || [])
+            .filter(([k]) => k !== "Unknown")
+            .map(([, n]) => n),
+        );
+        return (
+          box(
+            "Game language|Ngôn ngữ game",
+            chart("language") +
+              tip(
+                "Known for " +
+                  known +
+                  " of " +
+                  d.visitors +
+                  " tracked browsers.|Đã biết ngôn ngữ của " +
+                  known +
+                  " trên " +
+                  d.visitors +
+                  " trình duyệt.",
+              ),
+          ) +
+          box(
+            "Browser language|Ngôn ngữ trình duyệt",
+            chart("browserLanguage") +
+              tip(
+                "Latest sample per tracked browser. Older releases are unknown.|Mẫu gần nhất của mỗi trình duyệt. Bản cũ được ghi là không rõ.",
+              ),
+          ) +
+          box(
+            "Activity by game language|Hoạt động theo ngôn ngữ game",
+            table(
+              [
+                "Language|Ngôn ngữ",
+                "Presses|Lượt bấm",
+                "Active time|Thời gian hoạt động",
+              ],
+              Object.entries(d.languages || {}).map(([k, v]) => [
+                langName(k),
+                num(v.clicks),
+                fmt(v.ms),
+              ]),
+            ) +
+              tip(
+                "Actions follow the language in use at the time. Language does not indicate location.|Thao tác được tính theo ngôn ngữ đang dùng lúc đó. Ngôn ngữ không cho biết vị trí địa lý.",
+              ),
+            true,
+          )
+        );
+      }
       case "guitar":
         return (
           card(
@@ -463,6 +527,35 @@ const studioResearch = (() => {
           ) +
           card("Duo request|Yêu cầu Duo", mean(t.duo)) +
           card("Input|Thao tác", mean(t.input)) +
+          box(
+            "Release health|Tình trạng từng phiên bản",
+            table(
+              [
+                "Release|Phiên bản",
+                "API requests|Yêu cầu API",
+                "Failed|Thất bại",
+                "Failure rate|Tỷ lệ lỗi",
+                "Script errors|Lỗi mã",
+                "Unnamed controls · presses|Lượt bấm nút chưa gắn nhãn",
+                "Label coverage|Tỷ lệ đã gắn nhãn",
+              ],
+              Object.entries(d.diagnostics || {})
+                .sort(([a], [b]) => Number(b.slice(1)) - Number(a.slice(1)))
+                .map(([v, h]) => [
+                  v,
+                  num(h.requests),
+                  num(h.failures),
+                  rate(h.failures, h.requests),
+                  num(h.scriptErrors),
+                  num(h.unnamed),
+                  rate(h.controls - h.unnamed, h.controls),
+                ]),
+            ) +
+              tip(
+                "Compare releases with similar traffic. Coverage excludes background taps. Missing labels can make buttons look unused. Script errors include rejected promises and load failures.|So sánh các bản có lượng truy cập tương đương. Độ phủ loại trừ chạm nền. Thiếu nhãn có thể khiến nút trông như chưa được bấm. Lỗi mã gồm lỗi tải và lỗi bất đồng bộ.",
+              ),
+            true,
+          ) +
           box(
             "Timings|Thời gian",
             table(
@@ -627,7 +720,7 @@ const studioResearch = (() => {
     return `<p>${date(d.start)} – ${date(d.now)} · UTC+7 · ${d.device} · ${d.mode} · ${L("Tagged browsers|Trình duyệt đã ghi nhận")} ${d.visitors} · ${d.since ? L("First tagged sample in range|Mẫu có nhãn đầu kỳ") + " " + date(d.since) : L("No release samples|Chưa có dữ liệu phiên bản")}${d.truncated ? L(" · Latest 15,000 batches only. Narrow the date range.| · Chỉ 15.000 gói gần nhất. Hãy thu hẹp thời gian.") : ""}</p>`;
   }
   function render(d) {
-    return `<div class="research"><div class="rtools">${buttons("tab", labels)}<div><button data-r="csv">CSV ↓</button><button data-r="print">PDF ↓</button></div></div>
+    return `<div class="research"><div class="rtools">${buttons("tab", labels)}<a class="reportJump" href="?tab=5&view=heatmap">${tr("Stage heatmaps", "Bản đồ từng chặng")} ↗</a><div><button data-r="csv">CSV ↓</button><button data-r="print">PDF ↓</button></div></div>
  <div class="rtools">${buttons("days", { 1: "1d", 7: "7d", 14: "14d", 30: "30d", 90: "90d" })}${buttons("device", { all: "All devices|Mọi thiết bị", mobile: "Mobile", tablet: "Tablet", desktop: "Desktop", other: "Other|Khác" })}${state.tab === "fans" ? "" : buttons("mode", { all: "All|Tất cả", Solo: "Solo", Duo: "Duo" })}</div>
  ${summary(d)}${!d.instrumented ? tip("No new telemetry in this selection. New counters are unavailable until someone plays this release.|Chưa có mẫu đo mới cho bộ lọc này. Các bộ đếm mới cần lượt chơi ở phiên bản này.") : ""}
  <div class="rgrid">${content(d, state.tab)}</div></div>`;
@@ -690,6 +783,10 @@ const studioResearch = (() => {
     }
     if (!Object.hasOwn(state, r)) return;
     state[r] = val;
+    if (r === "tab") {
+      query.set("view", val);
+      history.replaceState(null, "", "?" + query);
+    }
     if (state.tab === "fans" && state.mode !== "all") {
       state.mode = "all";
       return "load";

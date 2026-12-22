@@ -206,3 +206,51 @@ body:after {
 .backLoad .hopSheep {
   width: 85px;
 }
+#studioBackend .stageMap {
+  padding: 0;
+  gap: 0;
+  grid-template-rows: repeat(12, minmax(0, 1fr));
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  overflow: hidden;
+  border-radius: 0.6em;
+  box-shadow: 0 0 0 1px #31536b44;
+}
+.stageMap span {
+  border-radius: 0;
+  color: white;
+  text-shadow: 0 1px 3px #0a1835;
+  outline-offset: -2px;
+}
+.probeBar {
+  display: flex;
+  gap: 1em;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+  margin: 0.7em 0;
+}
+.probeBar i {
+  display: inline-block;
+  width: 7em;
+  height: 0.7em;
+  border-radius: 0.5em;
+  background: linear-gradient(90deg, #fff9d7, #ffc339, #f22);
+}
+#studioBackend .reportJump {
+  color: #145a7a;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  font-weight: 700;
+  white-space: nowrap;
+}
+#studioBackend .rtable thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #def2fa;
+}
+#studioBackend .rtable tbody tr:hover td {
+  background: #fff6cf;
+}

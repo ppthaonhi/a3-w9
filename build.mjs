@@ -2,6 +2,7 @@ import { build } from "esbuild";
 import { mkdir, readFile, readdir, cp, rm } from "node:fs/promises";
 import { extname } from "node:path";
 const types = {
+  ".webp": "image/webp",
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -17,7 +18,7 @@ const files = {};
 for (const file of await readdir("public")) {
   const ext = extname(file);
   if (!types[ext]) throw Error("Unexpected file " + file);
-  const binary = ext === ".mp3" || ext === ".woff2";
+  const binary = ext === ".webp" || ext === ".mp3" || ext === ".woff2";
   const data = await readFile("public/" + file, binary ? "base64" : "utf8");
   files["/" + file] = [types[ext], data, binary];
 }

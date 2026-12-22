@@ -338,6 +338,10 @@
     if (page === 5 && btn.dataset.filter) {
       const { filter, value } = btn.dataset;
       studioInsights.select(filter, value);
+      if (filter === "tab") {
+        query.set("view", value === "map" ? "heatmap" : value);
+        history.replaceState(null, "", "?" + query);
+      }
       if (filter === "days") return load();
       if (filter === "tab") area.scrollTop = 0;
       render();
@@ -412,11 +416,13 @@
     go(
       /^[0-7]$/.test(tab)
         ? Number(tab)
-        : query.get("backend") === "progress"
-          ? 6
-          : query.has("backend") && query.get("backend") !== "research"
-            ? 5
-            : 7,
+        : query.get("view") === "heatmap"
+          ? 5
+          : query.get("backend") === "progress"
+            ? 6
+            : query.has("backend") && query.get("backend") !== "research"
+              ? 5
+              : 7,
     );
   }
   document.addEventListener("visibilitychange", () => {

@@ -82,6 +82,37 @@ const group = (m, k, make) => {
   return m.get(k);
 };
 const stats = () => ({ starts: 0, complete: 0, dropped: 0, loops: 0, ms: 0 });
+// Keep conditional controls in their actual screens. Lobby setup dialogs
+// without a play key and audience screens are grouped in section 5.
+const menus =
+  "help settings sound language close invite qr copy passDone retryTicket";
+const dock =
+  "home ready play undo clear draft saveDraft restore confirmDraft cancelDraft bpm slow fast autoTempo tempo loop";
+const variants = (prefix) =>
+  Object.keys(doomeMetrics.names)
+    .filter((k) => k.startsWith(prefix) && k !== "guitar_flock")
+    .join(" ");
+const catalogue = [
+  "create join resume roster invite help settings sound logo",
+  menus + " " + dock + " sheep pen family style " + variants("guitar_"),
+  menus +
+    " " +
+    dock +
+    " back note edit pin discard ideas ask suggestion color applyIdea nextIdea words " +
+    variants("tool_"),
+  menus + " " + dock + " back choir record " + variants("bassString"),
+  menus +
+    " home mix riff transport playlist queue download share startQueue newTrack endLobby copySong sendSong publishSong " +
+    variants("genre_") +
+    " " +
+    variants("emote_") +
+    " " +
+    variants("file_"),
+  menus +
+    " solo duo startSolo changeMode newInvite rollName rollSong resume join rejoin roster ready outfit field dress view next transport " +
+    variants("emote_"),
+].map((row) => row.split(" "));
+
 export async function research(store, params, now = Date.now()) {
   const days = Number(params.get("days") || 7),
     device = params.get("device") || "all",
@@ -96,9 +127,16 @@ export async function research(store, params, now = Date.now()) {
     Math.floor((now + 25200000) / 86400000) * 86400000 -
     25200000 -
     (days - 1) * 86400000;
-  const interactions = Array.from({ length: 6 }, () => ({
+  const languages = {},
+    diagnostics = {};
+  const interactions = catalogue.map((keys) => ({
     clicks: 0,
-    targets: {},
+    targets: Object.fromEntries(
+      keys.map((k) => [
+        k,
+        { n: 0, ms: 0, timed: 0, hold: 0, released: 0, hours: {} },
+      ]),
+    ),
     features: {},
   }));
   const versions = {},
@@ -180,6 +218,10 @@ export async function research(store, params, now = Date.now()) {
           row.area
         ] ??
           5);
+      const language = e?.language || "Unknown";
+      const activity = (languages[language] ??= { clicks: 0, ms: 0 });
+      activity.clicks += row.clicks || 0;
+      activity.ms += row.duration || 0;
       const section = interactions[stage];
       section.clicks += row.clicks || 0;
       for (const [kind, map] of Object.entries({
@@ -208,6 +250,21 @@ export async function research(store, params, now = Date.now()) {
       }
       if (!e) continue;
       instrumented++;
+      const health = (diagnostics[e.version] ??= {
+        requests: 0,
+        failures: 0,
+        scriptErrors: 0,
+        controls: 0,
+        unnamed: 0,
+      });
+      health.requests += (c.httpOK || 0) + (c.httpFail || 0);
+      health.failures += c.httpFail || 0;
+      health.scriptErrors +=
+        (c.jsError || 0) + (c.promiseError || 0) + (c.scriptError || 0);
+      const buttons = JSON.parse(row.targets || "{}");
+      health.controls += (row.clicks || 0) - (buttons.surface || 0);
+      health.unnamed += buttons.button || 0;
+
       since = row.at;
       if (!visitors.has(row.visitor))
         visitors.set(row.visitor, {
@@ -258,6 +315,8 @@ export async function research(store, params, now = Date.now()) {
     "brand",
     "model",
     "orientation",
+    "language",
+    "browserLanguage",
     "size",
   ]) {
     const bucket = {};
@@ -392,6 +451,8 @@ export async function research(store, params, now = Date.now()) {
     breakdown,
     hardware,
     interactions,
+    languages,
+    diagnostics,
     input,
     versions,
     devices,

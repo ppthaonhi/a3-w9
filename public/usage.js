@@ -223,6 +223,7 @@ globalThis.farmUsage = (() => {
     item[1]++;
     return item;
   }
+  const gameLanguage = () => (typeof lang === "string" ? lang : "Unknown");
   function dimensions() {
     const w =
         (window.frameElement ? window.parent : window)?.innerWidth ||
@@ -237,6 +238,10 @@ globalThis.farmUsage = (() => {
       kind: hardware(),
       reported: !!selected("brand"),
       hour: clockHour(),
+      language: gameLanguage(),
+      browserLanguage: nav.language
+        ? /^(vi|en)(-|$)/i.exec(nav.language)?.[1]?.toLowerCase() || "Other"
+        : "Unknown",
       actions: { targets: {}, features: {} },
       model,
       size: dims.size[
@@ -468,6 +473,7 @@ globalThis.farmUsage = (() => {
     if (
       batch &&
       (batch.evidence.hour !== clockHour() ||
+        batch.evidence.language !== gameLanguage() ||
         batch.area !== key ||
         batch.play !== play ||
         (play && batch.stage !== screen) ||

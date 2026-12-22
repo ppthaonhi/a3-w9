@@ -380,3 +380,14 @@ test("Zero-count controls and language coverage remain distinct from historical 
   for (const a of d.interactions)
     for (const k of Object.keys(a.targets)) assert.ok(doomeMetrics.names[k], k);
 });
+
+test("Pre-language records never count as known languages", async () => {
+  const { DB, send, request } = fixture();
+  await send(batch(13, { evidence: { version: "R49" } }));
+  DB.db.exec(
+    "UPDATE visit_activity SET evidence=json_remove(evidence,'$.language','$.browserLanguage')",
+  );
+  const d = await (await request("/research")).json();
+  assert.deepEqual(d.breakdown.language, [["Unknown", 1]]);
+  assert.deepEqual(d.breakdown.browserLanguage, [["Unknown", 1]]);
+});

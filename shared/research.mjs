@@ -320,7 +320,7 @@ export async function research(store, params, now = Date.now()) {
     "size",
   ]) {
     const bucket = {};
-    for (const v of visitors.values()) bump(bucket, v[k]);
+    for (const v of visitors.values()) bump(bucket, v[k] || "Unknown");
     if (k === "model")
       for (const [key, n] of Object.entries(bucket))
         if (key !== "Unknown" && n < 3) {

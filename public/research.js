@@ -7,6 +7,8 @@ const studioResearch = (() => {
     tab: new URLSearchParams(location.search).get("view") || "guitar",
     section: "all",
     sort: "desc",
+    actor: "all",
+    scene: "all",
   };
   const L = (s) => {
     const [en, vi] = s.split("|");
@@ -16,6 +18,7 @@ const studioResearch = (() => {
     guitar: "Guitar",
     devices: "Devices|Thiết bị",
     clicks: "Clicks & timing|Lượt bấm & thời gian",
+    roles: "By role|Theo vai trò",
     language: "Languages|Ngôn ngữ",
     steps: "Journey|Hành trình",
     tech: "Performance|Hiệu năng",
@@ -287,6 +290,108 @@ const studioResearch = (() => {
       )
     );
   }
+  function roleReport(d) {
+    const labels = {
+      Guest: "Guest|Khán giả",
+      Solo: "Solo",
+      Duo1: "Duo 1",
+      Duo2: "Duo 2",
+      DuoUnknown: "Duo · seat unknown|Duo · chưa rõ vị trí",
+      Other: "Unassigned|Chưa phân vai",
+    };
+    const actors = Object.keys(labels).filter(
+      (k) => state.actor === "all" || state.actor === k,
+    );
+    const get = (k) => d.roles?.[k]?.[state.scene];
+    const value = (role, type, k) => get(role)?.[type]?.[k] || 0;
+    const matrix = (type) => {
+      const keys = [
+        ...new Set(actors.flatMap((k) => Object.keys(get(k)?.[type] || {}))),
+      ];
+      const total = (k) => sum(actors.map((r) => value(r, type, k)));
+      keys.sort((a, b) => total(b) - total(a));
+      return keys.length
+        ? table(
+            [
+              type === "targets"
+                ? "Button or area|Nút hoặc vùng"
+                : "Action|Thao tác",
+              ...actors.map((k) => labels[k]),
+            ],
+            keys.map((key) => [
+              label(key),
+              ...actors.map((k) => (get(k) ? num(value(k, type, key)) : "—")),
+            ]),
+          )
+        : tip(
+            "No tracked activity for these filters.|Chưa ghi nhận thao tác theo bộ lọc này.",
+          );
+    };
+    const screens = {
+      all: "All screens|Mọi màn hình",
+      waiting: "Waiting room|Phòng chờ",
+      audience: "Audience|Khán đài",
+      s1: sections[1],
+      s2: sections[2],
+      s3: sections[3],
+      s4: sections[4],
+      other: "Lobby & other|Sảnh và khác",
+    };
+    return (
+      box(
+        "Compare roles|So sánh vai trò",
+        buttons("actor", { all: "Compare all|So sánh tất cả", ...labels }) +
+          buttons("scene", screens) +
+          tip(
+            "Duo 1 and 2 follow seats from R51. Earlier Duo activity stays separate. Unassigned includes visits before choosing a mode. A dash means no sample.|Duo 1 và 2 theo vị trí trong phòng từ R51. Lượt Duo cũ được tách riêng. Chưa phân vai gồm cả lúc chưa chọn chế độ. Dấu gạch ngang là chưa có mẫu.",
+          ),
+        true,
+      ) +
+      actors
+        .filter(
+          (k) => !["Other", "DuoUnknown"].includes(k) || actors.length === 1,
+        )
+        .map((k) => {
+          const x = get(k);
+          const top = Object.entries(x?.targets || {})
+            .filter(([key]) => !["surface", "button"].includes(key))
+            .sort((a, b) => b[1] - a[1])[0];
+          const focus = top ? " · " + label(top[0]) + " × " + num(top[1]) : "";
+          return card(
+            labels[k],
+            x ? num(x.clicks) + tr(" presses", " lượt bấm") : "—",
+            x
+              ? num(x.visits) +
+                  " sessions · " +
+                  fmt(x.ms) +
+                  " active" +
+                  focus +
+                  "|" +
+                  num(x.visits) +
+                  " phiên · " +
+                  fmt(x.ms) +
+                  " hoạt động" +
+                  focus
+              : "No samples|Chưa có mẫu",
+          );
+        })
+        .join("") +
+      box(
+        "Button presses & taps|Lượt bấm và chạm",
+        tip(
+          "Physical presses, including background taps. Open Clicks & timing to see controls with no presses across all roles.|Tính cả chạm nền. Xem mục Lượt bấm và thời gian để tìm nút chưa ai bấm ở mọi vai trò.",
+        ) + matrix("targets"),
+        true,
+      ) +
+      box(
+        "Feature use|Tính năng đã dùng",
+        tip(
+          "Activations include keyboard actions. One press can trigger several actions. Do not add the two tables.|Bao gồm thao tác bàn phím. Một lần bấm có thể kích hoạt nhiều tính năng. Không cộng hai bảng.",
+        ) + matrix("features"),
+        true,
+      )
+    );
+  }
   function content(d, tab) {
     const {
       guitar: g,
@@ -311,6 +416,8 @@ const studioResearch = (() => {
         .map((i) => chords[i])
         .join(" → ");
     switch (tab) {
+      case "roles":
+        return roleReport(d);
       case "language": {
         const langName = (k) =>
           k === "en" ? "English" : k === "vi" ? "Tiếng Việt" : label(k);
@@ -721,7 +828,7 @@ const studioResearch = (() => {
   }
   function render(d) {
     return `<div class="research"><div class="rtools">${buttons("tab", labels)}<a class="reportJump" href="?tab=5&view=heatmap">${tr("Stage heatmaps", "Bản đồ từng chặng")} ↗</a><div><button data-r="csv">CSV ↓</button><button data-r="print">PDF ↓</button></div></div>
- <div class="rtools">${buttons("days", { 1: "1d", 7: "7d", 14: "14d", 30: "30d", 90: "90d" })}${buttons("device", { all: "All devices|Mọi thiết bị", mobile: "Mobile", tablet: "Tablet", desktop: "Desktop", other: "Other|Khác" })}${state.tab === "fans" ? "" : buttons("mode", { all: "All|Tất cả", Solo: "Solo", Duo: "Duo" })}</div>
+ <div class="rtools">${buttons("days", { 1: "1d", 7: "7d", 14: "14d", 30: "30d", 90: "90d" })}${buttons("device", { all: "All devices|Mọi thiết bị", mobile: "Mobile", tablet: "Tablet", desktop: "Desktop", other: "Other|Khác" })}${["fans", "roles"].includes(state.tab) ? "" : buttons("mode", { all: "All|Tất cả", Solo: "Solo", Duo: "Duo" })}</div>
  ${summary(d)}${!d.instrumented ? tip("No new telemetry in this selection. New counters are unavailable until someone plays this release.|Chưa có mẫu đo mới cho bộ lọc này. Các bộ đếm mới cần lượt chơi ở phiên bản này.") : ""}
  <div class="rgrid">${content(d, state.tab)}</div></div>`;
   }
@@ -737,7 +844,7 @@ const studioResearch = (() => {
         `<!doctype html><meta charset="utf-8"><title>DOOME · Research</title><style>body{font:14px system-ui;color:#18243e}h2{break-before:page}h2:first-of-type{break-before:auto}h3{color:#314784}section,article{break-inside:avoid;margin:12px 0}article{display:flex;gap:14px;align-items:center}td,th,.rline{padding:4px;border-bottom:1px solid #ddd}table{width:100%;text-align:left}.rline{display:flex;justify-content:space-between}p,pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><h1>DOOME · Research</h1>${summary(d)}${Object.keys(
           labels,
         )
-          .filter((k) => k !== "fans" || d.mode === "all")
+          .filter((k) => !["fans", "roles"].includes(k) || d.mode === "all")
           .map((k) => `<h2>${L(labels[k])}</h2>${content(d, k)}`)
           .join("")}`,
       );
@@ -787,11 +894,13 @@ const studioResearch = (() => {
       query.set("view", val);
       history.replaceState(null, "", "?" + query);
     }
-    if (state.tab === "fans" && state.mode !== "all") {
+    if (["fans", "roles"].includes(state.tab) && state.mode !== "all") {
       state.mode = "all";
       return "load";
     }
-    return ["tab", "section", "sort"].includes(r) ? "render" : "load";
+    return ["tab", "section", "sort", "actor", "scene"].includes(r)
+      ? "render"
+      : "load";
   }
   return { path, render, action };
 })();

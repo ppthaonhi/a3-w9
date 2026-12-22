@@ -391,3 +391,46 @@ test("Pre-language records never count as known languages", async () => {
   assert.deepEqual(d.breakdown.language, [["Unknown", 1]]);
   assert.deepEqual(d.breakdown.browserLanguage, [["Unknown", 1]]);
 });
+test("Roles separate guest, solo, both seats and legacy Duo without exposing identifiers", async () => {
+  const { send, request } = fixture();
+  for (const [i, actor] of [
+    "Guest",
+    "Solo",
+    "Duo1",
+    "Duo2",
+    "DuoUnknown",
+  ].entries()) {
+    const event = batch(60 + i, {
+      ...(i
+        ? {
+            stage: 1,
+            play: id(990 + i),
+            mode: i === 1 ? "Solo" : "Duo",
+            finished: 0,
+          }
+        : { area: "waiting" }),
+      evidence: { version: "R51", role: actor },
+      targets: { [i ? "sheep" : "outfit"]: 2 },
+      features: { [i ? "add" : "guestFit"]: i + 1 },
+    });
+    await send(event);
+    await send(event);
+  }
+  await send(
+    batch(69, {
+      area: "audience",
+      targets: { emote_clap: 2 },
+      features: { emote: 1 },
+    }),
+  );
+  const { roles: r } = await (await request("/research")).json();
+  assert.equal(r.Guest.waiting.features.guestFit, 1);
+  assert.equal(r.Guest.all.visits, 1);
+  assert.equal(r.Guest.all.clicks, 4);
+  assert.equal(r.Guest.audience.targets.emote_clap, 2);
+  assert.equal(r.Solo.s1.features.add, 2);
+  assert.equal(r.Duo1.s1.features.add, 3);
+  assert.equal(r.Duo2.s1.features.add, 4);
+  assert.equal(r.DuoUnknown.s1.features.add, 5);
+  assert.ok(!JSON.stringify(r).includes(id(400)));
+});

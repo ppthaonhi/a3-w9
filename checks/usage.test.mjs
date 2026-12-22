@@ -113,7 +113,7 @@ test("Client collects one load across stages and reports only coarse cells, igno
   assert.equal(a.duration, 4000);
   assert.deepEqual(a.cells, { t0: 1, t239: 1 });
   assert.deepEqual(a.targets, { sheep: 2 });
-  assert.deepEqual(a.evidence.actions.targets.sheep,[0,2]);
+  assert.deepEqual(a.evidence.actions.targets.sheep, [0, 2]);
   assert.deepEqual(a.features, { add: 1 });
   assert(!JSON.stringify(b.calls).includes("Mozilla"));
 });
@@ -226,4 +226,22 @@ test("no player measurement for an audience member, link listener, demo, archive
     b.hide();
     assert(!b.calls.some((row) => row.play));
   }
+});
+test("Changing Duo seats or roles separates batches on the same screen", () => {
+  const b = browser();
+  musician(b);
+  for (const [id, me, spectator] of [
+    ["ROOM", 0, false],
+    ["ROOM", 1, false],
+    [undefined, 0, false],
+    [undefined, 0, true],
+  ]) {
+    Object.assign(b.ctx, { id, me, spectator });
+    b.press(100, 90);
+  }
+  b.hide();
+  assert.deepEqual(
+    b.calls.filter((r) => r.clicks).map((r) => r.evidence.role),
+    ["Duo1", "Duo2", "Solo", "Guest"],
+  );
 });

@@ -129,6 +129,8 @@ export async function research(store, params, now = Date.now()) {
     (days - 1) * 86400000;
   const languages = {},
     diagnostics = {};
+  // Attribute a batch to its observed seat. Never infer a seat from arrival order.
+  const roles = {};
   const interactions = catalogue.map((keys) => ({
     clicks: 0,
     targets: Object.fromEntries(
@@ -218,6 +220,51 @@ export async function research(store, params, now = Date.now()) {
           row.area
         ] ??
           5);
+      const seat = ["Duo1", "Duo2"].includes(e?.role) ? e.role : null;
+      const role =
+        row.mode === "Solo"
+          ? "Solo"
+          : row.mode === "Duo"
+            ? seat || "DuoUnknown"
+            : ["waiting", "audience"].includes(row.area)
+              ? "Guest"
+              : row.area === "song"
+                ? "Other"
+                : ["Guest", "Solo", "Duo1", "Duo2"].includes(e?.role)
+                  ? e.role
+                  : "Other";
+      const area = row.stage
+        ? "s" + row.stage
+        : {
+            waiting: "waiting",
+            audience: "audience",
+            chords: "s1",
+            lyrics: "s2",
+            editor: "s2",
+            bass: "s3",
+            concert: "s4",
+          }[row.area] || "other";
+      const areas = (roles[role] ??= {});
+      for (const part of ["all", area]) {
+        const bucket = (areas[part] ??= {
+          visits: new Set(),
+          clicks: 0,
+          ms: 0,
+          targets: {},
+          features: {},
+        });
+        bucket.visits.add(row.visit);
+        bucket.clicks += row.clicks;
+        bucket.ms += row.duration;
+        for (const [type, items] of [
+          ["targets", JSON.parse(row.targets || "{}")],
+          ["features", f],
+        ]) {
+          for (const [key, n] of Object.entries(items))
+            if (Object.hasOwn(doomeMetrics.names, key) && n)
+              bump(bucket[type], key, n);
+        }
+      }
       const language = e?.language || "Unknown";
       const activity = (languages[language] ??= { clicks: 0, ms: 0 });
       activity.clicks += row.clicks || 0;
@@ -294,6 +341,9 @@ export async function research(store, params, now = Date.now()) {
     cursor = page.at(-1).at;
     last = page.at(-1).id;
   }
+  for (const areas of Object.values(roles))
+    for (const bucket of Object.values(areas))
+      bucket.visits = bucket.visits.size;
   const hardware = {};
   for (const v of visitors.values()) {
     const kind = v.device === "desktop" ? v.kind || "Computer" : v.device;
@@ -450,6 +500,7 @@ export async function research(store, params, now = Date.now()) {
     visitors: visitors.size,
     breakdown,
     hardware,
+    roles,
     interactions,
     languages,
     diagnostics,

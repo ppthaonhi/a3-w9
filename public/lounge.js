@@ -662,6 +662,12 @@ function dressFan(info) {
   };
   get(".dressing").onchange = (e) => {
     if (!Object.hasOwn(look, e.target.name)) return;
+    if (e.isTrusted)
+      globalThis.farmUsage?.feature(
+        { fleece: "fleeceColor", accent: "outfitColor", outfit: "guestFit" }[
+          e.target.name
+        ],
+      );
     look[e.target.name] = Number(e.target.value);
     showLook(mine, sheep.get(current.me), true);
     changed = true;

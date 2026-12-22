@@ -224,6 +224,20 @@ globalThis.farmUsage = (() => {
     return item;
   }
   const gameLanguage = () => (typeof lang === "string" ? lang : "Unknown");
+  function role() {
+    if (spectator) return "Guest";
+    if (guestId || (typeof demoConcert !== "undefined" && demoConcert))
+      return "Unknown";
+    if (typeof id !== "undefined" && id && typeof me !== "undefined") {
+      return me === 0 ? "Duo1" : me === 1 ? "Duo2" : "Unknown";
+    }
+    return screen &&
+      (typeof id === "undefined" || !id) &&
+      typeof slot !== "undefined" &&
+      slot
+      ? "Solo"
+      : "Unknown";
+  }
   function dimensions() {
     const w =
         (window.frameElement ? window.parent : window)?.innerWidth ||
@@ -238,6 +252,7 @@ globalThis.farmUsage = (() => {
       kind: hardware(),
       reported: !!selected("brand"),
       hour: clockHour(),
+      role: role(),
       language: gameLanguage(),
       browserLanguage: nav.language
         ? /^(vi|en)(-|$)/i.exec(nav.language)?.[1]?.toLowerCase() || "Other"
@@ -473,6 +488,7 @@ globalThis.farmUsage = (() => {
     if (
       batch &&
       (batch.evidence.hour !== clockHour() ||
+        batch.evidence.role !== role() ||
         batch.evidence.language !== gameLanguage() ||
         batch.area !== key ||
         batch.play !== play ||

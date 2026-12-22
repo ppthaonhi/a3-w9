@@ -38,3 +38,6 @@ When enabled, statistics include hour of interaction in Vietnam time, active tim
 
 From R50, usage statistics include the game language (English or Vietnamese) and the browser’s primary language group (English, Vietnamese or other). No regional locale or list of preferred languages is stored.
 Từ R50, thống kê ghi ngôn ngữ game và nhóm ngôn ngữ chính của trình duyệt (Anh, Việt hoặc khác), không lưu mã vùng hay danh sách ngôn ngữ.
+
+From R51 each activity batch includes the current role (Guest, Solo, Duo seat 1 or 2, or unknown). Reports show aggregate interactions by screen and role without player names, room codes or session IDs.
+Từ R51, thống kê ghi vai trò hiện tại (khách, Solo, vị trí Duo 1 hoặc 2, hoặc chưa rõ). Báo cáo tổng hợp theo màn hình và vai trò, không hiển thị tên, mã phòng hay mã phiên.

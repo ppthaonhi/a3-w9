@@ -29,6 +29,11 @@ globalThis.doomeMetrics = {
     "Other",
   ],
   names: {
+    fleeceColor: ["Change wool color", "Đổi màu lông"],
+    outfitColor: ["Change outfit color", "Đổi màu trang phục"],
+    guestFit: ["Change outfit", "Đổi trang phục"],
+    micCheck: ["Sheep mic check", "Cừu thử mic"],
+    sheepDance: ["Sheep dance", "Cừu nhảy"],
     tool_hint: ["Keyword", "Từ khoá"],
     tool_mad: ["Fill in", "Điền từ"],
     tool_words: ["Word bank", "Kho từ"],
@@ -219,8 +224,9 @@ doomeMetrics.questions = {
 };
 
 // Only these categories may be written to release reports.
-doomeMetrics.release = "R50";
+doomeMetrics.release = "R51";
 doomeMetrics.dimensions = {
+  role: ["Guest", "Solo", "Duo1", "Duo2"],
   language: ["vi", "en"],
   browserLanguage: ["vi", "en", "Other"],
   os: ["iOS", "iPadOS", "Android", "Windows", "macOS", "ChromeOS", "Linux"],

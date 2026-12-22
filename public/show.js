@@ -901,6 +901,7 @@ function enableSingers(el) {
       const kind = singer.dataset.last === "mic" ? "dance" : "mic";
       singer.dataset.last = kind;
       sheepSolo(index, kind);
+      globalThis.farmUsage?.feature(kind === "mic" ? "micCheck" : "sheepDance");
       sendFanEvent(kind, index);
     };
     singer.onkeydown = (e) => {

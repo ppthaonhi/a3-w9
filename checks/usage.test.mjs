@@ -1,0 +1,156 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import vm from "node:vm";
+import { readFileSync } from "node:fs";
+
+function browser({
+  store = new Map(),
+  now = 9000000,
+  blocked = false,
+  query = "",
+} = {}) {
+  const calls = [],
+    listeners = {},
+    timers = {},
+    backend = { open: false, addEventListener() {} };
+  let serial = 0;
+  const on = (name, fn) => (listeners[name] = fn);
+  const document = {
+    hidden: false,
+    querySelector: () => null,
+    getElementById: () => backend,
+    addEventListener: on,
+  };
+  const ctx = vm.createContext({
+    navigator: {
+      globalPrivacyControl: blocked,
+      userAgent:
+        "Mozilla/5.0 (Linux; Android 15) Chrome/140.0 Mobile Safari/537.36",
+    },
+    setInterval: (fn, ms) => (timers[ms] = fn),
+    screen: 0,
+    spectator: false,
+    guestId: null,
+    localStorage: {
+      getItem: (k) => store.get(k) || null,
+      setItem: (k, v) => store.set(k, v),
+      removeItem: (k) => store.delete(k),
+    },
+    Date: { now: () => now },
+    document,
+    window: { addEventListener: on },
+    MutationObserver: class {
+      observe() {}
+    },
+    URLSearchParams,
+    location: { search: query },
+    uid: () => String(now + ++serial).padStart(24, "0"),
+    innerWidth: 800,
+    innerHeight: 400,
+    fetch: async (path, init) => {
+      calls.push(JSON.parse(init.body));
+      return { status: 200 };
+    },
+  });
+  for (const f of ["metrics", "usage"])
+    vm.runInContext(readFileSync("public/" + f + ".js", "utf8"), ctx);
+  const press = (x, y, ignore = false) =>
+    listeners.pointerdown({
+      isTrusted: true,
+      button: 0,
+      pointerType: "touch",
+      clientX: x,
+      clientY: y,
+      target: {
+        closest: (s) =>
+          s.includes("#farmKeys")
+            ? ignore
+              ? {}
+              : null
+            : { matches: (selector) => selector === "[data-sheep]" },
+      },
+    });
+  return {
+    calls,
+    ctx,
+    store,
+    press,
+    advance: (seconds) => {
+      for (let i = 0; i < seconds; i++) {
+        now += 1000;
+        timers[1000]();
+        if ((i + 1) % 20 === 0) timers[20000]();
+      }
+    },
+    hide: () => {
+      document.hidden = true;
+      listeners.visibilitychange();
+    },
+    show: () => {
+      document.hidden = false;
+      listeners.visibilitychange();
+    },
+  };
+}
+test("Client collects one load across stages and reports only coarse cells, ignoring text entry", () => {
+  const b = browser();
+  b.advance(3);
+  b.ctx.screen = 1;
+  b.press(0, 0);
+  b.press(799, 399);
+  b.press(500, 10, true);
+  b.ctx.farmUsage.feature("add");
+  b.advance(4);
+  b.hide();
+  assert.equal(
+    b.calls.reduce((n, row) => n + row.views, 0),
+    1,
+  );
+  const a = b.calls.at(-1);
+  assert.equal(a.area, "chords");
+  assert.equal(a.device, "mobile");
+  assert.equal(a.browser, "Chrome");
+  assert.equal(a.duration, 4000);
+  assert.deepEqual(a.cells, { t0: 1, t239: 1 });
+  assert.deepEqual(a.targets, { sheep: 2 });
+  assert.deepEqual(a.features, { add: 1 });
+  assert(!JSON.stringify(b.calls).includes("Mozilla"));
+});
+test("Activity excludes hidden and idle time and renews a session on return after 30 minutes", () => {
+  const b = browser();
+  b.advance(120);
+  b.hide();
+  b.advance(1900);
+  b.show();
+  b.advance(2);
+  b.hide();
+  assert.equal(
+    b.calls.reduce((n, row) => n + row.duration, 0),
+    62000,
+  );
+  assert.notEqual(b.calls[0].visit, b.calls.at(-1).visit);
+  assert.equal(b.calls[0].visitor, b.calls.at(-1).visitor);
+  const reload = browser({ store: b.store, now: 11023000 });
+  assert.equal(reload.calls[0].visitor, b.calls[0].visitor);
+  assert.equal(reload.calls[0].visit, b.calls.at(-1).visit);
+  assert.equal(reload.calls[0].views, 1);
+});
+test("Privacy signals, opt-out and the direct Backend route suppress browser reporting", () => {
+  for (const b of [
+    browser({ blocked: true }),
+    browser({ query: "?backend" }),
+    browser({ store: new Map([["doome.measure", "off"]]) }),
+  ]) {
+    b.advance(5);
+    b.press(12, 24);
+    b.ctx.farmUsage.feature("add");
+    b.hide();
+    assert.equal(b.calls.length, 0);
+  }
+  const active = browser();
+  active.ctx.farmUsage.change(false);
+  active.advance(60);
+  active.hide();
+  assert.equal(active.calls.length, 1);
+  assert(!active.store.has("doome.visitor"));
+});

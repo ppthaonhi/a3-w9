@@ -1,0 +1,390 @@
+// Only the game document runs this, including the landscape frame on phones.
+// Batch by screen. Never record URLs, text, keystrokes, names or exact positions.
+globalThis.farmUsage = (() => {
+  const nav = navigator,
+    ua = nav.userAgent || "";
+  const disabled =
+    nav.globalPrivacyControl === true ||
+    nav.doNotTrack === "1" ||
+    window.doNotTrack === "1";
+  const tablet =
+    /iPad|Tablet/i.test(ua) ||
+    (/Macintosh/.test(ua) && nav.maxTouchPoints > 1) ||
+    (/Android/.test(ua) && !/Mobile/.test(ua));
+  const device = tablet
+    ? "tablet"
+    : nav.userAgentData?.mobile || /Mobi|iPhone|iPod/i.test(ua)
+      ? "mobile"
+      : ua
+        ? "desktop"
+        : "other";
+  const browser = /FBAN|FBAV|Instagram|Zalo|TikTok|; wv\)/i.test(ua)
+    ? "In-app"
+    : /SamsungBrowser/.test(ua)
+      ? "Samsung Internet"
+      : /Edg(e|A|iOS)?\//.test(ua)
+        ? "Edge"
+        : /OPR\/|OPiOS|Opera/.test(ua)
+          ? "Opera"
+          : /Firefox|FxiOS/.test(ua)
+            ? "Firefox"
+            : /Chrome|CriOS|Chromium/.test(ua)
+              ? "Chrome"
+              : /Safari/.test(ua)
+                ? "Safari"
+                : "Other";
+  const controls = [
+    ["create", ".menu>.primary"],
+    ["solo", ".soloMode"],
+    ["duo", ".duoMode"],
+    ["resume", ".resume,.saveRow,.resumeBand"],
+    ["join", ".join button,.joinNow,.fanEntry .primary"],
+    ["invite", ".hallLink,.lobbyInvite"],
+    ["qr", ".zoomCode,.passCode"],
+    ["copy", ".copyRoom,.passCopy"],
+    ["rejoin", ".requestMove"],
+    ["roster", "#lobbyGuests,.headCount"],
+    ["ready", ".fanReady,.stageReady,.readyGroup button"],
+    ["help", '[onclick="help()"]'],
+    ["home", '[onclick="home()"]'],
+    ["settings", '[onclick="settings()"]'],
+    ["sound", '[onclick="sound()"]'],
+    ["language", "#language button"],
+    ["logo", ".wordmark"],
+    ["pen", ".stalls button"],
+    ["sheep", "[data-sheep]"],
+    ["family", ".chordKey button"],
+    ["style", ".stylePicker"],
+    ["technique", "[data-style]"],
+    ["bpm", ".tempoPicker"],
+    ["tempo", ".tempoApply"],
+    ["play", ".previewChords"],
+    ["loop", ".backingControl"],
+    ["undo", ".undoEdit"],
+    ["clear", ".clearAll"],
+    ["draft", ".draftButton"],
+    ["saveDraft", ".saveTake"],
+    ["restore", ".openTake"],
+    ["note", ".stack,.firstPage"],
+    ["edit", ".paper"],
+    ["pin", ".pin"],
+    ["discard", ".bin,.discardDraft"],
+    ["ideas", ".ideaTabs button,.wordList button,.useLine"],
+    ["ask", ".suggestBtn,.ideas .chips button"],
+    ["suggestion", "#suggest button"],
+    ["color", ".swatches button"],
+    ["string", "[data-string]"],
+    ["record", ".rec"],
+    ["choir", ".keepVoices"],
+    ["mix", "button.mixPick"],
+    ["genre", ".mixMenu button"],
+    ["riff", ".riffTap"],
+    ["transport", ".transport .toggle,.disc"],
+    ["playlist", ".lineupButton,.chooseEncore"],
+    ["queue", "[data-record]"],
+    ["download", ".downloadButton,.showExports"],
+    ["export", "[data-file]"],
+    ["share", ".shareButton,.showShare"],
+    ["emote", ".emote"],
+    ["outfit", ".fanPalette label,.fanFits label"],
+    ["field", ".greenField"],
+    ["dress", ".dressFan"],
+    ["view", ".peekStage"],
+    ["next", ".nextSong,.ownSong"],
+    ["back", ".prevStage"],
+    ["close", ".close,.closeSheet"],
+    ["button", "button,a,label,[role=button]"],
+  ];
+  const targets = controls.map(([, selector]) => selector).join(",");
+  function target(el) {
+    const node = el.closest(targets);
+    return node
+      ? controls.find(([, selector]) => node.matches(selector))[0]
+      : "surface";
+  }
+  const pref = "doome.measure",
+    identity = "doome.visitor",
+    session = "doome.visit";
+  const read = (k) => {
+    try {
+      return localStorage.getItem(k);
+    } catch {
+      return null;
+    }
+  };
+  const write = (k, v) => {
+    try {
+      v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v);
+    } catch {}
+  };
+  const backend = document.getElementById("studioBackend");
+  let allowed = !disabled && read(pref) !== "off";
+  let admin = new URLSearchParams(location.search).has("backend");
+  const mayCount = () =>
+    allowed && !admin && !backend?.open && !document.hidden;
+  let visitor,
+    visit,
+    lastSaved = 0,
+    lastActivity = 0,
+    shown = false,
+    page = false,
+    open = "",
+    batch,
+    queue = [];
+  function identify(now) {
+    if (!visitor) {
+      visitor = read(identity);
+      if (!/^[0-9a-f]{24}$/.test(visitor || "")) {
+        visitor = uid();
+        write(identity, visitor);
+      }
+    }
+    if (visit && now - lastSaved < 15000) return;
+    let saved;
+    try {
+      saved = JSON.parse(read(session));
+    } catch {}
+    if (saved && /^[0-9a-f]{24}$/.test(saved.id) && now - saved.at < 1800000)
+      visit = saved.id;
+    else if (!visit || now - lastSaved >= 1800000) visit = uid();
+    lastSaved = now;
+    write(session, JSON.stringify({ id: visit, at: now }));
+  }
+  function area() {
+    if (
+      document.querySelector(
+        "dialog[open]:not(.fanWardrobe):not(#studioBackend)",
+      )
+    )
+      return "dialog";
+    if (spectator)
+      return document.querySelector(".fanWardrobe[open],.fanEntry")
+        ? "waiting"
+        : "audience";
+    if (guestId) return "song";
+    if (screen === 2 && document.querySelector(".editor")) return "editor";
+    return ["lobby", "chords", "lyrics", "bass", "concert"][screen] || "lobby";
+  }
+  function send(data, closing) {
+    const payload = JSON.stringify(data);
+    if (closing && navigator.sendBeacon) {
+      try {
+        if (
+          navigator.sendBeacon(
+            "/api/usage",
+            new Blob([payload], { type: "application/json" }),
+          )
+        )
+          return;
+      } catch {}
+    }
+    fetch("/api/usage", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: payload,
+      keepalive: true,
+      referrerPolicy: "no-referrer",
+    })
+      .then((r) => {
+        if (r.status >= 500 || r.status === 429) retry();
+      })
+      .catch(retry);
+    function retry() {
+      if (allowed && visitor === data.visitor && queue.length < 8)
+        queue.push(data);
+    }
+  }
+  function flush(closing = false) {
+    const data = batch;
+    batch = null;
+    if (!allowed) return;
+    if (
+      data &&
+      (data.views ||
+        data.opens ||
+        data.duration ||
+        data.clicks ||
+        Object.keys(data.features).length)
+    )
+      send(data, closing);
+    if (closing) for (const queued of queue.splice(0)) send(queued, true);
+  }
+  let last = Date.now(),
+    awakeUntil = 0;
+  function tick(input = false, ending = false) {
+    const now = Date.now(),
+      visible = mayCount() && !ending;
+    if (shown && batch) {
+      const elapsed = Math.min(now, awakeUntil) - last;
+      if (elapsed > 0) batch.duration += Math.min(elapsed, 25000);
+    }
+    last = now;
+    if (!visible) {
+      if (shown) flush(true);
+      shown = false;
+      return;
+    }
+    if (!shown || input || document.querySelector(".disc.playing"))
+      awakeUntil = now + 60000;
+    shown = true;
+    if (now >= awakeUntil) return;
+    if (lastActivity && now - lastActivity >= 1800000) {
+      flush();
+      visit = null;
+      open = "";
+    }
+    lastActivity = now;
+    identify(now);
+    const key = area();
+    if (
+      batch &&
+      (batch.area !== key ||
+        batch.visit !== visit ||
+        batch.duration >= 30000 ||
+        batch.clicks >= 150)
+    )
+      flush();
+    if (!batch) {
+      batch = {
+        id: uid(),
+        visitor,
+        visit,
+        device,
+        browser,
+        area: key,
+        views: +!page,
+        opens: +(open !== key),
+        duration: 0,
+        clicks: 0,
+        mouse: 0,
+        touch: 0,
+        cells: {},
+        targets: {},
+        features: {},
+      };
+      open = key;
+      page = true;
+    }
+  }
+  function bump(map, key) {
+    map[key] = (map[key] || 0) + 1;
+  }
+  function feature(key) {
+    if (!mayCount() || !Object.hasOwn(doomeMetrics.names, key)) return;
+    tick(true);
+    bump(batch.features, key);
+    if (batch.features[key] >= 150) flush();
+  }
+  function point(e) {
+    if (
+      !e.isTrusted ||
+      e.button !== 0 ||
+      !mayCount() ||
+      e.target.closest(
+        "#farmKeys,#studioBackend,#backendButton,.privacyOpt,textarea,[contenteditable],input:not([type=radio]):not([type=checkbox])",
+      )
+    )
+      return;
+    tick(true);
+    const col = Math.max(
+      0,
+      Math.min(19, Math.floor((e.clientX * 20) / innerWidth)),
+    );
+    const row = Math.max(
+      0,
+      Math.min(11, Math.floor((e.clientY * 12) / innerHeight)),
+    );
+    const channel =
+      e.pointerType === "mouse" ? "m" : e.pointerType === "touch" ? "t" : "p";
+    bump(batch.cells, channel + (row * 20 + col));
+    bump(batch.targets, target(e.target));
+    batch.clicks++;
+    if (e.pointerType === "touch") batch.touch++;
+    if (e.pointerType === "mouse") batch.mouse++;
+  }
+  // Activations count separately from physical presses, including keyboard activation.
+  function activate(e) {
+    if (
+      !e.isTrusted ||
+      !mayCount() ||
+      e.target.closest(
+        "#farmKeys,#backendButton,.privacyOpt,textarea,input,button:disabled",
+      )
+    )
+      return;
+    const key = target(e.target);
+    if (
+      ![
+        "button",
+        "surface",
+        "ask",
+        "string",
+        "sheep",
+        "pen",
+        "pin",
+        "tempo",
+        "technique",
+        "field",
+        "export",
+      ].includes(key)
+    )
+      feature(key);
+  }
+  document.addEventListener("pointerdown", point, true);
+  document.addEventListener("click", activate, true);
+  const wake = () => {
+    if (mayCount()) tick(true);
+  };
+  document.addEventListener("input", wake, true);
+  document.addEventListener("keydown", wake, true);
+  document.addEventListener("visibilitychange", () => tick());
+  window.addEventListener("pagehide", () => tick(false, true));
+  window.addEventListener("pageshow", () => tick());
+  backend?.addEventListener("close", () => {
+    admin = false;
+    tick();
+  });
+  new MutationObserver(() => tick()).observe(backend, {
+    attributes: true,
+    attributeFilter: ["open"],
+  });
+  setInterval(() => tick(), 1000);
+  setInterval(() => {
+    if (!mayCount()) return;
+    tick();
+    for (const data of queue.splice(0)) send(data, false);
+    flush();
+    // Continue timing immediately, including before another input arrives.
+    tick();
+  }, 20000);
+  function enable(value) {
+    allowed = value && !disabled;
+    if (!allowed) {
+      queue = [];
+      batch = undefined;
+      visitor = visit = null;
+      shown = page = false;
+      open = "";
+      write(identity, null);
+      write(session, null);
+    }
+    tick();
+  }
+  window.addEventListener("storage", (e) => {
+    if (e.key === pref) enable(e.newValue !== "off");
+  });
+  tick();
+  if (batch) {
+    flush();
+    tick();
+  }
+  return {
+    feature,
+    enabled: () => allowed,
+    disabled,
+    change(value) {
+      write(pref, value ? "on" : "off");
+      enable(value);
+    },
+  };
+})();

@@ -377,6 +377,19 @@ async function writeRoom() {
   }
 }
 function act(a, x) {
+  const use = {
+    place: "add",
+    pick: "add",
+    return: "remove",
+    replace: "replace",
+    reorder: "reorder",
+    save: "pin",
+    tempo: "tempo",
+    guitar: "technique",
+    bass: "bassNote",
+  }[a];
+  if (use) globalThis.farmUsage?.feature(use);
+  if (a === "guitar") globalThis.farmUsage?.feature("guitar_" + x?.guitarStyle);
   if (
     ![1, 2].includes(screen) ||
     screen !== s.stage ||
@@ -856,6 +869,7 @@ function cancelBassGestures() {
   for (const gesture of [...bassGestures.values()]) gesture.end(false);
 }
 function soundString(el, startY) {
+  globalThis.farmUsage?.feature("pluck");
   if (isReplaying) stopTake();
   const i = Number(el.dataset.string);
   const pic = el.querySelector(".bassSheep"),

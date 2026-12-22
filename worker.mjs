@@ -1,4 +1,5 @@
 import assets from "embedded:assets";
+import { collect, insights, logAI } from "./shared/insights.mjs";
 import {
   seatTimeout,
   requestSeat,
@@ -407,15 +408,19 @@ async function lyricRequest(store, env, body, ip) {
     owner = session;
   }
   if (!limit("lyric-session:" + owner, 8)) return bad("busy", 429);
+  let outcome = "offline";
   try {
     const key = await routerKey(env, store);
     const result = await lyricAI.requestLyrics(context, key, DOOME_EDIT_RULES);
+    if (key) outcome = result.hint ? "ok" : "failed";
     return json(
       result,
       result.hint ? 200 : result.error === "busy" ? 429 : 503,
     );
   } catch {
     return bad("unavailable", 503);
+  } finally {
+    await logAI(store, "lyrics", outcome);
   }
 }
 async function musicRequest(store, env, body, ip) {
@@ -455,13 +460,23 @@ async function musicRequest(store, env, body, ip) {
     owner = "solo:" + x.session;
   }
   if (!limit("music-session:" + owner, 6)) return bad("busy", 429);
+  let outcome = "offline";
   try {
     const key = await routerKey(env, store);
     if (!key) return json(null);
     const scope = [owner, x.picks.join("-"), input.style, input.bpm].join("/");
-    return json(await sharedPlan(store, scope, () => compose(input, key)));
+    let called = false;
+    const plan = await sharedPlan(store, scope, () => {
+      called = true;
+      outcome = "failed";
+      return compose(input, key);
+    });
+    outcome = called ? (plan ? "ok" : "failed") : plan ? "cache" : "noPlan";
+    return json(plan);
   } catch {
     return json(null);
+  } finally {
+    await logAI(store, "guitar", outcome);
   }
 }
 
@@ -694,6 +709,22 @@ async function server(request, env) {
     body = JSON.parse(raw);
     if (!body || typeof body !== "object" || Array.isArray(body))
       return bad("Expected object");
+  }
+  if (path === "/api/usage" && post) {
+    if (!limit("usage:" + ip, 600)) return bad("Slow down", 429);
+    if (
+      request.headers.get("sec-gpc") === "1" ||
+      request.headers.get("dnt") === "1"
+    )
+      return json({ ok: true });
+    return (await collect(store, body))
+      ? json({ ok: true })
+      : bad("Invalid metrics");
+  }
+  if (path === "/api/insights" && request.method === "GET") {
+    if (!limit("insights:" + ip, 90)) return bad("Slow down", 429);
+    const report = await insights(store, url.searchParams);
+    return report ? json(report) : bad("Invalid period");
   }
   if (path === "/api/show" && post) {
     const { data, status } = await showAPI(store, body, {

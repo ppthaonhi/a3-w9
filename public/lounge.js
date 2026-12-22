@@ -616,6 +616,7 @@ function dressFan(info) {
     nextFrame();
   }
   field.onpointerdown = (e) => {
+    globalThis.farmUsage?.feature("field");
     if (e.target.closest("#guestList")) return;
     if (!people.hidden) {
       showRoster(false);

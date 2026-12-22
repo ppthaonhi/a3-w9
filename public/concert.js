@@ -890,6 +890,7 @@ function showConcert(
             return;
           }
           const choice = el.dataset.id;
+          globalThis.farmUsage?.feature("genre_" + choice);
           if (
             venue.joined() &&
             venue.state?.mixed &&

@@ -173,6 +173,8 @@ function openDownloads(song) {
       const blob = await item.create();
       if (!list.isConnected || !dialog.open || album !== song) return;
       if (!blob?.size) throw new Error("Empty export");
+      globalThis.farmUsage?.feature("export");
+      globalThis.farmUsage?.feature("file_" + item.name + "_" + item.ext);
       url = URL.createObjectURL(blob);
       const file =
         typeof File === "function"

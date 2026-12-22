@@ -22,6 +22,9 @@ export function testDatabase() {
           return { results: stmt.all(...args) };
         },
         async run() {
+          return this.execute();
+        },
+        execute() {
           if (stmt.columns().length) return { results: stmt.all(...args) };
           return { meta: stmt.run(...args) };
         },
@@ -32,7 +35,9 @@ export function testDatabase() {
       db.exec("BEGIN");
       try {
         const rows = [];
-        for (const stmt of stmts) rows.push(await stmt.run());
+        // The synchronous SQLite test DB cannot interleave requests inside a
+        // D1 batch. Execute through COMMIT before yielding to another client.
+        for (const stmt of stmts) rows.push(stmt.execute());
         db.exec("COMMIT");
         return rows;
       } catch (e) {

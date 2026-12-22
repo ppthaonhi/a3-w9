@@ -1,0 +1,236 @@
+import "../public/metrics.js";
+const { areas, devices, browsers, names } = globalThis.doomeMetrics;
+const day = 86400000,
+  hour = 3600000,
+  zone = 7 * hour;
+const known = (dict, k) => typeof k === "string" && Object.hasOwn(dict, k);
+const key = (v) => typeof v === "string" && /^[0-9a-f]{24}$/.test(v);
+const count = (n, max) => Number.isInteger(n) && n >= 0 && n <= max;
+function total(map, valid) {
+  if (!map || Array.isArray(map) || typeof map !== "object") return -1;
+  let n = 0;
+  for (const [k, v] of Object.entries(map)) {
+    if (!valid(k) || !count(v, 500) || !v) return -1;
+    n += v;
+  }
+  return n;
+}
+export async function collect(store, b, now = Date.now()) {
+  const {
+    id,
+    visitor,
+    visit,
+    area,
+    browser,
+    device,
+    views,
+    opens,
+    duration,
+    clicks,
+    touch,
+    mouse,
+    cells,
+    targets,
+    features,
+  } = b;
+  const n = total(features, (k) => known(names, k));
+  if (
+    ![id, visitor, visit].every(key) ||
+    !known(areas, area) ||
+    !known(devices, device) ||
+    !browsers.includes(browser) ||
+    !count(views, 1) ||
+    !count(opens, 1) ||
+    !count(duration, 60000) ||
+    !count(clicks, 500) ||
+    !count(touch, clicks) ||
+    !count(mouse, clicks - touch) ||
+    total(
+      cells,
+      (k) => /^[mtp](0|[1-9]\d{0,2})$/.test(k) && Number(k.slice(1)) < 240,
+    ) !== clicks ||
+    Object.entries(cells).reduce(
+      (n, [k, v]) => (k[0] === "m" ? n + v : n),
+      0,
+    ) !== mouse ||
+    Object.entries(cells).reduce(
+      (n, [k, v]) => (k[0] === "t" ? n + v : n),
+      0,
+    ) !== touch ||
+    total(targets, (k) => known(names, k)) !== clicks ||
+    n < 0 ||
+    n > 1500 ||
+    !(n + views + opens + clicks + duration)
+  )
+    return false;
+  // The immutable batch ID also deduplicates unload beacons and network retries.
+  const { statement: q } = store;
+  const cutoff = Math.floor((now + zone) / day) * day - zone - 89 * day;
+  const writes = [
+    q(
+      `INSERT OR IGNORE INTO visit_activity(id,visitor,visit,at,device,browser,area,views,opens,duration,clicks,touch,mouse,cells,targets,features)
+ VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      id,
+      visitor,
+      visit,
+      now,
+      device,
+      browser,
+      area,
+      views,
+      opens,
+      duration,
+      clicks,
+      touch,
+      mouse,
+      JSON.stringify(cells),
+      JSON.stringify(targets),
+      JSON.stringify(features),
+    ),
+    q(
+      `INSERT INTO visit_browsers(id,first_seen,last_seen) VALUES(?,?,?)
+ ON CONFLICT(id) DO UPDATE SET first_seen=CASE WHEN last_seen<? THEN excluded.first_seen ELSE first_seen END,last_seen=max(last_seen,excluded.last_seen)`,
+      visitor,
+      now,
+      now,
+      cutoff,
+    ),
+  ];
+  if (views) {
+    writes.push(
+      q("DELETE FROM visit_activity WHERE at<?", cutoff),
+      q("DELETE FROM visit_browsers WHERE last_seen<?", cutoff),
+      q("DELETE FROM ai_activity WHERE at<?", cutoff),
+    );
+  }
+  await store.batch(writes);
+  return true;
+}
+
+// Operational totals only. No visitor key, prompt, answer, room or credential.
+export async function logAI(store, kind, outcome) {
+  const at = Math.floor(Date.now() / hour) * hour;
+  try {
+    await store.run(
+      `INSERT INTO ai_activity(bucket,at,kind,outcome,n) VALUES(?,?,?,?,1)
+  ON CONFLICT(bucket) DO UPDATE SET n=n+1`,
+      [at, kind, outcome].join("."),
+      at,
+      kind,
+      outcome,
+    );
+  } catch {
+    /* A reporting failure must never interrupt music or writing. */
+  }
+}
+
+export async function insights(store, params, now = Date.now()) {
+  const days = Number(params.get("days") || 7);
+  const today = Math.floor((now + zone) / day) * day - zone;
+  if (![1, 7, 30, 90].includes(days)) return null;
+  const start = today - (days - 1) * day;
+  const q = store.statement;
+  const query = (sql, ...args) => q(sql, ...args, start);
+  // Compute distinct browsers in SQL for each interval. No identifiers leave D1.
+  const stats = `count(distinct a.visitor) visitors,count(distinct a.visit) visits,
+ coalesce(sum(a.views),0) views, coalesce(sum(a.duration),0) duration,coalesce(sum(a.clicks),0) clicks`;
+  const local = `(a.at+${zone})`;
+  const distribution = (column) =>
+    query(
+      `SELECT a.${column} name, ${stats},sum(a.opens) opens FROM visit_activity a WHERE a.at>=? GROUP BY a.${column} ORDER BY visitors DESC`,
+    );
+  const groups = (field, split = "") =>
+    query(`SELECT j.key name, ${split} sum(j.value) n,count(distinct a.visitor) visitors
+ FROM visit_activity a,json_each(a.${field}) j WHERE a.at>=? GROUP BY ${split} j.key ORDER BY n DESC`);
+  const results = await store.batch([
+    query(
+      `SELECT ${stats},count(distinct case when v.first_seen>=? then a.visitor end) fresh,
+ coalesce(sum(a.touch),0) touch,coalesce(sum(a.mouse),0) mouse
+ FROM visit_activity a JOIN visit_browsers v ON a.visitor=v.id WHERE a.at>=?`,
+      start,
+    ),
+    query(`SELECT ${local}/${day} d, ${stats},count(distinct case when (v.first_seen+${zone})/${day}=${local}/${day} then a.visitor end) fresh
+ FROM visit_activity a JOIN visit_browsers v ON a.visitor=v.id WHERE a.at>=? GROUP BY d ORDER BY d`),
+    query(
+      `SELECT ((${local}/${day})+3)%7 weekday, (${local}/${hour})%24 h,${stats} FROM visit_activity a WHERE a.at>=? GROUP BY weekday,h`,
+    ),
+    query(
+      `SELECT (${local}/${hour})%24 h,${stats} FROM visit_activity a WHERE a.at>=? GROUP BY h`,
+    ),
+    distribution("device"),
+    distribution("browser"),
+    distribution("area"),
+    groups("features"),
+    groups("targets", "a.area,"),
+    query(`SELECT a.area,a.device,substr(j.key,1,1) channel,cast(substr(j.key,2) as integer) cell,sum(j.value) n
+ FROM visit_activity a,json_each(a.cells) j WHERE a.at>=? AND a.clicks>0 GROUP BY a.area,a.device,j.key`),
+    query(
+      `SELECT kind,outcome,sum(n) n FROM ai_activity WHERE at>=? GROUP BY kind,outcome`,
+    ),
+    query(`SELECT CASE WHEN time<10000 THEN 0 WHEN time<60000 THEN 1 WHEN time<180000 THEN 2 WHEN time<600000 THEN 3 ELSE 4 END slot,count(*) n
+ FROM (SELECT sum(duration) time FROM visit_activity WHERE at>=? GROUP BY visit) GROUP BY slot`),
+    query(
+      `SELECT count(*) n FROM (SELECT visitor FROM visit_activity WHERE at>=? GROUP BY visitor HAVING count(distinct visit)>1)`,
+    ),
+    q(
+      "SELECT count(distinct visitor) n FROM visit_activity WHERE at>=?",
+      now - 300000,
+    ),
+    q("SELECT min(at) since FROM visit_activity"),
+    groups("targets"),
+  ]);
+  const [
+    [totals],
+    daily,
+    week,
+    hours,
+    devices,
+    browsers,
+    areas,
+    features,
+    targets,
+    cells,
+    ai,
+    lengths,
+    [repeat],
+    [active],
+    [first],
+    allTargets,
+  ] = results.map((r) => r.results);
+  const begin = Math.floor((start + zone) / day);
+  const series = Array.from({ length: days }, (_, i) => ({
+    date: new Date((begin + i) * day).toISOString().slice(0, 10),
+    visitors: 0,
+    visits: 0,
+    views: 0,
+    duration: 0,
+    clicks: 0,
+    fresh: 0,
+    ...daily.find((r) => r.d === begin + i),
+  }));
+  return {
+    days,
+    zone: "Asia/Ho_Chi_Minh",
+    since: first.since
+      ? new Date(first.since + zone).toISOString().slice(0, 10)
+      : null,
+    totals: {
+      ...totals,
+      returning: totals.visitors - totals.fresh,
+      repeat: repeat.n,
+      active: active.n,
+    },
+    series,
+    week,
+    hours,
+    devices,
+    browsers,
+    areas,
+    features,
+    targets,
+    cells,
+    ai,
+    lengths,
+    allTargets,
+  };
+}

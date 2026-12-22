@@ -187,7 +187,13 @@
       filters,
     );
   }
-  const endpoints = ["health", "dashboard", "ideas?lang=en", "ideas?lang=vi"];
+  const endpoints = [
+    "health",
+    "dashboard",
+    "insights?days=7",
+    "ideas?lang=en",
+    "ideas?lang=vi",
+  ];
   function apiPanel() {
     return panel(
       tr("Test the public API", "Kiểm tra API công khai"),
@@ -208,7 +214,25 @@
       active?.dataset.mode != null
         ? `[data-mode="${active.dataset.mode}"]`
         : null;
-    area.innerHTML = [overview, rooms, concerts, library, apiPanel][page]();
+    const filter = active?.dataset.filter;
+    const value = active?.dataset.value;
+    const oldTop = area.scrollTop;
+    const offsets = Array.from(
+      area.querySelectorAll(".iaPills,.iaScroll"),
+      (el) => el.scrollLeft,
+    );
+    area.innerHTML =
+      page === 5
+        ? studioInsights.render(data)
+        : [overview, rooms, concerts, library, apiPanel][page]();
+    area
+      .querySelectorAll(".iaPills,.iaScroll")
+      .forEach((el, i) => (el.scrollLeft = offsets[i] || 0));
+    area.scrollTop = oldTop;
+    if (filter)
+      area
+        .querySelector(`[data-filter="${filter}"][data-value="${value}"]`)
+        ?.focus({ preventScroll: true });
     if (selector) area.querySelector(selector)?.focus({ preventScroll: true });
   }
   function waiting() {
@@ -221,7 +245,11 @@
     reload.disabled = true;
     try {
       const response = await studioRequest(
-        page === 3 ? "ideas?lang=" + libraryLang : "dashboard",
+        page === 5
+          ? studioInsights.path()
+          : page === 3
+            ? "ideas?lang=" + libraryLang
+            : "dashboard",
       );
       if (!view.open || version !== generation) return;
       data = response;
@@ -238,10 +266,13 @@
     } finally {
       if (version === generation) {
         reload.disabled = false;
-        if (page < 3)
-          timer = setTimeout(() => {
-            if (view.open && !document.hidden) load(true);
-          }, 6000);
+        if (page < 3 || page === 5)
+          timer = setTimeout(
+            () => {
+              if (view.open && !document.hidden) load(true);
+            },
+            page === 5 ? 30000 : 6000,
+          );
       }
     }
   }
@@ -252,7 +283,8 @@
     status.textContent = "";
     status.className = "";
     area.scrollTop = 0;
-    reload.hidden = page > 3;
+    reload.hidden = page === 4;
+    reload.disabled = false;
     for (const child of menu.children)
       child.setAttribute("aria-pressed", +child.dataset.tab === page);
     if (i === 4) render();
@@ -262,9 +294,28 @@
     const item = e.target.closest("button");
     if (item && +item.dataset.tab !== page) go(+item.dataset.tab);
   };
+  function inspectCell(target) {
+    if (!target.hasAttribute("data-probe")) return;
+    const panel = target.closest(".iaPanel");
+    panel.querySelector(".iaChosen")?.classList.remove("iaChosen");
+    target.classList.add("iaChosen");
+    panel.querySelector(".iaProbe").textContent = target.title;
+  }
+  area.addEventListener("pointerover", (e) => inspectCell(e.target));
   area.onclick = async (e) => {
+    inspectCell(e.target);
     const btn = e.target.closest("button");
     if (!btn) return;
+    if (page === 5 && btn.hasAttribute("data-export"))
+      return studioInsights.download();
+    if (page === 5 && btn.dataset.filter) {
+      const { filter, value } = btn.dataset;
+      studioInsights.select(filter, value);
+      if (filter === "days") return load();
+      if (filter === "tab") area.scrollTop = 0;
+      render();
+      return;
+    }
     const { mode: selected, language, facet: tab, run, retry } = btn.dataset;
     if (selected != null) {
       mode = +selected;
@@ -308,22 +359,24 @@
     facet = 0;
     libraryLang = lang;
     menu.innerHTML = [
-      ["LayoutDashboard", "Overview", "Tổng quan"],
+      ["AudioLines", "Analytics", "Thống kê", 5],
+      ["LayoutDashboard", "Progress", "Tiến độ", 0],
       ["Users", "Duo rooms", "Phòng Duo"],
       ["DiscAlbum", "Concerts", "Buổi diễn"],
       ["BookOpen", "Lyric library", "Kho gợi ý"],
       ["Cable", "API", "API"],
     ]
       .map(
-        ([glyph, en, vi], i) =>
-          `<button data-tab="${i}">${icon(glyph)}${tr(en, vi)}</button>`,
+        ([glyph, en, vi, index], i) =>
+          `<button data-tab="${index ?? i - 1}">${icon(glyph)}${tr(en, vi)}</button>`,
       )
       .join("");
     $("#backClose").ariaLabel = tr("Back to lobby", "Về sảnh");
     reload.ariaLabel = tr("Refresh", "Làm mới");
     menu.ariaLabel = tr("Studio views", "Các mục trong studio");
     view.showModal();
-    go(0);
+    menu.scrollLeft = 0;
+    go(5);
   };
   view.onclose = () => {
     clearTimeout(timer);
@@ -332,7 +385,7 @@
     if (new URLSearchParams(location.search).has("backend")) resetGameURL();
   };
   document.addEventListener("visibilitychange", () => {
-    if (view.open && page < 3 && !document.hidden) load(true);
+    if (view.open && (page < 3 || page === 5) && !document.hidden) load(true);
   });
   if (
     new URLSearchParams(location.search).has("backend") &&

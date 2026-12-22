@@ -608,6 +608,7 @@ async function hint(localOnly = false) {
       tr("Writing the next two lines…", "Đang viết tiếp hai câu…"),
     );
     shareAction("idea", noteId === undefined ? undefined : Number(noteId));
+    globalThis.farmUsage?.feature("ask");
     result = await api("hint", {
       ...request,
       previous,
@@ -653,6 +654,7 @@ async function hint(localOnly = false) {
           "Không đủ chỗ. Hãy viết đoạn mới.",
         ),
       );
+    globalThis.farmUsage?.feature(generated ? "accept" : "book");
     input.value = next;
     input.dispatchEvent(new Event("input"));
     input.scrollTop = input.scrollHeight;

@@ -56,3 +56,35 @@ export const guitarPlans=sqliteTable("guitar_plans",{
   expires:integer("expires").notNull(),
   plan:text("plan")
 },t=>[index("expired_plans").on(t.expires)]);
+
+// Anonymous, first-party reporting. Keys are independent of player and room credentials.
+export const visitors=sqliteTable("visit_browsers",{
+ id:text("id").primaryKey(),
+ first:integer("first_seen").notNull(),
+ last:integer("last_seen").notNull()
+},t=>[index("visit_expiry").on(t.last)]);
+export const activity=sqliteTable("visit_activity",{
+ id:text("id").primaryKey(),
+ visitor:text("visitor").notNull(),
+ visit:text("visit").notNull(),
+ at:integer("at").notNull(),
+ device:text("device").notNull(),
+ browser:text("browser").notNull(),
+ area:text("area").notNull(),
+ views:integer("views").notNull(),
+ opens:integer("opens").notNull(),
+ duration:integer("duration").notNull(),
+ clicks:integer("clicks").notNull(),
+ touch:integer("touch").notNull(),
+ mouse:integer("mouse").notNull(),
+ cells:text("cells").notNull(),
+ targets:text("targets").notNull(),
+ features:text("features").notNull()
+},t=>[index("visit_period").on(t.at)]);
+export const aiCounts=sqliteTable("ai_activity",{
+ bucket:text("bucket").primaryKey(),
+ at:integer("at").notNull(),
+ kind:text("kind").notNull(),
+ outcome:text("outcome").notNull(),
+ n:integer("n").notNull()
+},t=>[index("ai_period").on(t.at)]);

@@ -1,0 +1,21 @@
+DOOME • Thống kê sử dụng / Usage statistics
+
+Tiếng Việt
+
+DOOME đo lượt truy cập để nhóm hiểu chỗ nào dễ dùng, chỗ nào khiến người chơi dừng lại. Trong Cài đặt, bạn có thể tắt “Chia sẻ thống kê sử dụng” bất cứ lúc nào. DOOME cũng tôn trọng Global Privacy Control và Do Not Track. Khi tắt, game dừng gửi số liệu sử dụng và xoá mã thống kê trên trình duyệt này. Số liệu đã gửi vẫn được tính cho đến khi hết hạn.
+
+Nếu bật, trình duyệt lưu một mã ngẫu nhiên và mã phiên, tách biệt với tài khoản và mã phòng. Game gửi về chính DOOME các số đếm theo nhóm thiết bị, trình duyệt, màn hình, tính năng, ô lưới bấm tương đối 20 × 12 và thời gian hoạt động. Không ghi hình, thu âm, lưu phím gõ, nội dung nhập, tên, IP hay mã phòng vào bảng thống kê. Backend công khai chỉ cung cấp tổng hợp.
+
+Một khách là một mã trình duyệt. Đổi máy, xoá dữ liệu hoặc dùng chế độ riêng tư có thể tạo lượt khách mới. Một lần tải game là một lượt xem trang. Thay đổi màn hình trong game được tính riêng. Phiên mới bắt đầu sau 30 phút không hoạt động. Thời gian hoạt động dừng khi tab bị ẩn hoặc người chơi không tương tác trong 60 giây, trừ lúc nghe concert trên tab đang mở. Thời gian từ các tab đang hoạt động được cộng lại.
+
+Thống kê theo giờ Việt Nam (UTC+7). Dữ liệu hoạt động và số lượt yêu cầu AI được giữ trong cửa sổ 90 ngày, dọn khi có lượt xem mới. Mã khách giữ ngày đầu và lần truy cập gần nhất đến khi không còn hoạt động trong khoảng này. Số yêu cầu AI được đếm riêng ở máy chủ, không gắn mã khách và không kèm lời bài hát. Tuỳ chọn thống kê không ảnh hưởng đến dữ liệu cần cho game như phòng, bản lưu, nhạc đã chia sẻ và tiến độ.
+
+English
+
+DOOME measures game use to find out which features people use and where they stop. Turn off “Share usage statistics” in Settings at any time. We also respect Global Privacy Control and Do Not Track. Turning this off stops usage reports and clears the reporting IDs in this browser. Previous reports remain in the totals until they expire.
+
+When enabled, the browser stores random visitor and session IDs independent of player and room credentials. It sends grouped counts to DOOME for device and browser families, game screens, features, taps in a relative 20 × 12 grid and active time. The reporting tables contain no recordings, keystrokes, text entered, names, IP addresses or room codes. Public reports contain aggregates only.
+
+A visitor is a browser ID. Another device, cleared storage or private browsing may produce a new ID. A game load counts as a page view. Screen changes are separate. Sessions restart after 30 minutes of inactivity. Active time pauses on hidden tabs or after 60 seconds without interaction, except while a concert plays on a visible tab. Time on simultaneously active tabs adds up.
+
+Reports use Vietnam time (UTC+7). Activity and AI request counts cover a rolling window of 90 calendar days, cleaned up on new page views. A visitor ID retains its first and most recent visit times until inactive for that window. Server-side AI counts contain no visitor identifiers or lyrics. The usage setting does not affect game data such as rooms, saves, shared tracks and progress.

@@ -235,6 +235,7 @@ function lift(e, i, fromStall = false) {
     target = $(".target");
   const box = source.querySelector("svg").getBoundingClientRect();
   const pointer = e.pointerId;
+  globalThis.farmUsage?.feature(fromStall ? "pen" : "sheep");
   const release = holdChord(i);
   const ghost = (drag = document.createElement("div"));
   ghost.className = "ghost flyingSheep";

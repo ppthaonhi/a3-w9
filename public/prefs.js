@@ -72,7 +72,10 @@ function settings() {
     <label class="settingRow">${tr("Emojis", "Biểu cảm")}<input type="checkbox" id="emojis" ${prefs.emojis !== false ? "checked" : ""} onchange="setMusicOption('emojis',this.checked)"></label>
     <label class="settingRow">${tr("Ask before deleting rooms", "Hỏi trước khi xoá phòng")}<input type="checkbox" id="askBeforeDelete" ${askBeforeDeleting() ? "checked" : ""} onchange="setDeletePrompt(this.checked)"></label>
     <label class="settingRow">${tr("Emote sound", "Âm thanh khi thả biểu cảm")}<input type="checkbox" id="emoteSound" ${prefs.emoteSound ? "checked" : ""} onchange="setMusicOption('emoteSound',this.checked)"></label>
- </div><div class="sourceLinks"><a href="/credits.txt" target="_blank">${tr("Credits", "Nguồn tham khảo")}</a></div>`,
+ </div><div class="sourceLinks">
+ <label class="privacyOpt"><input type="checkbox" ${globalThis.farmUsage?.enabled() ? "checked" : ""} ${globalThis.farmUsage?.disabled ? "disabled" : ""} onchange="farmUsage.change(this.checked)">${tr("Share usage statistics", "Chia sẻ thống kê sử dụng")}</label>
+ <a href="/privacy.txt" target="_blank" rel="noopener">${tr("Privacy", "Quyền riêng tư")}</a>
+ <a href="/credits.txt" target="_blank">${tr("Credits", "Nguồn tham khảo")}</a></div>`,
   );
   dialog.scrollTop = 0;
 }

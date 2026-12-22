@@ -1,0 +1,228 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import worker from "../dist/server/index.js";
+import { testDatabase } from "./database.mjs";
+
+const id = (n) => n.toString(16).padStart(24, "0");
+const batch = (n, extra = {}) => ({
+  id: id(n),
+  visitor: id(300),
+  visit: id(400),
+  device: "mobile",
+  browser: "Safari",
+  area: "chords",
+  views: 1,
+  opens: 1,
+  duration: 23000,
+  clicks: 2,
+  touch: 2,
+  mouse: 0,
+  cells: { t0: 1, t239: 1 },
+  targets: { sheep: 2 },
+  features: { sheep: 2, add: 1 },
+  ...extra,
+});
+function fixture() {
+  const DB = testDatabase(),
+    env = { DB };
+  const request = (path, body, headers = {}) =>
+    worker.fetch(
+      new Request(
+        "https://doome.test/api" + path,
+        body
+          ? {
+              method: "POST",
+              headers: { "content-type": "application/json", ...headers },
+              body: JSON.stringify(body),
+            }
+          : {},
+      ),
+      env,
+    );
+  const send = (b, headers) => request("/usage", b, headers);
+  const report = async (days = 7) => {
+    const res = await request("/insights?days=" + days);
+    const data = await res.json();
+    assert.equal(res.status, 200, JSON.stringify(data));
+    return data;
+  };
+  return { DB, env, request, send, report };
+}
+test("Distinct visitor/session/page/screen counts and anonymous click maps survive retries and reloads", async () => {
+  const { send, report, DB } = fixture();
+  const empty = await report();
+  assert.equal(empty.totals.visitors, 0);
+  assert.equal(empty.since, null);
+  for (const b of [
+    batch(1),
+    batch(1),
+    batch(2, { views: 0, opens: 0 }),
+    batch(3, {
+      views: 0,
+      area: "editor",
+      features: { ask: 1 },
+      targets: { ask: 2 },
+    }),
+    batch(4, { visit: id(401), device: "mobile" }),
+    batch(5, {
+      visitor: id(301),
+      visit: id(402),
+      device: "desktop",
+      browser: "Edge",
+      touch: 0,
+      mouse: 2,
+      cells: { m0: 1, m239: 1 },
+    }),
+  ])
+    assert.equal((await send(b)).status, 200);
+  DB.db
+    .prepare("UPDATE visit_browsers SET first_seen=? WHERE id=?")
+    .run(Date.now() - 12 * 86400000, id(300));
+  const data = await report();
+  assert.deepEqual(data.totals, {
+    visitors: 2,
+    views: 3,
+    visits: 3,
+    duration: 115000,
+    clicks: 10,
+    mouse: 2,
+    touch: 8,
+    fresh: 1,
+    returning: 1,
+    repeat: 1,
+    active: 2,
+  });
+  assert.equal(data.series.length, 7);
+  assert.equal(data.series.at(-1).visitors, 2);
+  assert.equal(data.devices.find((r) => r.name === "mobile").visitors, 1);
+  assert.equal(data.browsers.find((r) => r.name === "Edge").views, 1);
+  assert.equal(data.areas.find((r) => r.name === "chords").opens, 3);
+  assert.equal(data.features.find((r) => r.name === "add").n, 4);
+  assert.equal(
+    data.cells.find(
+      (r) => r.area === "chords" && r.cell === 239 && r.device === "mobile",
+    ).n,
+    3,
+  );
+  assert.equal(
+    data.targets.find((r) => r.area === "chords" && r.name === "sheep")
+      .visitors,
+    2,
+  );
+  assert.equal(data.allTargets.at(0).n, 8);
+  assert.equal(
+    data.lengths.reduce((t, r) => t + r.n, 0),
+    3,
+  );
+  for (const key of [1, 2, 3, 4, 5, 300, 301, 400, 401, 402])
+    assert.equal(JSON.stringify(data).includes(id(key)), false);
+  assert.equal((await report(30)).totals.fresh, 2);
+});
+test("Vietnam midnight, activity by hour, new vs returning and 90-day cleanup", async (t) => {
+  const { DB, send, report } = fixture();
+  let now = Date.parse("2026-03-01T16:59:59Z");
+  t.mock.method(Date, "now", () => now);
+  await send(batch(1));
+  now += 2000;
+  await send(batch(2));
+  const today = await report(1);
+  assert.equal(today.series[0].date, "2026-03-02");
+  assert.equal(today.totals.views, 1);
+  assert.equal(today.totals.returning, 1);
+  assert.equal(today.week[0].weekday, 0);
+  assert.equal(today.hours[0].h, 0);
+  assert.equal((await report()).totals.views, 2);
+  now += 91 * 86400000;
+  await send(batch(3, { visitor: id(888), visit: id(889) }));
+  assert.equal((await report(90)).totals.visitors, 1);
+  assert.equal(
+    DB.db.prepare("select count(*) n from visit_activity").get().n,
+    1,
+  );
+  assert.equal(
+    DB.db.prepare("select count(*) n from visit_browsers").get().n,
+    1,
+  );
+});
+test("Reporting rejects unknown dimensions, raw strings, invalid grid totals and cross-site writes", async () => {
+  const { request, send, report } = fixture();
+  for (const bad of [
+    { targets: { SomeonesName: 2 } },
+    { area: "<svg>" },
+    { features: { untrusted: 1 } },
+    { cells: { t240: 2 } },
+    { cells: { t0: 1 } },
+    { cells: { m0: 2 } },
+    { duration: -1 },
+    { browser: "full user agent" },
+    { mouse: 1 },
+    { clicks: 7 },
+  ])
+    assert.equal((await send(batch(1, bad))).status, 400);
+  assert.equal(
+    (await send(batch(2), { "sec-fetch-site": "cross-site" })).status,
+    403,
+  );
+  assert.equal((await request("/insights?days=999")).status, 400);
+  await send(batch(3), { dnt: "1" });
+  await send(batch(4), { "sec-gpc": "1" });
+  assert.equal((await report()).totals.views, 0);
+});
+test("Operational AI counts separate writer requests, unavailable models, failed inference and cached compositions", async (t) => {
+  const { env, request, report } = fixture();
+  const session = id(800);
+  await request("/session", { session, stage: 4 });
+  const hint = {
+    a: "hint",
+    x: {
+      session,
+      keyword: "Secret rain",
+      lyrics: ["I put your coat in a drawer"],
+      language: "en",
+    },
+  };
+  const song = {
+    a: "song",
+    x: { session, picks: [0, 7, 21, 5], style: "folk", bpm: 96 },
+  };
+  const mock = t.mock.method(
+    globalThis,
+    "fetch",
+    async () => new Response("", { status: 429 }),
+  );
+  await request("", hint);
+  await request("", song);
+  assert.equal(mock.mock.callCount(), 0);
+  env.OPENROUTER_API_KEY = "test-key";
+  await request("", hint);
+  mock.mock.mockImplementation(async () =>
+    Response.json({
+      choices: [
+        {
+          message: {
+            content: JSON.stringify({
+              hook: [64, 67, 72, 67, 71, 67, 62],
+              verse: [60, 62, 64, 60],
+              rhythm: 1,
+            }),
+          },
+        },
+      ],
+    }),
+  );
+  await request("", song);
+  await request("", song);
+  assert.equal(mock.mock.callCount(), 2);
+  const data = await report();
+  const results = Object.fromEntries(
+    data.ai.map((r) => [r.kind + "/" + r.outcome, r.n]),
+  );
+  assert.deepEqual(results, {
+    "lyrics/offline": 1,
+    "lyrics/failed": 1,
+    "guitar/ok": 1,
+    "guitar/cache": 1,
+    "guitar/offline": 1,
+  });
+  assert(!JSON.stringify(data).includes("Secret rain"));
+});

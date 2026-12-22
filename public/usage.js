@@ -361,7 +361,9 @@ globalThis.farmUsage = (() => {
     if (spectator)
       return document.querySelector(".fanWardrobe[open],.fanEntry")
         ? "waiting"
-        : "audience";
+        : document.querySelector(".showtime .transport")
+          ? "liveAudience"
+          : "warmup";
     if (guestId) return "song";
     if (screen === 2 && document.querySelector(".editor")) return "editor";
     return ["lobby", "chords", "lyrics", "bass", "concert"][screen] || "lobby";

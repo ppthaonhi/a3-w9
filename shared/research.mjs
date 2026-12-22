@@ -226,7 +226,9 @@ export async function research(store, params, now = Date.now()) {
           ? "Solo"
           : row.mode === "Duo"
             ? seat || "DuoUnknown"
-            : ["waiting", "audience"].includes(row.area)
+            : ["waiting", "audience", "liveAudience", "warmup"].includes(
+                  row.area,
+                )
               ? "Guest"
               : row.area === "song"
                 ? "Other"
@@ -238,6 +240,8 @@ export async function research(store, params, now = Date.now()) {
         : {
             waiting: "waiting",
             audience: "audience",
+            liveAudience: "audience",
+            warmup: "audience",
             chords: "s1",
             lyrics: "s2",
             editor: "s2",

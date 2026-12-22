@@ -52,9 +52,14 @@ const studioInsights = (() => {
       new URLSearchParams(location.search).get("view") === "heatmap"
         ? "map"
         : "trend",
+    role: ["Guest", "Solo", "Duo1", "Duo2", "DuoUnknown"].includes(
+      query.get("role"),
+    )
+      ? query.get("role")
+      : "all",
     overlay: "on",
     metric: "visitors",
-    area: "chords",
+    area: query.get("area") || "chords",
     device: "all",
     channel: "all",
     rank: "n",
@@ -247,19 +252,40 @@ const studioInsights = (() => {
 
   function clickMap() {
     const t = data.totals;
+    const roles = [
+      ["all", l("All roles", "Mọi vai trò")],
+      ["Guest", l("Guest", "Khán giả")],
+      ["Solo", "Solo"],
+      ["Duo1", "Duo 1"],
+      ["Duo2", "Duo 2"],
+      ["DuoUnknown", l("Duo · unknown seat", "Duo · chưa rõ vị trí")],
+    ];
     const stages = ["chords", "lyrics", "bass", "concert"];
+    const guestScreens = ["waiting", "liveAudience", "warmup"];
+    const screens =
+      state.role === "Guest"
+        ? guestScreens
+        : state.role === "all"
+          ? [...stages, ...guestScreens]
+          : stages;
     const used = [
-      ...stages.map(
+      ...screens.map(
         (name) =>
           data.areas.find((r) => r.name === name) || { name, clicks: 0 },
       ),
-      ...data.areas.filter((r) => r.clicks && !stages.includes(r.name)),
+      ...data.areas.filter((r) => r.clicks && !screens.includes(r.name)),
     ];
     const scope = used.some((r) => r.name === state.area)
       ? state.area
-      : "chords";
+      : screens[0];
     state.area = scope;
-    const stage = stages.indexOf(scope) + 1;
+    const stage =
+      {
+        waiting: "waiting",
+        liveAudience: "audience",
+        warmup: "warm",
+        audience: "audience",
+      }[scope] || stages.indexOf(scope) + 1;
     const phone = state.device === "mobile";
     const cells = Array(240).fill(0);
     for (const r of data.cells)
@@ -299,11 +325,13 @@ const studioInsights = (() => {
       ["all", l("All", "Tất cả")],
       ...Object.keys(devices).map((k) => [k, label(devices, k)]),
     ]);
-    const title = label(areas, scope);
+    const title =
+      roles.find(([r]) => r === state.role)[1] + " · " + label(areas, scope);
     const selected = data.targets.filter((r) => r.area === scope);
     return (
+      group("role", roles) +
       facts([
-        [l("All presses", "Tổng lượt bấm"), fmt(t.clicks)],
+        [l("Role presses", "Lượt bấm theo vai trò"), fmt(t.clicks)],
         [l("Mouse", "Chuột"), fmt(t.mouse)],
         [l("Touch", "Cảm ứng"), fmt(t.touch)],
         [l("Pen & other", "Bút và khác"), fmt(t.clicks - t.mouse - t.touch)],
@@ -319,14 +347,22 @@ const studioInsights = (() => {
         : "") +
       panel(
         title + " · " + fmt(n),
-        `<div class="iaScope">${filter}${inputs}${
-          stage
-            ? group("overlay", [
-                ["on", l("Heatmap", "Bản đồ nhiệt")],
-                ["off", l("Image only", "Chỉ ảnh")],
-              ])
-            : ""
-        }</div>` +
+        (scope === "audience"
+          ? note(
+              l(
+                "Earlier data combines soundchecks and concerts. The image shows only the concert.",
+                "Dữ liệu cũ gộp thử mic và biểu diễn. Ảnh chỉ minh hoạ lúc biểu diễn.",
+              ),
+            )
+          : "") +
+          `<div class="iaScope">${filter}${inputs}${
+            stage
+              ? group("overlay", [
+                  ["on", l("Heatmap", "Bản đồ nhiệt")],
+                  ["off", l("Image only", "Chỉ ảnh")],
+                ])
+              : ""
+          }</div>` +
           map +
           `<div class="probeBar"><span class="iaProbe" aria-live="polite">${l("Tap a cell for its count", "Chạm ô để xem số lượt")}</span>${stage ? `<span>0 <i></i> ${fmt(max)}</span>` : ""}</div>` +
           (n
@@ -364,7 +400,10 @@ const studioInsights = (() => {
         ),
       ) +
       panel(
-        l("Top controls across the game", "Nút được bấm nhiều nhất toàn game"),
+        l(
+          "Top controls for this role · all screens",
+          "Nút phổ biến theo vai trò · mọi màn hình",
+        ),
         ranked(data.allTargets.slice(0, 10), names),
       ) +
       note(
@@ -509,6 +548,7 @@ const studioInsights = (() => {
   function download() {
     const rows = [
       ["DOOME", data.series[0].date, data.series.at(-1).date, "UTC+7"],
+      ["role", data.role || "all"],
       ["input", "m = mouse", "t = touch", "p = other"],
       ["metric", "value"],
     ];
@@ -556,7 +596,13 @@ const studioInsights = (() => {
       new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" }),
     );
     a.download =
-      "DOOME-" + data.series[0].date + "-" + data.series.at(-1).date + ".csv";
+      "DOOME-" +
+      (data.role || "all") +
+      "-" +
+      data.series[0].date +
+      "-" +
+      data.series.at(-1).date +
+      ".csv";
     document.body.append(a);
     a.click();
     a.remove();
@@ -570,6 +616,9 @@ const studioInsights = (() => {
     render,
     select,
     download,
-    path: () => "insights?days=" + state.days,
+    path: () =>
+      "insights?days=" +
+      state.days +
+      (state.tab === "map" ? "&role=" + state.role : ""),
   };
 })();

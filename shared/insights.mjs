@@ -169,7 +169,25 @@ export async function insights(store, params, now = Date.now()) {
   const today = Math.floor((now + zone) / day) * day - zone;
   if (![1, 7, 30, 90].includes(days)) return null;
   const start = today - (days - 1) * day;
-  const q = store.statement;
+  const role = params.get("role") || "all";
+  if (!["all", "Guest", "Solo", "Duo1", "Duo2", "DuoUnknown"].includes(role))
+    return null;
+  // Scope the source before grouping so a shared device never contributes
+  // one role's presses or visitor counts to another role.
+  const source = `WITH scoped AS (SELECT * FROM visit_activity WHERE at>=? AND
+    CASE WHEN mode='Solo' THEN 'Solo'
+      WHEN mode='Duo' THEN CASE WHEN json_extract(evidence,'$.role') IN ('Duo1','Duo2') THEN json_extract(evidence,'$.role') ELSE 'DuoUnknown' END
+      WHEN area IN ('waiting','audience','liveAudience','warmup') THEN 'Guest'
+      WHEN area!='song' THEN json_extract(evidence,'$.role') END = ?) `;
+  const q = (sql, ...args) =>
+    role !== "all" && sql.includes("FROM visit_activity")
+      ? store.statement(
+          source + sql.replaceAll("FROM visit_activity", "FROM scoped"),
+          start,
+          role,
+          ...args,
+        )
+      : store.statement(sql, ...args);
   const query = (sql, ...args) => q(sql, ...args, start);
   // Compute distinct browsers in SQL for each interval. No identifiers leave D1.
   const stats = `count(distinct a.visitor) visitors,count(distinct a.visit) visits,
@@ -250,6 +268,7 @@ export async function insights(store, params, now = Date.now()) {
   }));
   return {
     days,
+    role,
     zone: "Asia/Ho_Chi_Minh",
     since: first.since
       ? new Date(first.since + zone).toISOString().slice(0, 10)

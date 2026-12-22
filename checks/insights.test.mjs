@@ -434,3 +434,47 @@ test("Roles separate guest, solo, both seats and legacy Duo without exposing ide
   assert.equal(r.DuoUnknown.s1.features.add, 5);
   assert.ok(!JSON.stringify(r).includes(id(400)));
 });
+
+test("Heatmaps isolate roles across shared devices and keep pre-show clicks separate", async () => {
+  const { send, request } = fixture();
+  const roles = [
+    "Guest",
+    "Guest",
+    "Guest",
+    "Guest",
+    "Solo",
+    "Duo1",
+    "Duo2",
+    "DuoUnknown",
+  ];
+  for (const [i, role] of roles.entries()) {
+    const area =
+      ["waiting", "warmup", "liveAudience", "audience"][i] || "chords";
+    await send(
+      batch(81 + i, {
+        area,
+        cells: { ["t" + i]: 2 },
+        ...(i >= 4
+          ? {
+              mode: i === 4 ? "Solo" : "Duo",
+              play: id(1100 + i),
+              stage: 1,
+              finished: 0,
+            }
+          : {}),
+        evidence: { version: "R52", role },
+      }),
+    );
+  }
+  for (const role of new Set(roles)) {
+    const r = await (await request("/insights?days=7&role=" + role)).json();
+    const expected = roles.flatMap((v, i) => (v === role ? [i] : []));
+    assert.equal(r.role, role);
+    assert.deepEqual(r.cells.map((x) => x.cell).sort(), expected);
+    assert.equal(r.totals.clicks, expected.length * 2);
+    assert.equal(r.allTargets[0].n, r.totals.clicks);
+    assert.equal(r.totals.visitors, 1);
+    assert.equal(r.areas.length, expected.length);
+  }
+  assert.equal((await request("/insights?role=nonsense")).status, 400);
+});

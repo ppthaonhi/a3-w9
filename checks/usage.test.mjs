@@ -245,3 +245,18 @@ test("Changing Duo seats or roles separates batches on the same screen", () => {
     ["Duo1", "Duo2", "Solo", "Guest"],
   );
 });
+
+test("Guest clicks switch from the wardrobe to soundcheck and the live audience view", () => {
+  const b = browser();
+  b.ctx.spectator = true;
+  for (const target of [".fanWardrobe", null, ".showtime .transport"]) {
+    b.ctx.document.querySelector = (q) =>
+      target && q.startsWith(target) ? {} : null;
+    b.press(100, 200);
+  }
+  b.hide();
+  assert.deepEqual(
+    b.calls.filter((r) => r.clicks).map((r) => r.area),
+    ["waiting", "warmup", "liveAudience"],
+  );
+});

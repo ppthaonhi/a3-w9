@@ -8,7 +8,9 @@ globalThis.doomeMetrics = {
     bass: ["Bass", "Bass"],
     concert: ["Concert", "Biểu diễn"],
     waiting: ["Guest room", "Phòng chờ"],
-    audience: ["Audience", "Khán giả"],
+    audience: ["Earlier audience · mixed", "Khán đài cũ · gộp"],
+    warmup: ["Soundcheck", "Thử mic"],
+    liveAudience: ["Stage 4 · Audience", "Chặng 4 · Khán đài"],
     song: ["Shared song", "Bài được chia sẻ"],
     dialog: ["Menus & dialogs", "Menu và hộp thoại"],
   },
@@ -224,7 +226,7 @@ doomeMetrics.questions = {
 };
 
 // Only these categories may be written to release reports.
-doomeMetrics.release = "R51";
+doomeMetrics.release = "R52";
 doomeMetrics.dimensions = {
   role: ["Guest", "Solo", "Duo1", "Duo2"],
   language: ["vi", "en"],

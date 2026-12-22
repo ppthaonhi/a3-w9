@@ -342,8 +342,13 @@
         query.set("view", value === "map" ? "heatmap" : value);
         history.replaceState(null, "", "?" + query);
       }
-      if (filter === "days") return load();
+      if (filter === "role" || filter === "area") {
+        query.set(filter, value);
+        if (filter === "role") query.delete("area");
+        history.replaceState(null, "", "?" + query);
+      }
       if (filter === "tab") area.scrollTop = 0;
+      if (["days", "role", "tab"].includes(filter)) return load();
       render();
       return;
     }

@@ -1,4 +1,5 @@
 import assets from "embedded:assets";
+import { feedback, journey } from "./shared/journey.mjs";
 import { collect, insights, logAI } from "./shared/insights.mjs";
 import {
   seatTimeout,
@@ -242,6 +243,8 @@ async function createRoom(store, name, title, showKey) {
   const game = {
     ...fresh(),
     invite: ref,
+    // Stable per seat across handoff and invite rotation. Never used for access.
+    measures: [randomID(), randomID()],
     showKey: unique(showKey) ? showKey : randomID(),
     title: text(title, 64),
     names: [text(name, 18) || "DOOME"],
@@ -720,6 +723,17 @@ async function server(request, env) {
     return (await collect(store, body))
       ? json({ ok: true })
       : bad("Invalid metrics");
+  }
+  if (path === "/api/feedback" && post) {
+    if (!limit("feedback:" + ip, 60)) return bad("Slow down", 429);
+    return (await feedback(store, body))
+      ? json({ ok: true })
+      : bad("Invalid feedback");
+  }
+  if (path === "/api/journey" && request.method === "GET") {
+    if (!limit("journey:" + ip, 60)) return bad("Slow down", 429);
+    const report = await journey(store, url.searchParams);
+    return report ? json(report) : bad("Invalid filter");
   }
   if (path === "/api/insights" && request.method === "GET") {
     if (!limit("insights:" + ip, 90)) return bad("Slow down", 429);

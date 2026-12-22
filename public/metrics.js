@@ -123,3 +123,59 @@ globalThis.doomeMetrics = {
     surface: ["Scenery / other", "Phông nền và vùng khác"],
   },
 };
+
+// The survey shares one fixed vocabulary with the reporting API. Choice numbers
+// are persisted, so append new options instead of reordering existing ones.
+doomeMetrics.questions = {
+  goal: [
+    [
+      "Did you make a guitar loop you wanted to keep?",
+      "Bạn đã tạo được vòng guitar mình muốn giữ lại chưa?",
+    ],
+    ["Yes", "Có"],
+    ["Almost", "Gần được"],
+    ["No", "Chưa"],
+    ["Didn’t try", "Chưa thử"],
+  ],
+  guitar: [
+    [
+      "How clearly could you hear a change after editing the chords?",
+      "Khi đổi hợp âm, bạn nghe thấy sự khác biệt rõ đến đâu?",
+    ],
+    ["Clearly", "Rõ ràng"],
+    ["A little", "Hơi khác"],
+    ["No difference", "Không thấy khác"],
+    ["Didn’t change them", "Chưa đổi"],
+  ],
+  obstacle: [
+    ["What slowed you down most?", "Điều gì khiến bạn mất thời gian nhất?"],
+    ["Nothing", "Không gặp khó"],
+    ["Picking chords", "Chọn hợp âm"],
+    ["Writing lyrics", "Viết lời"],
+    ["Recording bass", "Thu bass"],
+    ["Starting the concert", "Mở buổi diễn"],
+    ["Staying in sync", "Đồng bộ Duo"],
+    ["Sound or loading", "Âm thanh hoặc tải trang"],
+    ["Touch controls", "Thao tác cảm ứng"],
+    ["Something else", "Khác"],
+  ],
+  priority: [
+    ["Which change would help you most?", "Thay đổi nào sẽ giúp bạn nhất?"],
+    ["Compare guitar takes", "So sánh bản guitar"],
+    ["Clearer next step", "Chỉ dẫn bước tiếp"],
+    ["Better lyric hints", "Gợi ý lời hay hơn"],
+    ["Bass count-in", "Đếm nhịp trước khi thu"],
+    ["Faster concert start", "Vào buổi diễn nhanh hơn"],
+    ["Easier Duo rejoin", "Vào lại Duo dễ hơn"],
+    ["None of these", "Không có mục nào"],
+  ],
+  again: [
+    [
+      "Would you use DOOME again to start a song?",
+      "Bạn có muốn dùng DOOME để bắt đầu một bài khác không?",
+    ],
+    ["Yes", "Có"],
+    ["Maybe", "Có thể"],
+    ["No", "Không"],
+  ],
+};

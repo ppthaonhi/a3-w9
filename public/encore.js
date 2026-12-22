@@ -52,7 +52,7 @@ function curtain(sec, ended = false) {
   } else {
     card.innerHTML = `<div class="recordSummary">${sleeve}<div><small>${tr("Song finished", "Đã phát hết bài")}</small><h2>${title}</h2></div></div>
     <div class="curtainActions">${action("chooseEncore", lineupTitle(), "ListMusic", "primary")}${action("nextSong", createTitle(), "Plus")}</div>
-    <div class="curtainTools">${action("showExports", tr("Download", "Tải xuống"), "Download")}${action("showShare", tr("Share", "Chia sẻ"), "Share2")}${action("endLobby", liveBand() ? tr("End & leave", "Kết thúc và về sảnh") : tr("Back to lobby", "Về sảnh"), "House")}</div>`;
+    <div class="curtainTools">${action("showExports", tr("Download", "Tải xuống"), "Download")}${action("showShare", tr("Share", "Chia sẻ"), "Share2")}${playerFeedback.link()}${action("endLobby", liveBand() ? tr("End & leave", "Kết thúc và về sảnh") : tr("Back to lobby", "Về sảnh"), "House")}</div>`;
     if (album) {
       card.querySelector(".showExports").onclick = () => openDownloads(album);
       card.querySelector(".showShare").onclick = () => albumDetails(true);
@@ -323,6 +323,7 @@ async function changeSet(action, props = {}) {
 }
 async function songFinished(sec) {
   if (!sec.isConnected || sec.querySelector(".finale")) return;
+  if (musicianView()) globalThis.farmUsage?.finish();
   if (!liveBand() && musicianView() && privateQueue.length) {
     const next = privateQueue.shift();
     await changeSet("encore", next);
@@ -435,6 +436,7 @@ function syncSet(info) {
     return true;
   }
   if (info.stage !== 4 || (spectator && !info.attending)) return false;
+  if (info.firstEnded && musicianView()) globalThis.farmUsage?.finish();
   refreshLineup();
   if (info.intermission) {
     curtain($("section"));

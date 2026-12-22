@@ -102,6 +102,10 @@ let slot,
   songPlan,
   mixChoice,
   playhead = 0;
+let reviewedPlay = false;
+let playKey,
+  surveyKey,
+  completedPlay = false;
 const prefix = "doome.save.";
 function saveProgress() {
   if (!slot || playingArchive) return;
@@ -113,6 +117,10 @@ function saveProgress() {
         me,
         id,
         token,
+        playKey,
+        surveyKey,
+        completedPlay,
+        reviewedPlay,
         audienceTicket: id ? venue.state?.ticket : undefined,
         draft,
         draftBook,
@@ -135,6 +143,10 @@ function saveProgress() {
   }
 }
 function beginSave() {
+  playKey = s.measures?.[me] || uid();
+  surveyKey = uid();
+  completedPlay = false;
+  reviewedPlay = false;
   sessionStorage.removeItem("doome.lobby");
   draftBook = {};
   triedBass = false;
@@ -426,6 +438,10 @@ async function resumeGame(key, inviteInfo) {
   dialog.close();
   adoptShow(v.s.showKey);
   slot = key;
+  playKey = v.s.measures?.[v.me] || v.playKey || uid();
+  surveyKey = v.surveyKey || uid();
+  completedPlay = !!v.completedPlay;
+  reviewedPlay = !!v.reviewedPlay;
   ({
     s,
     me,

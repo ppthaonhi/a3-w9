@@ -33,6 +33,35 @@ export async function collect(store, b, now = Date.now()) {
     targets,
     features,
   } = b;
+  const {
+    play = null,
+    mode = null,
+    stage = null,
+    finished = null,
+    entered = 0,
+  } = b;
+  if (
+    play !== null ||
+    mode !== null ||
+    stage !== null ||
+    finished !== null ||
+    entered !== 0
+  ) {
+    if (
+      typeof play !== "string" ||
+      !/^[a-zA-Z0-9_-]{24}$/.test(play) ||
+      !["Solo", "Duo"].includes(mode) ||
+      !count(stage, 4) ||
+      stage === 0 ||
+      !count(finished, 1) ||
+      !count(entered, 1) ||
+      (finished && stage !== 4) ||
+      (area !== "dialog" &&
+        !(stage === 2 && area === "editor") &&
+        area !== ["", "chords", "lyrics", "bass", "concert"][stage])
+    )
+      return false;
+  }
   const n = total(features, (k) => known(names, k));
   if (
     ![id, visitor, visit].every(key) ||
@@ -60,7 +89,7 @@ export async function collect(store, b, now = Date.now()) {
     total(targets, (k) => known(names, k)) !== clicks ||
     n < 0 ||
     n > 1500 ||
-    !(n + views + opens + clicks + duration)
+    !(n + views + opens + clicks + duration + entered + (finished || 0))
   )
     return false;
   // The immutable batch ID also deduplicates unload beacons and network retries.
@@ -68,8 +97,8 @@ export async function collect(store, b, now = Date.now()) {
   const cutoff = Math.floor((now + zone) / day) * day - zone - 89 * day;
   const writes = [
     q(
-      `INSERT OR IGNORE INTO visit_activity(id,visitor,visit,at,device,browser,area,views,opens,duration,clicks,touch,mouse,cells,targets,features)
- VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      `INSERT OR IGNORE INTO visit_activity(id,visitor,visit,at,device,browser,area,views,opens,duration,clicks,touch,mouse,cells,targets,features,play_key,mode,stage,finished)
+ VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       id,
       visitor,
       visit,
@@ -86,6 +115,10 @@ export async function collect(store, b, now = Date.now()) {
       JSON.stringify(cells),
       JSON.stringify(targets),
       JSON.stringify(features),
+      play,
+      mode,
+      stage,
+      finished,
     ),
     q(
       `INSERT INTO visit_browsers(id,first_seen,last_seen) VALUES(?,?,?)
@@ -100,6 +133,7 @@ export async function collect(store, b, now = Date.now()) {
     writes.push(
       q("DELETE FROM visit_activity WHERE at<?", cutoff),
       q("DELETE FROM visit_browsers WHERE last_seen<?", cutoff),
+      q("DELETE FROM player_feedback WHERE at<?", cutoff),
       q("DELETE FROM ai_activity WHERE at<?", cutoff),
     );
   }

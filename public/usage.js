@@ -200,7 +200,9 @@ globalThis.farmUsage = (() => {
     if (!allowed) return;
     if (
       data &&
-      (data.views ||
+      (data.finished ||
+        data.entered ||
+        data.views ||
         data.opens ||
         data.duration ||
         data.clicks ||
@@ -211,6 +213,23 @@ globalThis.farmUsage = (() => {
   }
   let last = Date.now(),
     awakeUntil = 0;
+  // A run belongs to one musician on one original song. Editors and modal
+  // screens keep their parent stage. Spectators and encores have no run.
+  function playingKey() {
+    if (
+      !screen ||
+      spectator ||
+      guestId ||
+      typeof playKey === "undefined" ||
+      !playKey ||
+      !slot ||
+      demoConcert ||
+      playingArchive ||
+      completedPlay
+    )
+      return;
+    return playKey;
+  }
   function tick(input = false, ending = false) {
     const now = Date.now(),
       visible = mayCount() && !ending;
@@ -235,10 +254,16 @@ globalThis.farmUsage = (() => {
     }
     lastActivity = now;
     identify(now);
-    const key = area();
+    const key = area(),
+      play =
+        screen < 4 && document.querySelector("dialog[open] .playerPoll")
+          ? undefined
+          : playingKey();
     if (
       batch &&
       (batch.area !== key ||
+        batch.play !== play ||
+        (play && batch.stage !== screen) ||
         batch.visit !== visit ||
         batch.duration >= 30000 ||
         batch.clicks >= 150)
@@ -252,6 +277,9 @@ globalThis.farmUsage = (() => {
         device,
         browser,
         area: key,
+        ...(play
+          ? { play, mode: id ? "Duo" : "Solo", stage: screen, finished: 0 }
+          : {}),
         views: +!page,
         opens: +(open !== key),
         duration: 0,
@@ -281,7 +309,7 @@ globalThis.farmUsage = (() => {
       e.button !== 0 ||
       !mayCount() ||
       e.target.closest(
-        "#farmKeys,#studioBackend,#backendButton,.privacyOpt,textarea,[contenteditable],input:not([type=radio]):not([type=checkbox])",
+        "#farmKeys,.playerPoll,.playerSurvey,#studioBackend,#backendButton,.privacyOpt,textarea,[contenteditable],input:not([type=radio]):not([type=checkbox])",
       )
     )
       return;
@@ -308,7 +336,7 @@ globalThis.farmUsage = (() => {
       !e.isTrusted ||
       !mayCount() ||
       e.target.closest(
-        "#farmKeys,#backendButton,.privacyOpt,textarea,input,button:disabled",
+        "#farmKeys,.playerPoll,.playerSurvey,#backendButton,.privacyOpt,textarea,input,button:disabled",
       )
     )
       return;
@@ -380,6 +408,25 @@ globalThis.farmUsage = (() => {
   }
   return {
     feature,
+    device,
+    stage() {
+      if (!mayCount() || !playingKey()) return;
+      tick(true);
+      batch.entered = 1;
+      flush();
+      tick();
+    },
+    finish() {
+      if (screen !== 4 || !playingKey()) return;
+      if (mayCount()) {
+        tick(true);
+        batch.finished = 1;
+        flush(true);
+      }
+      completedPlay = true;
+      saveProgress();
+      tick();
+    },
     enabled: () => allowed,
     disabled,
     change(value) {

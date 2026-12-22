@@ -191,6 +191,7 @@
     "health",
     "dashboard",
     "insights?days=7",
+    "journey?days=7",
     "ideas?lang=en",
     "ideas?lang=vi",
   ];
@@ -222,9 +223,11 @@
       (el) => el.scrollLeft,
     );
     area.innerHTML =
-      page === 5
-        ? studioInsights.render(data)
-        : [overview, rooms, concerts, library, apiPanel][page]();
+      page === 6
+        ? studioJourney.render(data)
+        : page === 5
+          ? studioInsights.render(data)
+          : [overview, rooms, concerts, library, apiPanel][page]();
     area
       .querySelectorAll(".iaPills,.iaScroll")
       .forEach((el, i) => (el.scrollLeft = offsets[i] || 0));
@@ -245,11 +248,13 @@
     reload.disabled = true;
     try {
       const response = await studioRequest(
-        page === 5
-          ? studioInsights.path()
-          : page === 3
-            ? "ideas?lang=" + libraryLang
-            : "dashboard",
+        page === 6
+          ? studioJourney.path()
+          : page === 5
+            ? studioInsights.path()
+            : page === 3
+              ? "ideas?lang=" + libraryLang
+              : "dashboard",
       );
       if (!view.open || version !== generation) return;
       data = response;
@@ -266,12 +271,12 @@
     } finally {
       if (version === generation) {
         reload.disabled = false;
-        if (page < 3 || page === 5)
+        if (page < 3 || page >= 5)
           timer = setTimeout(
             () => {
               if (view.open && !document.hidden) load(true);
             },
-            page === 5 ? 30000 : 6000,
+            page >= 5 ? 30000 : 6000,
           );
       }
     }
@@ -306,6 +311,16 @@
     inspectCell(e.target);
     const btn = e.target.closest("button");
     if (!btn) return;
+    if (page === 6) {
+      if (btn.hasAttribute("data-report"))
+        return studioJourney.download(data, btn.dataset.report);
+      const { filter, value } = btn.dataset;
+      if (!filter) return;
+      studioJourney.select(filter, value);
+      if (filter === "days" || filter === "device") return load();
+      render();
+      return;
+    }
     if (page === 5 && btn.hasAttribute("data-export"))
       return studioInsights.download();
     if (page === 5 && btn.dataset.filter) {
@@ -360,7 +375,8 @@
     libraryLang = lang;
     menu.innerHTML = [
       ["AudioLines", "Analytics", "Thống kê", 5],
-      ["LayoutDashboard", "Progress", "Tiến độ", 0],
+      ["Flag", "Progress", "Tiến độ", 6],
+      ["LayoutDashboard", "Overview", "Tổng quan", 0],
       ["Users", "Duo rooms", "Phòng Duo"],
       ["DiscAlbum", "Concerts", "Buổi diễn"],
       ["BookOpen", "Lyric library", "Kho gợi ý"],
@@ -368,7 +384,7 @@
     ]
       .map(
         ([glyph, en, vi, index], i) =>
-          `<button data-tab="${index ?? i - 1}">${icon(glyph)}${tr(en, vi)}</button>`,
+          `<button data-tab="${index ?? i - 2}">${icon(glyph)}${tr(en, vi)}</button>`,
       )
       .join("");
     $("#backClose").ariaLabel = tr("Back to lobby", "Về sảnh");
@@ -376,7 +392,11 @@
     menu.ariaLabel = tr("Studio views", "Các mục trong studio");
     view.showModal();
     menu.scrollLeft = 0;
-    go(5);
+    go(
+      new URLSearchParams(location.search).get("backend") === "progress"
+        ? 6
+        : 5,
+    );
   };
   view.onclose = () => {
     clearTimeout(timer);
@@ -385,7 +405,7 @@
     if (new URLSearchParams(location.search).has("backend")) resetGameURL();
   };
   document.addEventListener("visibilitychange", () => {
-    if (view.open && (page < 3 || page === 5) && !document.hidden) load(true);
+    if (view.open && (page < 3 || page >= 5) && !document.hidden) load(true);
   });
   if (
     new URLSearchParams(location.search).has("backend") &&

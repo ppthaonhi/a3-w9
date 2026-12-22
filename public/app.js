@@ -89,7 +89,8 @@ function home() {
       (id && !roomGone
         ? `<p>${tr("Rejoin here with Continue. On a new device, enter this Duo code and ask your partner to approve.", "Trên máy này, chọn Chơi tiếp. Nếu đổi máy, nhập mã Duo dưới đây rồi nhờ bạn cùng chơi xác nhận.")}</p><p>${btn("Duo · " + esc(id), "copyCode(this)", "Copy")}</p>`
         : "") +
-      btn(tr("Lobby", "Về sảnh"), "leave()", "House"),
+      btn(tr("Lobby", "Về sảnh"), "leave()", "House") +
+      playerFeedback.link(true),
   );
 }
 function lobby(mode = false) {
@@ -552,6 +553,7 @@ function render(rejoined = false) {
     editHistory.length = 0;
     screen = s.stage;
     trackStage();
+    globalThis.farmUsage?.stage();
     advanceShow();
     document.body.dataset.stage = screen;
     controls();

@@ -301,6 +301,7 @@ async function showAPI(
         score = null;
       } else if (!v.starts || now < v.starts) return failure(409);
       else if (a === "finish") {
+        if (!v.encore && !v.intermission && !body.manual) v.firstEnded = true;
         if (!v.intermission && v.queue?.length && !body.manual) {
           score = startEncore(v, v.queue.shift(), now);
           v.queueRev++;
@@ -322,6 +323,7 @@ async function showAPI(
           starts: 0,
           mixed: 0,
           encore: 0,
+          firstEnded: false,
           intermission: false,
         });
         delete v.arrangement;
@@ -499,6 +501,7 @@ async function showAPI(
       starts: v.starts,
     };
     if (a !== "info") {
+      if (musician && v.firstEnded) out.firstEnded = true;
       if (musician) out.guestCode = guestCode;
       if (v.stage === 4) {
         out.queueRev = v.queueRev || 0;

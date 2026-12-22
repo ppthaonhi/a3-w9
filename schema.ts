@@ -79,8 +79,27 @@ export const activity=sqliteTable("visit_activity",{
  mouse:integer("mouse").notNull(),
  cells:text("cells").notNull(),
  targets:text("targets").notNull(),
- features:text("features").notNull()
-},t=>[index("visit_period").on(t.at)]);
+ features:text("features").notNull(),
+ play:text("play_key"),
+ mode:text("mode"),
+ stage:integer("stage"),
+ finished:integer("finished")
+},t=>[index("visit_period").on(t.at),index("visit_play").on(t.play,t.at)]);
+
+// Explicit feedback is separate from passive activity. Only preset choices.
+export const feedback=sqliteTable("player_feedback",{
+ id:text("id").primaryKey(),
+ at:integer("at").notNull(),
+ mode:text("mode").notNull(),
+ stage:integer("stage").notNull(),
+ device:text("device").notNull(),
+ finished:integer("finished").notNull(),
+ goal:integer("goal").notNull(),
+ guitar:integer("guitar").notNull(),
+ obstacle:integer("obstacle").notNull(),
+ priority:integer("priority").notNull(),
+ again:integer("again").notNull()
+},t=>[index("feedback_period").on(t.at)]);
 export const aiCounts=sqliteTable("ai_activity",{
  bucket:text("bucket").primaryKey(),
  at:integer("at").notNull(),

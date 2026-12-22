@@ -1,0 +1,337 @@
+/* Progress in the public studio */
+.jReport .iaTools > div {
+  min-width: 0;
+  max-width: 100%;
+}
+.jReport .iaTools > div:last-child .iaPills {
+  min-width: 0;
+}
+.jReport .jDates {
+  color: var(--muted);
+  font-size: 0.85em;
+  text-align: right;
+  line-height: 1.5;
+}
+.jReport .jPair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.95em;
+}
+.jReport .jScore {
+  --accent: #bcadff;
+  display: flex;
+  align-items: center;
+  gap: 1.15em;
+  background: linear-gradient(115deg, #272647, #192138 77%);
+}
+.jReport .jScore.Duo {
+  --accent: #77e6d2;
+  background: linear-gradient(115deg, #183843, #192138 77%);
+}
+.jScore h3 {
+  color: var(--accent);
+  font-size: 1.3em;
+  margin: 0 0 0.2em;
+}
+.jScore h3 span {
+  color: #dee4fc;
+  font-size: 0.76em;
+  margin-inline-start: 0.55em;
+  font-weight: 500;
+}
+.jScore strong {
+  display: block;
+}
+.jScore small {
+  display: block;
+  color: #c1cce6;
+  margin-top: 0.38em;
+  line-height: 1.3;
+  font-size: 0.89em;
+}
+.jDial {
+  width: 6.6em;
+  aspect-ratio: 1;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: conic-gradient(var(--accent) var(--share), #3a4665 0);
+  position: relative;
+}
+.jDial:before {
+  content: "";
+  position: absolute;
+  inset: 0.56em;
+  background: #182037;
+  border-radius: 50%;
+}
+.jDial b {
+  position: relative;
+  font-size: 1.32em;
+  letter-spacing: -0.04em;
+}
+.jLegend,
+.jLegend span,
+.jStep {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.52em;
+}
+.jLegend {
+  flex-wrap: wrap;
+  font-size: 0.9em;
+  gap: 0.5em 1.15em;
+  color: var(--muted);
+}
+.jLegend b {
+  color: #fff;
+}
+.jStep b,
+.jLegend i {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.jStep b {
+  height: 1.68em;
+  width: 1.68em;
+  background: #34345a;
+  color: #d5ccff;
+  font-size: 0.9em;
+}
+.jLegend i {
+  width: 0.75em;
+  height: 0.75em;
+}
+.jC0 {
+  background: #73dfc0;
+}
+.jC1 {
+  background: #f6cb77;
+}
+.jC2 {
+  background: #ff88a9;
+}
+.jDrop {
+  color: #ff98b4;
+}
+.jTrack {
+  display: flex;
+  min-width: 6.2em;
+  height: 0.72em;
+  overflow: hidden;
+  background: #313e5b;
+  border-radius: 1em;
+}
+.jReport .iaScroll {
+  border-radius: 0.65em;
+}
+.jReport .iaScroll td:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--surface);
+}
+.jReport .iaScroll th:first-child {
+  position: sticky;
+  left: 0;
+}
+.jReport .iaScroll :is(td, th) {
+  padding: 0.7em 0.55em;
+}
+.jReport .iaScroll th {
+  font-size: 0.93em;
+}
+.jVote {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(2em, 1fr) 2.2em 4em;
+  align-items: center;
+  font-size: 0.93em;
+  gap: 0.5em;
+  padding: 0.43em 0;
+}
+.jVote i {
+  border-radius: 1em;
+  background: #364460;
+  height: 0.54em;
+  overflow: hidden;
+}
+.jVote b {
+  display: block;
+  height: 100%;
+  background: #79ddcb;
+  border-radius: inherit;
+}
+.jVote small,
+.jVote strong {
+  text-align: right;
+}
+.jVote small {
+  color: var(--muted);
+  font-size: 0.94em;
+}
+.jEvidence {
+  margin: 0.6em 0 0;
+  line-height: 1.55;
+}
+.jEvidence > div {
+  display: grid;
+  grid-template-columns: minmax(9em, 19%) minmax(0, 1fr);
+  gap: 1em;
+  padding: 0.9em 0;
+  border-top: 1px solid var(--line);
+}
+.jEvidence dt {
+  font-weight: 700;
+  color: #c8bcff;
+}
+.jEvidence dd {
+  margin: 0;
+  color: #e4e9fb;
+}
+.jEvidence > div:nth-child(2) dt {
+  color: #79ddcb;
+}
+@media (max-width: 950px) {
+  .jReport .jScore {
+    gap: 0.8em;
+    padding: 0.82em;
+  }
+  .jDial {
+    width: 5.3em;
+  }
+  .jDial b {
+    font-size: 1.09em;
+  }
+  .jReport .jPair {
+    gap: 0.67em;
+  }
+  .jReport .jDates {
+    text-align: left;
+  }
+}
+@media (max-width: 680px) {
+  .jReport .jPair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .jReport .jEvidence > div {
+    display: block;
+  }
+  .jReport .jEvidence dt {
+    margin-bottom: 0.35em;
+  }
+}
+
+/* Optional end-of-song / leave-dialog survey */
+dialog > .playerSurvey {
+  margin: 0.3em 0.5em;
+  background: var(--sky);
+}
+dialog:has(.playerPoll) {
+  width: min(92vw, 570px);
+  padding: 1.45em 1.7em;
+}
+dialog:has(.playerPoll) h2 {
+  font-size: 1.3em;
+  margin: 0 0 0.72em;
+}
+.playerPoll {
+  text-align: left;
+  font-size: clamp(14px, 1.9vh, 17px);
+}
+.pollSteps {
+  display: flex;
+  gap: 0.45em;
+}
+.pollSteps i {
+  flex: 1;
+  height: 0.4em;
+  border-radius: 1em;
+  background: #d8e4e4;
+}
+.pollSteps .lit {
+  background: #ed697d;
+}
+.pollQuestion {
+  font-size: 1.12em;
+  font-weight: 700;
+  line-height: 1.44;
+  margin: 0.95em 0 0.75em;
+  outline: none;
+}
+.pollQuestion small {
+  display: block;
+  color: #496579;
+  font-size: 0.78em;
+  margin-bottom: 0.24em;
+}
+.pollChoices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5em;
+}
+.playerPoll .pollChoices button {
+  padding: 0.68em 0.72em;
+  border: 2px solid #9dbbc4;
+  border-radius: 0.8em;
+  color: var(--dark);
+  min-height: 40px;
+  line-height: 1.3;
+  background: white;
+  font-size: 0.96em;
+  justify-content: center;
+  white-space: normal;
+  font-weight: 500;
+}
+.playerPoll .pollChoices button[aria-pressed="true"] {
+  background: var(--sky);
+  border-color: var(--dark);
+  font-weight: 700;
+}
+.playerPoll .pollChoices button:hover {
+  border-color: var(--dark);
+}
+.playerPoll p {
+  color: #3e5368;
+  font-size: 0.88em;
+  line-height: 1.46;
+}
+.pollActions {
+  display: flex;
+  gap: 1em;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 0.6em;
+}
+.playerPoll strong {
+  color: #a42745;
+  font-size: 0.9em;
+}
+@media (max-height: 530px) {
+  dialog:has(.playerPoll) {
+    width: min(92vw, 700px);
+    padding: 0.8em 1.2em;
+  }
+  dialog:has(.playerPoll) h2 {
+    font-size: 1.03em;
+    margin-bottom: 0.4em;
+  }
+  .playerPoll {
+    font-size: 13px;
+  }
+  .pollChoices {
+    grid-template-columns: repeat(auto-fit, minmax(10em, 1fr));
+  }
+  .playerPoll .pollChoices button {
+    padding: 0.47em;
+    min-height: 32px;
+  }
+  .pollQuestion small {
+    display: inline-block;
+    margin-right: 0.75em;
+  }
+  .pollQuestion,
+  .playerPoll p {
+    margin: 0.62em 0;
+  }
+}

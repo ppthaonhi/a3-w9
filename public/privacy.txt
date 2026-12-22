@@ -8,6 +8,10 @@ Nếu bật, trình duyệt lưu một mã ngẫu nhiên và mã phiên, tách b
 
 Một khách là một mã trình duyệt. Đổi máy, xoá dữ liệu hoặc dùng chế độ riêng tư có thể tạo lượt khách mới. Một lần tải game là một lượt xem trang. Thay đổi màn hình trong game được tính riêng. Phiên mới bắt đầu sau 30 phút không hoạt động. Thời gian hoạt động dừng khi tab bị ẩn hoặc người chơi không tương tác trong 60 giây, trừ lúc nghe concert trên tab đang mở. Thời gian từ các tab đang hoạt động được cộng lại.
 
+Nếu bạn chia sẻ thống kê, DOOME dùng thêm một mã ngẫu nhiên cho từng lượt sáng tác của mỗi người để nối các chặng trong cùng bài, kể cả khi đổi máy trong Duo. Mã này độc lập với mã vào phòng. Thống kê tiến độ dùng trình duyệt và thiết bị đầu tiên ghi nhận được, chế độ, chặng, thời gian hoạt động và tín hiệu phát hết bài gốc.
+
+Khảo sát là lựa chọn riêng. Chỉ khi bạn bấm Gửi góp ý, DOOME nhận năm lựa chọn có sẵn, thời điểm gửi, loại thiết bị, chế độ, chặng và trạng thái hoàn thành. Mỗi phiếu có mã ngẫu nhiên riêng để tránh đếm lại khi gửi lại. Phiếu không chứa mã theo dõi hoạt động. Khảo sát cũng áp dụng thời gian lưu 90 ngày. Trong nhóm rất ít người, người xem có thể suy đoán câu trả lời của một cá nhân.
+
 Thống kê theo giờ Việt Nam (UTC+7). Dữ liệu hoạt động và số lượt yêu cầu AI được giữ trong cửa sổ 90 ngày, dọn khi có lượt xem mới. Mã khách giữ ngày đầu và lần truy cập gần nhất đến khi không còn hoạt động trong khoảng này. Số yêu cầu AI được đếm riêng ở máy chủ, không gắn mã khách và không kèm lời bài hát. Tuỳ chọn thống kê không ảnh hưởng đến dữ liệu cần cho game như phòng, bản lưu, nhạc đã chia sẻ và tiến độ.
 
 English
@@ -17,5 +21,9 @@ DOOME measures game use to find out which features people use and where they sto
 When enabled, the browser stores random visitor and session IDs independent of player and room credentials. It sends grouped counts to DOOME for device and browser families, game screens, features, taps in a relative 20 × 12 grid and active time. The reporting tables contain no recordings, keystrokes, text entered, names, IP addresses or room codes. Public reports contain aggregates only.
 
 A visitor is a browser ID. Another device, cleared storage or private browsing may produce a new ID. A game load counts as a page view. Screen changes are separate. Sessions restart after 30 minutes of inactivity. Active time pauses on hidden tabs or after 60 seconds without interaction, except while a concert plays on a visible tab. Time on simultaneously active tabs adds up.
+
+If you share usage statistics, a separate random key groups one musician’s work on one song across stages, including an approved device transfer in Duo. This key is independent of room access. Progress counts use the first observed browser and device, mode, stage, active time and the original song reaching its end.
+
+The optional survey is separate. Only when you press Send feedback do we collect five preset answers, submission time, device category, mode, stage and completion status. Each response uses a separate random retry key and contains no activity identifiers. The same 90-day retention applies. Answers in very small groups may be easy to infer.
 
 Reports use Vietnam time (UTC+7). Activity and AI request counts cover a rolling window of 90 calendar days, cleaned up on new page views. A visitor ID retains its first and most recent visit times until inactive for that window. Server-side AI counts contain no visitor identifiers or lyrics. The usage setting does not affect game data such as rooms, saves, shared tracks and progress.

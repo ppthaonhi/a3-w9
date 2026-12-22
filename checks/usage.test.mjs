@@ -154,3 +154,75 @@ test("Privacy signals, opt-out and the direct Backend route suppress browser rep
   assert.equal(active.calls.length, 1);
   assert(!active.store.has("doome.visitor"));
 });
+
+function musician(b) {
+  Object.assign(b.ctx, {
+    playKey: "d".repeat(24),
+    id: "TEST",
+    slot: "local",
+    screen: 1,
+    demoConcert: false,
+    playingArchive: false,
+    completedPlay: false,
+    saveProgress() {},
+  });
+  return b.ctx.farmUsage;
+}
+test("stage batches follow editor time, skip background time, and finish once before any encores", () => {
+  const b = browser();
+  const monitor = musician(b);
+  monitor.stage();
+  b.advance(5);
+  b.hide();
+  b.advance(12);
+  b.show();
+  b.advance(4);
+  b.ctx.screen = 2;
+  monitor.stage();
+  b.ctx.document.querySelector = (s) => (s === ".editor" ? {} : null);
+  b.advance(5);
+  b.ctx.screen = 3;
+  monitor.stage();
+  b.advance(3);
+  b.ctx.screen = 4;
+  monitor.stage();
+  b.advance(11);
+  monitor.finish();
+  monitor.finish();
+  b.ctx.playingArchive = true;
+  b.advance(12);
+  b.hide();
+  const rows = b.calls.filter((x) => x.play);
+  assert.deepEqual(
+    rows.filter((r) => r.entered).map((x) => x.stage),
+    [1, 2, 3, 4],
+  );
+  assert(rows.every((r) => r.mode === "Duo" && r.play === b.ctx.playKey));
+  assert(rows.some((r) => r.area === "editor" && r.stage === 2));
+  assert.equal(rows.filter((x) => x.finished).length, 1);
+  assert.deepEqual(
+    [1, 2, 3, 4].map((n) =>
+      rows.reduce((a, x) => a + (x.stage === n ? x.duration : 0), 0),
+    ),
+    [9000, 5000, 3000, 11000],
+  );
+});
+test("no player measurement for an audience member, link listener, demo, archive or opted-out device", () => {
+  for (const props of [
+    { spectator: true },
+    { guestId: "listen" },
+    { demoConcert: true },
+    { playingArchive: true },
+    { slot: null },
+    { blocked: true },
+  ]) {
+    const b = browser(props);
+    const monitor = musician(b);
+    Object.assign(b.ctx, props, { screen: 4 });
+    monitor.stage();
+    b.advance(5);
+    monitor.finish();
+    b.hide();
+    assert(!b.calls.some((row) => row.play));
+  }
+});
